@@ -16,7 +16,7 @@ import { useState, useMemo, type JSX } from 'react'
 import { type UiStore, useUiStore } from '../../providers/UiStoreProvider'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { applyFilters, CardFilter, FilterState } from '../CardFilter'
-import { useFormatLegality } from '../../hooks/useFormatLegality'
+import { useCopyLimits, useFormatLegality } from '../../hooks/useFormatLegality'
 import { ColumnData, TableCardData, VirtualizedCardTable } from './VirtualizedCardTable'
 import Autocomplete from '@mui/material/Autocomplete'
 import { CardQuantitySelector } from './CardQuantitySelector'
@@ -160,7 +160,7 @@ export function BuilderCardList(props: {
   const [modalCard, setModalCard] = useState<CardWithVersions | undefined>(undefined)
   const [cardModalOpen, setCardModalOpen] = useState(false)
 
-  const defaultDeckLimit = props.format === 'skirmish' || props.format === 'obsidian' ? 2 : 3
+  const copiesOf = useCopyLimits(props.format)
 
   function sortCards(cards: CardWithVersions[]): CardWithVersions[] {
     return cards.sort((cardA, cardB) => {
@@ -249,8 +249,7 @@ export function BuilderCardList(props: {
     return {
       quantityForId: {
         quantity: props.selectedCards[card.id] || 0,
-        deckLimit:
-          Math.min(card.deck_limit ?? defaultDeckLimit, defaultDeckLimit) || defaultDeckLimit,
+        deckLimit: copiesOf(card),
         onQuantityChange: (newQuantity: number) => changeCardQuantity(card.id, newQuantity),
       },
       nameFactionType: {
