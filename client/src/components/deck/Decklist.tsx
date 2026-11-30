@@ -192,6 +192,9 @@ export function Decklist(props: {
   }
 
   const stats = createDeckStatistics(decklist.cards, decklist.format, cards)
+  // The server derives the clans; until it answers, the ones saved with the decklist
+  const primaryClan = validation?.primary_clan || decklist.primary_clan || ''
+  const secondaryClan = validation?.secondary_clan || decklist.secondary_clan || ''
   const { dynastyCharacters, dynastyEvents, holdings } = stats.dynastyCards
   const { conflictCharacters, conflictEvents, attachments } = stats.conflictCards
 
@@ -270,8 +273,8 @@ export function Decklist(props: {
                   {decklist.name} (v{decklist.version_number})
                 </Typography>
                 <Typography variant="h4">
-                  {stats.primaryClan && <CardFactionIcon faction={stats.primaryClan} colored />}{' '}
-                  {stats.secondaryClan && <CardFactionIcon faction={stats.secondaryClan} colored />}
+                  {primaryClan && <CardFactionIcon faction={primaryClan} colored />}{' '}
+                  {secondaryClan && <CardFactionIcon faction={secondaryClan} colored />}
                 </Typography>
               </>
             )}
@@ -406,7 +409,7 @@ export function Decklist(props: {
         <DeckCardSubListWithTitle
           cards={conflictEvents}
           title="Events"
-          faction={stats.primaryClan}
+          faction={primaryClan}
           format={stats.format}
           cardPackIds={decklist.card_pack_ids}
           onQuantityChange={props.onQuantityChange}
@@ -415,7 +418,7 @@ export function Decklist(props: {
         <DeckCardSubListWithTitle
           cards={attachments}
           title="Attachments"
-          faction={stats.primaryClan}
+          faction={primaryClan}
           format={stats.format}
           cardPackIds={decklist.card_pack_ids}
           onQuantityChange={props.onQuantityChange}
@@ -424,7 +427,7 @@ export function Decklist(props: {
         <DeckCardSubListWithTitle
           cards={conflictCharacters}
           title="Characters"
-          faction={stats.primaryClan}
+          faction={primaryClan}
           format={stats.format}
           cardPackIds={decklist.card_pack_ids}
           onQuantityChange={props.onQuantityChange}

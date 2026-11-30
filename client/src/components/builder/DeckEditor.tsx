@@ -29,6 +29,7 @@ import { EmeraldDBLink } from '../EmeraldDBLink'
 import { DeckStatistics } from './DeckStatistics'
 import { attemptFor, DeckApi, DecklistToSave, SaveAttempt, saveDecklist } from './saveDecklist'
 import { withCardQuantity } from './cardQuantities'
+import { useDeckValidation } from '../../hooks/useDeckValidation'
 
 const deckApi: DeckApi = {
   createDeck: (deckId) =>
@@ -83,12 +84,13 @@ function getNextVersionNumber(versionNumber: string): string {
 function prefilterCards(
   cards: CardWithVersions[],
   decklist: DecklistViewModel,
+  primaryClan: string,
   formats: Format[],
   showIllegal: boolean = false
 ) {
   const stats = createDeckStatistics(decklist.cards, decklist.format, cards)
-  let filteredCards = decklist.primary_clan
-    ? cards.filter((card) => card.allowed_clans?.includes(decklist.primary_clan || ''))
+  let filteredCards = primaryClan
+    ? cards.filter((card) => card.allowed_clans?.includes(primaryClan))
     : cards
   filteredCards = filteredCards.filter((c) => c.faction !== 'shadowlands')
   filteredCards = filteredCards.filter((c) => !c.text || !c.text.includes('Draft format only.'))
@@ -108,8 +110,7 @@ function prefilterCards(
   )
   if (decklist.format === 'emerald') {
     filteredCards = filteredCards.filter(
-      (c) =>
-        !c.splash_banned_in || c.splash_banned_in.length === 0 || c.faction === stats.primaryClan
+      (c) => !c.splash_banned_in || c.splash_banned_in.length === 0 || c.faction === primaryClan
     )
   }
   filteredCards = filteredCards.filter((c) => !c.banned_in?.includes(decklist.format))
@@ -150,6 +151,10 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   // The ids of the last save. Saving the same content again reuses them, so the server
   // doesn't add a second version for a second click or a retry.
   const lastSaveAttempt = useRef<SaveAttempt | undefined>(undefined)
+  // The server derives the clans from the cards (and sets them when saving); until it
+  // answers, the clan chosen in the wizard or saved with the decklist
+  const { validation } = useDeckValidation(decklist.cards, decklist.format)
+  const primaryClan = validation?.primary_clan || decklist.primary_clan || ''
 
   if (props.existingDecklist && decklist.version_number === props.existingDecklist.version_number) {
     const nextVersionNumber = getNextVersionNumber(props.existingDecklist.version_number)
@@ -165,25 +170,19 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
 
   const setWizardResult = (
     format: string,
-    primaryClan: string,
+    chosenClan: string,
     strongholdAndRole: Record<string, number>
   ) => {
     setDecklist({
       ...decklist,
       format: format,
-      primary_clan: primaryClan,
+      primary_clan: chosenClan,
       cards: strongholdAndRole,
     })
   }
 
   function setDeckListFromNewCards(newCards: Record<string, number>) {
-    const stats = createDeckStatistics(newCards, decklist.format, cards)
-    setDecklist({
-      ...decklist,
-      cards: newCards,
-      primary_clan: stats.primaryClan,
-      secondary_clan: stats.secondaryClan,
-    })
+    setDecklist({ ...decklist, cards: newCards })
   }
 
   if (!props.existingDecklist && decklist.format === '') {
@@ -191,19 +190,16 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
       <DeckBuilderWizard
         onComplete={setWizardResult}
         onImport={(decklist: DecklistViewModel) => {
-          const stats = createDeckStatistics(decklist.cards, decklist.format, cards)
-          setDecklist({
-            ...decklist,
-            primary_clan: stats.primaryClan,
-            secondary_clan: stats.secondaryClan,
-          })
+          setDecklist(decklist)
           setDescription(decklist.description || '')
         }}
       />
     )
   }
 
-  const filteredCards = showAllCards ? cards : prefilterCards(cards, decklist, formats, true)
+  const filteredCards = showAllCards
+    ? cards
+    : prefilterCards(cards, decklist, primaryClan, formats, true)
 
   async function saveDeck(decklist: DecklistViewModel) {
     setIsSaving(true)
@@ -219,8 +215,6 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     const decklistToSave: DecklistToSave = {
       format: decklist.format,
       name: decklist.name,
-      primary_clan: decklist.primary_clan,
-      secondary_clan: decklist.secondary_clan,
       description: decklist.description,
       version_number: decklist.version_number,
       cards: decklist.cards,
@@ -250,7 +244,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     }
   }
 
-  // Like a change in the card picker: the clans follow the cards
+  // Like a change in the card picker
   function changeCardQuantity(cardId: string, quantity: number) {
     setDeckListFromNewCards(withCardQuantity(decklist.cards, cardId, quantity))
   }
@@ -387,7 +381,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                       showAllCards={showAllCards}
                       setShowAllCards={setShowAllCards}
                       format={decklist.format}
-                      primaryClan={decklist.primary_clan}
+                      primaryClan={primaryClan}
                     />
                   )}
                 </Box>
