@@ -1,4 +1,5 @@
 import {
+  inTransaction,
   insertOrUpdateCard,
   insertOrUpdateCardInPack,
   insertOrUpdatePack,
@@ -29,13 +30,15 @@ export async function handler(
     return
   }
   console.log(`Import pack ${req.body.pack.name}...`)
-  // Traits first: the cards refer to them
-  await Promise.all((req.body.traits ?? []).map(async (trait) => await insertOrUpdateTrait(trait)))
-  await insertOrUpdatePack(req.body.pack)
-  await Promise.all(req.body.cards.map(async (card) => await insertOrUpdateCard(card)))
-  await Promise.all(
-    req.body.cardsInPack.map(async (cardInPack) => await insertOrUpdateCardInPack(cardInPack))
-  )
+  const { pack, cards, cardsInPack, traits = [] } = req.body
+  // All or nothing, so a failed import doesn't leave half a pack
+  await inTransaction(async () => {
+    // Traits first: the cards refer to them
+    await Promise.all(traits.map((trait) => insertOrUpdateTrait(trait)))
+    await insertOrUpdatePack(pack)
+    await Promise.all(cards.map((card) => insertOrUpdateCard(card)))
+    await Promise.all(cardsInPack.map((cardInPack) => insertOrUpdateCardInPack(cardInPack)))
+  })
   console.log(`Successfully imported pack ${req.body.pack.name}`)
   return req.body.pack
 }

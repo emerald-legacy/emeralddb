@@ -2,6 +2,7 @@ import {
   getAllCardsInPack,
   getAllPacks,
   getCycle,
+  inTransaction,
   insertOrUpdateCardInPack,
   insertOrUpdateCycle,
   insertOrUpdatePack,
@@ -19,19 +20,22 @@ export async function handler(
     res.sendStatus(404)
     return
   }
-  const packsInCycle = (await getAllPacks()).filter((pack) => pack.cycle_id === cycle.id)
-  await Promise.all(
-    packsInCycle.map(async (pack) => {
-      const cardsInPack = await getAllCardsInPack(pack.id)
-      await Promise.all(
-        cardsInPack.map(
-          async (cardInPack) => await insertOrUpdateCardInPack({ ...cardInPack, rotated: true })
-        )
-      )
-      await insertOrUpdatePack({ ...pack, rotated: true })
-    })
-  )
   const rotatedCycle = { ...cycle, rotated: true }
-  await insertOrUpdateCycle(rotatedCycle)
+  // All or nothing: the printings, packs and cycle agree on the rotation
+  await inTransaction(async () => {
+    const packsInCycle = (await getAllPacks()).filter((pack) => pack.cycle_id === cycle.id)
+    await Promise.all(
+      packsInCycle.map(async (pack) => {
+        const cardsInPack = await getAllCardsInPack(pack.id)
+        await Promise.all(
+          cardsInPack.map((cardInPack) =>
+            insertOrUpdateCardInPack({ ...cardInPack, rotated: true })
+          )
+        )
+        await insertOrUpdatePack({ ...pack, rotated: true })
+      })
+    )
+    await insertOrUpdateCycle(rotatedCycle)
+  })
   return rotatedCycle
 }

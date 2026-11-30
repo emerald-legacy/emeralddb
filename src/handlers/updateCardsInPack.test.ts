@@ -4,6 +4,7 @@ import express from 'express'
 import type { CardInPack } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
+import { fakeTransactions } from '../fakeTransactions'
 import { validate } from '../middlewares/validator'
 import { handler, schema } from './updateCardsInPack'
 // `import = require` keeps the module object assignable, so the tests can stub its exports
@@ -13,6 +14,8 @@ const printings: CardInPack[] = [
   { card_id: 'card-a', pack_id: 'core', quantity: 3, position: '1', rotated: false },
   { card_id: 'card-b', pack_id: 'core', quantity: 1, position: '2', rotated: false },
 ]
+
+const isInTransaction = fakeTransactions()
 
 function updateAll(cardsInPacks: CardInPack[]) {
   const app = express()
@@ -24,6 +27,7 @@ function updateAll(cardsInPacks: CardInPack[]) {
 test.serial('replies after all writes finished, with the written rows', async (t) => {
   const finished: string[] = []
   cardInPackStore.insertOrUpdateCardInPack = async (cardInPack) => {
+    t.true(isInTransaction(), 'the printings are written in one transaction')
     await new Promise((resolve) => setTimeout(resolve, 20))
     finished.push(cardInPack.card_id)
     return cardInPack
