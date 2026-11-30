@@ -4,24 +4,25 @@ import { Auth0Provider } from '@auth0/auth0-react'
 import { useAuth0Config } from '../hooks/useAuth0Config'
 import { Button, Paper, Typography } from '@mui/material'
 import { RequestError } from '../components/RequestError'
+import { errorMessage } from '../api'
 
 const SCOPE = 'read:current_user'
 
 export function Auth0ProviderWithHistory(props: { children: ReactNode }): JSX.Element {
   const navigate = useNavigate()
-  const [auth0Config, reloadAuth0Config] = useAuth0Config()
-  if (auth0Config.loading) {
+  const auth0Config = useAuth0Config()
+  if (auth0Config.isPending) {
     return <Typography>Loading ...</Typography>
   }
   // Without the configuration, logging in can't work: say so instead of sending the
   // user to a login page that doesn't exist
-  if (!auth0Config.data) {
+  if (auth0Config.isError) {
     return (
       <Paper>
         <RequestError
-          requestError={`The login settings couldn't be loaded: ${auth0Config.error ?? 'no data'}`}
+          requestError={`The login settings couldn't be loaded: ${errorMessage(auth0Config.error)}`}
         />
-        <Button variant="contained" color="secondary" onClick={reloadAuth0Config}>
+        <Button variant="contained" color="secondary" onClick={() => void auth0Config.refetch()}>
           Retry
         </Button>
       </Paper>

@@ -11,10 +11,10 @@ export function AdminView(): JSX.Element {
   const navigate = useNavigate()
   const [packId, setPackId] = useState('')
   const { enqueueSnackbar } = useSnackbar()
-  const [betaEnvironment] = useBetaEnvironment()
+  const betaEnvironment = useBetaEnvironment()
   const { invalidateData } = useUiStore()
 
-  if (betaEnvironment.loading) {
+  if (betaEnvironment.isPending) {
     return <Typography>Loading ...</Typography>
   }
   const betaUrl: string = betaEnvironment.data?.betaUrl || 'undefined'
