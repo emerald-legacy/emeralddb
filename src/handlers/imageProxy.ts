@@ -1,13 +1,14 @@
-import { Request, Response } from 'express'
+import { NextFunction, Request, Response } from 'express'
 import http from 'http'
 import https from 'https'
+import { HttpError } from '../utils/HttpError'
 
 const ALLOWED_DOMAINS = ['lcg-cdn.fantasyflightgames.com', 'images-cdn.fantasyflightgames.com']
 
-export async function handler(req: Request, res: Response): Promise<void> {
+export function handler(req: Request, res: Response, next: NextFunction): void {
   const url = typeof req.query.url === 'string' ? req.query.url : undefined
   if (!url) {
-    res.status(400).json({ error: 'Missing url parameter' })
+    next(new HttpError(400, 'Missing url parameter'))
     return
   }
 
@@ -15,12 +16,12 @@ export async function handler(req: Request, res: Response): Promise<void> {
   try {
     parsed = new URL(url)
   } catch {
-    res.status(400).json({ error: 'Invalid URL' })
+    next(new HttpError(400, 'Invalid URL'))
     return
   }
 
   if (!ALLOWED_DOMAINS.includes(parsed.hostname)) {
-    res.status(403).json({ error: 'Domain not allowed' })
+    next(new HttpError(403, 'Domain not allowed'))
     return
   }
 
@@ -28,7 +29,9 @@ export async function handler(req: Request, res: Response): Promise<void> {
 
   const proxyReq = client.get(url, (proxyRes) => {
     if (!proxyRes.statusCode || proxyRes.statusCode >= 400) {
-      res.status(proxyRes.statusCode || 502).json({ error: 'Upstream request failed' })
+      // Frees the connection; the body isn't needed
+      proxyRes.resume()
+      next(new HttpError(proxyRes.statusCode || 502, 'Upstream request failed'))
       return
     }
 
@@ -42,8 +45,6 @@ export async function handler(req: Request, res: Response): Promise<void> {
   })
 
   proxyReq.on('error', () => {
-    if (!res.headersSent) {
-      res.status(502).json({ error: 'Failed to fetch image' })
-    }
+    next(new HttpError(502, 'Failed to fetch image'))
   })
 }
