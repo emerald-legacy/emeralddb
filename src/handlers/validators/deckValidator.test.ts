@@ -263,6 +263,15 @@ test.serial('splash cards use influence', async (t) => {
   t.is(statistics?.conflictDeck.size, 44)
 })
 
+test.serial('the clans come from the stronghold and the splash cards', async (t) => {
+  stubStores()
+  t.like(await validateDeck(validDeck(), 'emerald'), { primary_clan: 'crab', secondary_clan: '' })
+  t.like(await validateDeck({ ...validDeck(), [lionConflictCard.id]: 2 }, 'emerald'), {
+    primary_clan: 'crab',
+    secondary_clan: 'lion',
+  })
+})
+
 test.serial('a support role adds 8 influence', async (t) => {
   stubStores()
   const deck = validDeck()

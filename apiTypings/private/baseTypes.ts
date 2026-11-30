@@ -161,4 +161,6 @@ export interface DeckValidation {
   errors: string[]
   // Missing for an unknown format
   statistics?: DeckValidationStatistics
+  primary_clan?: string
+  secondary_clan?: string
 }
