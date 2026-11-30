@@ -15,6 +15,10 @@ export type {
   DeckSize,
   DeckValidationStatistics,
   DeckValidation,
+  CardLegalityReason,
+  CardLegality,
+  FormatLegality,
+  CardFormatsLegality,
 } from './private/baseTypes'
 export type {
   CardWithVersions,
@@ -31,6 +35,7 @@ export type {
 export type {
   Cards$findAll,
   Cards$find,
+  Cards$legality,
   Cards$update,
   Cards$delete,
   Cards$create,
@@ -40,6 +45,7 @@ export type {
   Users$me,
   Users$update,
   Formats$findAll,
+  Formats$legality,
   Formats$insertOrUpdate,
   Packs$findAll,
   Packs$create,

@@ -164,3 +164,39 @@ export interface DeckValidation {
   primary_clan?: string
   secondary_clan?: string
 }
+
+/**
+ * Why a card can't be in a deck: no deck of the format can contain it (Shadowlands and draft
+ * cards, other card types in Skirmish), it's rotated out of Emerald Legacy, it has no
+ * printing in the format's packs, it's banned; or, for a deck, not allowed in its clan,
+ * splash banned, or for another role
+ */
+export type CardLegalityReason =
+  | 'not_allowed_in_format'
+  | 'rotated'
+  | 'not_in_card_pool'
+  | 'banned'
+  | 'clan'
+  | 'splash_banned'
+  | 'role'
+
+/** Whether a card may be in a deck of a format, and how many copies of it */
+export interface CardLegality {
+  legal: boolean
+  reason?: CardLegalityReason
+  // A deck may contain one restricted card
+  restricted?: boolean
+  copies: number
+}
+
+/** The result of GET /formats/:formatId/legality: every card by id */
+export interface FormatLegality {
+  format: string
+  cards: Record<string, CardLegality>
+}
+
+/** The result of GET /cards/:cardId/legality: the card in every format, by format id */
+export interface CardFormatsLegality {
+  card: string
+  formats: Record<string, CardLegality>
+}

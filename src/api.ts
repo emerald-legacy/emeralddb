@@ -24,6 +24,11 @@ import * as unpublishDecklist from './handlers/unpublishDecklist'
 import * as validateDecklist from './handlers/validateDecklist'
 import * as createDecklist from './handlers/createDecklist'
 import * as getCardDetails from './handlers/getCardDetails'
+import { handler as getCardLegality } from './handlers/getCardLegality'
+import {
+  handler as getFormatLegality,
+  schema as formatLegalitySchema,
+} from './handlers/getFormatLegality'
 import * as updateCard from './handlers/updateCard'
 import * as renameCard from './handlers/renameCard'
 import * as deleteCard from './handlers/deleteCard'
@@ -60,6 +65,7 @@ export default (): Router => {
   api.get('/image-proxy', imageProxy.handler)
   api.get('/cards', w(getAllCards.handler))
   api.get('/cards/:cardId', w(getCardDetails.handler))
+  api.get('/cards/:cardId/legality', w(getCardLegality))
   api.post(
     '/cards/:cardId',
     authorizedOnly,
@@ -120,6 +126,7 @@ export default (): Router => {
     w(deleteCardInPack.handler)
   )
   api.get('/formats', w(getAllFormats.handler))
+  api.get('/formats/:formatId/legality', validate(formatLegalitySchema), w(getFormatLegality))
   api.put(
     '/formats',
     authorizedOnly,
