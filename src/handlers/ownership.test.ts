@@ -5,6 +5,7 @@ import type { Deck, Decklist, DecklistComment, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
+import { errorHandler } from '../middlewares/errorHandler'
 import * as createDeck from './createDeck'
 import * as createDecklist from './createDecklist'
 import * as createDecklistComment from './createDecklistComment'
@@ -138,6 +139,7 @@ function requestAs(
     asyncHandler(updateDecklistComment.handler)
   )
   app.delete('/comments/:id', asyncHandler(deleteDecklistComment.handler))
+  app.use(errorHandler)
   return sendRequest(app, method, path, body)
 }
 
@@ -231,31 +233,52 @@ const ownerOnly: {
   name: string
   method: 'POST' | 'DELETE'
   path: string
+  /** The same request for something that does not exist */
+  missingPath: string
   body?: unknown
   changes: 'deleted' | 'changed'
 }[] = [
-  { name: 'deleting a deck', method: 'DELETE', path: '/decks/deck-a', changes: 'deleted' },
+  {
+    name: 'deleting a deck',
+    method: 'DELETE',
+    path: '/decks/deck-a',
+    missingPath: '/decks/no-such-deck',
+    changes: 'deleted',
+  },
   {
     name: 'deleting a decklist',
     method: 'DELETE',
     path: '/decklists/decklist-a',
+    missingPath: '/decklists/no-such-decklist',
     changes: 'deleted',
   },
   {
     name: 'unpublishing a decklist',
     method: 'POST',
     path: '/decklists/decklist-a/unpublish',
+    missingPath: '/decklists/no-such-decklist/unpublish',
     changes: 'changed',
   },
   {
     name: 'editing a comment',
     method: 'POST',
     path: '/comments/comment-a',
+    missingPath: '/comments/no-such-comment',
     body: { comment: 'Changed' },
     changes: 'changed',
   },
-  { name: 'deleting a comment', method: 'DELETE', path: '/comments/comment-a', changes: 'deleted' },
+  {
+    name: 'deleting a comment',
+    method: 'DELETE',
+    path: '/comments/comment-a',
+    missingPath: '/comments/no-such-comment',
+    changes: 'deleted',
+  },
 ]
+
+function messageOf(body: unknown): unknown {
+  return typeof body === 'object' && body !== null && 'message' in body ? body.message : undefined
+}
 
 for (const action of ownerOnly) {
   test.serial(`${action.name} works for the owner`, async (t) => {
@@ -269,6 +292,15 @@ for (const action of ownerOnly) {
     const writes = stubStores()
     const response = await requestAs(bob, action.method, action.path, action.body)
     t.is(response.status, 403)
+    t.regex(String(messageOf(response.body)), /^Only the (owner|author) can /)
+    t.deepEqual(writes[action.changes], [])
+  })
+
+  test.serial(`${action.name} that does not exist is a 404 with a message`, async (t) => {
+    const writes = stubStores()
+    const response = await requestAs(alice, action.method, action.missingPath, action.body)
+    t.is(response.status, 404)
+    t.regex(String(messageOf(response.body)), /^The (deck|decklist|comment) does not exist$/)
     t.deepEqual(writes[action.changes], [])
   })
 }

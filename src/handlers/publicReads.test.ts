@@ -11,6 +11,7 @@ import * as getAllCommentsForDecklist from './getAllCommentsForDecklist'
 // `import = require` keeps the module objects assignable, so the tests can stub their
 // exports. The handlers see the stubs through the re-exports in gateways/storage.
 import cardStore = require('../gateways/storage/private/card')
+import deckStore = require('../gateways/storage/private/deck')
 import decklistStore = require('../gateways/storage/private/decklist')
 import commentStore = require('../gateways/storage/private/decklist_comment')
 import userStore = require('../gateways/storage/private/user')
@@ -61,6 +62,7 @@ function stubStores() {
     decklist('list-a', alice),
     decklist('list-b', bob),
   ]
+  deckStore.getDeck = async () => undefined
   commentStore.getAllCommentsForDecklist = async () => [comment]
 }
 
@@ -128,6 +130,13 @@ test.serial('GET /decklists/:id names the owner', async (t) => {
   t.is(status, 200)
   assertNoAuth0Ids(t, json)
   t.like(body, { id: 'list-a', owner_id: 'public-alice', username: 'Alice' })
+})
+
+test.serial('GET /decklists/:id of an unknown decklist is a 404', async (t) => {
+  stubStores()
+  const { status, body } = await get('/decklists/no-such-list')
+  t.is(status, 404)
+  t.deepEqual(body, { message: 'The decklist does not exist' })
 })
 
 test.serial('GET /decklists/:id/comments names each author', async (t) => {
