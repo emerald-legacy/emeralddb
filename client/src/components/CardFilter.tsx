@@ -1,6 +1,12 @@
 import { useEffect, useReducer, useState, type JSX } from 'react'
 import { styled } from '@mui/material/styles'
-import { CardWithVersions, Trait, RoleRestriction, Format } from '@5rdb/api'
+import {
+  CardLegalityReason,
+  CardWithVersions,
+  FormatLegality,
+  Trait,
+  RoleRestriction,
+} from '@5rdb/api'
 import {
   Button,
   ButtonGroup,
@@ -25,7 +31,6 @@ import useDebounce from '../hooks/useDebounce'
 import { deepEqual } from '../utils/deepEqual'
 import { CardValueFilter, ValueFilterType } from './CardValueFilter'
 import { ElementSymbol } from './card/ElementSymbol'
-import { isInCardPool } from '../utils/legalityUtils'
 
 const PREFIX = 'CardFilter'
 
@@ -302,29 +307,39 @@ function buildTriggeredAbilityVariants(selectedAbility: string): string[] {
   return variants
 }
 
+// Reasons a card is out of a format whatever the deck: banned cards have their own filter
+const OUT_OF_FORMAT: (CardLegalityReason | undefined)[] = [
+  'not_allowed_in_format',
+  'rotated',
+  'not_in_card_pool',
+]
+
+/**
+ * `legality` is the server's legality of the cards in the filter's format; until it has
+ * loaded, the format's filters are left out.
+ */
 export function applyFilters(
   cards: CardWithVersions[],
-  formats: Format[],
+  legality: FormatLegality['cards'] | undefined,
   filter: FilterState
 ): CardWithVersions[] {
   let filteredCards = cards
-  let chosenFormat = filter.format && formats.find((format) => format.id === filter.format)
-  if (chosenFormat) {
+  if (filter.format && legality) {
     if (filter.banned === 'only' || filter.restricted === 'only') {
       if (filter.banned === 'only') {
-        filteredCards = filteredCards.filter((c) => c.banned_in?.includes(filter.format))
+        filteredCards = filteredCards.filter((c) => legality[c.id]?.reason === 'banned')
       } else {
-        filteredCards = filteredCards.filter((c) => c.restricted_in?.includes(filter.format))
+        filteredCards = filteredCards.filter((c) => legality[c.id]?.restricted)
       }
     } else {
       if (filter.illegal === 'false') {
-        filteredCards = filteredCards.filter((c) => isInCardPool(c, chosenFormat))
+        filteredCards = filteredCards.filter((c) => !OUT_OF_FORMAT.includes(legality[c.id]?.reason))
       }
       if (filter.restricted === 'false') {
-        filteredCards = filteredCards.filter((c) => !c.restricted_in?.includes(filter.format))
+        filteredCards = filteredCards.filter((c) => !legality[c.id]?.restricted)
       }
       if (filter.banned === 'false') {
-        filteredCards = filteredCards.filter((c) => !c.banned_in?.includes(filter.format))
+        filteredCards = filteredCards.filter((c) => legality[c.id]?.reason !== 'banned')
       }
     }
   }

@@ -16,6 +16,7 @@ import { useState, useMemo, type JSX } from 'react'
 import { type UiStore, useUiStore } from '../../providers/UiStoreProvider'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { applyFilters, CardFilter, FilterState } from '../CardFilter'
+import { useFormatLegality } from '../../hooks/useFormatLegality'
 import { ColumnData, TableCardData, VirtualizedCardTable } from './VirtualizedCardTable'
 import Autocomplete from '@mui/material/Autocomplete'
 import { CardQuantitySelector } from './CardQuantitySelector'
@@ -145,10 +146,11 @@ export function BuilderCardList(props: {
   format: string
   primaryClan: string | undefined
 }): JSX.Element {
-  const { traits, relevantFormats, validCardVersionForFormat, cards } = useUiStore()
+  const { traits, validCardVersionForFormat, cards } = useUiStore()
   const [filter, setFilter] = useState<FilterState | undefined>(
     initialFilter(props.primaryClan, props.format)
   )
+  const formatLegality = useFormatLegality(filter?.format || undefined)
   const isSmOrSmaller = useMediaQuery('(max-width:600px)')
   const [showTraits, setShowTraits] = useState(true)
   const [showFilters, setShowFilters] = useState(true)
@@ -209,10 +211,10 @@ export function BuilderCardList(props: {
   const filteredAndSortedCards = useMemo(() => {
     let filtered = props.prefilteredCards
     if (filter) {
-      filtered = applyFilters(props.prefilteredCards, relevantFormats, filter)
+      filtered = applyFilters(props.prefilteredCards, formatLegality.data?.cards, filter)
     }
     return sortCards(filtered)
-  }, [props.prefilteredCards, relevantFormats, filter, sortMode, order])
+  }, [props.prefilteredCards, formatLegality.data, filter, sortMode, order])
 
   // The deck's cards belong to the editor; the picker only reports changes
   function changeCardQuantity(cardId: string, quantity: number) {

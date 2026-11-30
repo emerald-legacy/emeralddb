@@ -1,4 +1,4 @@
-import { CardWithVersions } from '@5rdb/api'
+import { CardLegality as CardLegalityInFormat, CardWithVersions } from '@5rdb/api'
 import { Box, Chip } from '@mui/material'
 import BlockIcon from '@mui/icons-material/Block'
 import CachedIcon from '@mui/icons-material/Cached'
@@ -6,12 +6,25 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined'
 import WarningIcon from '@mui/icons-material/Warning'
 import { useUiStore } from '../../providers/UiStoreProvider'
-import { getFormatLegalities, Legality } from '../../utils/legalityUtils'
+import { useCardLegality } from '../../hooks/useCardLegality'
 import { EmeraldDBLink } from '../EmeraldDBLink'
 
 import type { JSX } from 'react'
 
 const chipWidth = 104
+
+type Legality = 'legal' | 'restricted' | 'banned' | 'rotated' | 'not-legal'
+
+// The server's legality, as one chip
+function chipLegality(legality: CardLegalityInFormat | undefined): Legality {
+  if (legality?.legal) {
+    return legality.restricted ? 'restricted' : 'legal'
+  }
+  if (legality?.reason === 'banned' || legality?.reason === 'rotated') {
+    return legality.reason
+  }
+  return 'not-legal'
+}
 
 const legalityStyles: Record<Legality, { label: string; color: string; icon: JSX.Element }> = {
   legal: { label: 'Legal', color: '#2e7d32', icon: <CheckCircleIcon /> },
@@ -53,6 +66,11 @@ function LegalityChip(props: { legality: Legality }): JSX.Element {
 
 export function CardLegality(props: { card: CardWithVersions; maxWidth: number }): JSX.Element {
   const { relevantFormats } = useUiStore()
+  const cardLegality = useCardLegality(props.card.id)
+  if (!cardLegality.data) {
+    return <></>
+  }
+  const legalities = cardLegality.data.formats
 
   return (
     <Box
@@ -82,30 +100,33 @@ export function CardLegality(props: { card: CardWithVersions; maxWidth: number }
           alignItems: 'center',
         }}
       >
-        {getFormatLegalities(props.card, relevantFormats).map(({ format, legality }) => {
-          const isPlayable = legality !== 'not-legal' && legality !== 'rotated'
-          return (
-            <Box component="li" key={format.id} sx={{ display: 'contents' }}>
-              <LegalityChip legality={legality} />
-              <Box
-                component="span"
-                sx={{
-                  fontSize: '1rem',
-                  lineHeight: 1.5,
-                  color: isPlayable ? 'inherit' : 'text.secondary',
-                }}
-              >
-                {legality === 'not-legal' ? (
-                  format.name
-                ) : (
-                  <EmeraldDBLink href={`/rules/organized-play/${format.id}`}>
-                    {format.name}
-                  </EmeraldDBLink>
-                )}
+        {[...relevantFormats]
+          .sort((a, b) => a.position - b.position)
+          .map((format) => {
+            const legality = chipLegality(legalities[format.id])
+            const isPlayable = legality !== 'not-legal' && legality !== 'rotated'
+            return (
+              <Box component="li" key={format.id} sx={{ display: 'contents' }}>
+                <LegalityChip legality={legality} />
+                <Box
+                  component="span"
+                  sx={{
+                    fontSize: '1rem',
+                    lineHeight: 1.5,
+                    color: isPlayable ? 'inherit' : 'text.secondary',
+                  }}
+                >
+                  {legality === 'not-legal' ? (
+                    format.name
+                  ) : (
+                    <EmeraldDBLink href={`/rules/organized-play/${format.id}`}>
+                      {format.name}
+                    </EmeraldDBLink>
+                  )}
+                </Box>
               </Box>
-            </Box>
-          )
-        })}
+            )
+          })}
       </Box>
     </Box>
   )
