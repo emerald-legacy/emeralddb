@@ -1,19 +1,19 @@
-import { pg } from './pg'
+import { db } from './transaction'
 import { Deck } from '@5rdb/api'
 import { deleteDecklist, getAllDecklistsForDeck } from './decklist'
 
 export const TABLE = 'decks'
 
 export async function getAllDecks(): Promise<Deck[]> {
-  return pg(TABLE).select()
+  return db()(TABLE).select()
 }
 
 export async function getDeck(deckId: string): Promise<Deck | undefined> {
-  return pg(TABLE).where('id', deckId).first()
+  return db()(TABLE).where('id', deckId).first()
 }
 
 export async function getDecksForOwner(ownerId: string): Promise<Deck[]> {
-  return pg(TABLE).where('owner_id', ownerId)
+  return db()(TABLE).where('owner_id', ownerId)
 }
 
 /**
@@ -21,7 +21,7 @@ export async function getDecksForOwner(ownerId: string): Promise<Deck[]> {
  * the same id at once. Returns the deck with that id and whether this call inserted it.
  */
 export async function insertDeckOnce(deck: Deck): Promise<{ deck: Deck; inserted: boolean }> {
-  const [inserted] = await pg(TABLE).insert(deck, '*').onConflict('id').ignore()
+  const [inserted] = await db()(TABLE).insert(deck, '*').onConflict('id').ignore()
   if (inserted) {
     return { deck: inserted, inserted: true }
   }
@@ -37,5 +37,5 @@ export async function deleteDeck(deckId: string): Promise<void> {
   for (const decklist of decklists) {
     await deleteDecklist(decklist.id)
   }
-  await pg(TABLE).where('id', deckId).delete()
+  await db()(TABLE).where('id', deckId).delete()
 }

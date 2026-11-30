@@ -1,4 +1,4 @@
-import { pg } from './pg'
+import { db } from './transaction'
 import { Pack, PackInput } from '@5rdb/api'
 
 export const TABLE = 'packs'
@@ -16,17 +16,17 @@ const PACK_COLS = [
 // The pack size isn't stored; it's the sum of the card quantities.
 // Knex can't type a raw column, so select<Pack[]> declares the resulting row
 // (part of the DB trust boundary, see src/typings/knexTables.d.ts).
-const packSize = () => pg.raw('COALESCE(SUM(cards_in_packs.quantity), 0)::int AS size')
+const packSize = () => db().raw('COALESCE(SUM(cards_in_packs.quantity), 0)::int AS size')
 
 export async function getAllPacks(): Promise<Pack[]> {
-  return pg(TABLE)
+  return db()(TABLE)
     .select<Pack[]>(...PACK_COLS, packSize())
     .leftJoin('cards_in_packs', 'cards_in_packs.pack_id', 'packs.id')
     .groupBy('packs.id')
 }
 
 export async function getPack(packId: string): Promise<Pack | undefined> {
-  return pg(TABLE)
+  return db()(TABLE)
     .select<Pack[]>(...PACK_COLS, packSize())
     .leftJoin('cards_in_packs', 'cards_in_packs.pack_id', 'packs.id')
     .where('packs.id', packId)
@@ -37,7 +37,7 @@ export async function getPack(packId: string): Promise<Pack | undefined> {
 // Callers often pass a Pack from the API, so a computed size is dropped here
 export async function insertOrUpdatePack(pack: PackInput): Promise<Omit<Pack, 'size'>> {
   const { size: _size, ...packWithoutSize } = pack
-  const [row] = await pg(TABLE)
+  const [row] = await db()(TABLE)
     .insert({ ...packWithoutSize })
     .onConflict('id')
     .merge()

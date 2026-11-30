@@ -47,3 +47,4 @@ export {
   deleteComment,
 } from './private/decklist_comment'
 export { getAllFormats, insertOrUpdateFormat } from './private/formats'
+export { inTransaction } from './private/transaction'

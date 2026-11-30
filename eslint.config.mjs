@@ -69,6 +69,31 @@ export default [
     },
     rules: typeAwareRules,
   },
+  // Queries go through db() (src/gateways/storage/private/transaction.ts), so they join a
+  // running inTransaction. A query on the pool would silently run outside of it.
+  {
+    files: ['src/**/*.ts'],
+    ignores: [
+      'src/gateways/storage/private/transaction.ts',
+      'src/gateways/storage/private/transaction.test.ts',
+      // Its own transaction, outside the server
+      'src/scripts/importFromProd.ts',
+    ],
+    rules: {
+      // The typescript-eslint version also checks `import x = require(...)`
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^\\./|/private/)pg$',
+              message: 'Query through db() from ./transaction, so queries join inTransaction.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ['client/src/**/*.{ts,tsx}'],
     languageOptions: {

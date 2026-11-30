@@ -1,15 +1,15 @@
 import { User } from '@5rdb/api'
-import { pg } from './pg'
+import { db } from './transaction'
 
 export const TABLE = 'users'
 
 export async function getUser(id: string): Promise<User | undefined> {
-  return pg(TABLE).where('id', id).first()
+  return db()(TABLE).where('id', id).first()
 }
 
 /** The names of the users with the given public ids, by public id (users.name is nullable) */
 export async function getUserNames(publicIds: string[]): Promise<Map<string, string | null>> {
-  const users = await pg(TABLE)
+  const users = await db()(TABLE)
     .select('public_id', 'name')
     .whereIn('public_id', [...new Set(publicIds)])
   return new Map(users.map((user) => [user.public_id, user.name]))
@@ -20,7 +20,7 @@ export async function getUserNames(publicIds: string[]): Promise<Map<string, str
  * user can race in getOrInsertDBUser; the second must not reset name and roles.
  */
 export async function insertUser(user: Omit<User, 'public_id'>): Promise<User> {
-  await pg(TABLE)
+  await db()(TABLE)
     .insert({ ...user })
     .onConflict('id')
     .ignore()
@@ -32,7 +32,7 @@ export async function insertUser(user: Omit<User, 'public_id'>): Promise<User> {
 }
 
 export async function updateUser(user: Pick<User, 'id' | 'name'>): Promise<User | undefined> {
-  const result = await pg(TABLE).where('id', user.id).update({ name: user.name }).returning('*')
+  const result = await db()(TABLE).where('id', user.id).update({ name: user.name }).returning('*')
   return result[0]
 }
 
