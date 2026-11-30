@@ -1,8 +1,8 @@
 import { Box, Grid, Typography, Card, CardContent } from '@mui/material'
 import { useParams } from 'react-router'
-import { EmptyState } from '../components/EmptyState'
 import { Loading } from '../components/Loading'
 import { RequestError } from '../components/RequestError'
+import { errorMessage } from '../api'
 import { useDecklist } from '../hooks/useDecklist'
 import { Decklist } from '../components/deck/Decklist'
 import { getColorForFactionId } from '../utils/factionUtils'
@@ -14,20 +14,17 @@ import type { JSX } from 'react'
 
 export function DeckDetailView(): JSX.Element {
   const params = useParams<{ id: string }>()
-  const [data] = useDecklist(params.id!)
+  const query = useDecklist(params.id!)
   const { cards, packs } = useUiStore()
 
-  if (data.loading) {
+  if (query.isPending) {
     return <Loading />
   }
-  if (data.error) {
-    return <RequestError requestError={data.error} />
-  }
-  if (data.data == null) {
-    return <EmptyState />
+  if (query.isError) {
+    return <RequestError requestError={errorMessage(query.error)} />
   }
 
-  const decklist = data.data
+  const decklist = query.data
   document.title = `${decklist.name} (v${decklist.version_number})`
   return (
     <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>

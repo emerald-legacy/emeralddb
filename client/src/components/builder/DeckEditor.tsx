@@ -17,7 +17,9 @@ import { useRef, useState, type JSX } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { BuilderCardList } from './BuilderCardList'
 import { Decklist } from '../deck/Decklist'
-import { errorMessage, privateApi, refreshCache } from '../../api'
+import { errorMessage, privateApi } from '../../api'
+import { refreshDecks } from '../../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { DeckBuilderWizard } from './DeckBuilderWizard'
 import Autocomplete from '@mui/material/Autocomplete'
 import { useSnackbar } from 'notistack'
@@ -142,6 +144,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   const [decklist, setDecklist] = useState(props.existingDecklist || getEmptyDeckList())
   const { enqueueSnackbar } = useSnackbar()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [versionModalOpen, setVersionModalOpen] = useState(false)
   const [description, setDescription] = useState(props.existingDecklist?.description || '')
   const [newVersion, setNewVersion] = useState(decklist.version_number || '0.1')
@@ -228,8 +231,8 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     lastSaveAttempt.current = attempt
     try {
       const deckId = await saveDecklist(deckApi, decklistToSave, attempt, existingDeckId)
-      // /decklists/{deckId} resolves to the latest version of the deck
-      await refreshCache(`/decks/${deckId}`, `/decklists/${deckId}`)
+      // The builder loads the deck again, with the new version
+      await refreshDecks(queryClient, [deckId], [])
       // The next save is the next version; "Custom Version" starts from it as well
       const nextVersion = getNextVersionNumber(decklist.version_number)
       setDecklist({ ...decklist, version_number: nextVersion })

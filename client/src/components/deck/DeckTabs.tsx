@@ -5,6 +5,7 @@ import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import { useState, type JSX } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { refreshDecks } from '../../hooks/resourceQueries'
 import { privateApi, refreshCache } from '../../api'
 import { UiStoreQueries } from '../../providers/UiStoreProvider'
 import { CardFactionIcon } from '../card/CardFactionIcon'
@@ -81,12 +82,7 @@ export function DeckTabs(props: {
     )
     privateApi.Deck.delete({ deckId: deckId })
       .then(() =>
-        refreshCache(
-          '/decklists',
-          `/decks/${deckId}`,
-          `/decklists/${deckId}`,
-          ...versionIds.map((versionId) => `/decklists/${versionId}`)
-        )
+        Promise.all([refreshCache('/decklists'), refreshDecks(queryClient, [deckId], versionIds)])
       )
       .then(() => {
         props.onDeckUpdated()

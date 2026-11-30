@@ -27,3 +27,28 @@ export async function refreshCards(queryClient: QueryClient, cardIds: string[]):
     )
   )
 }
+
+/**
+ * After decks or decklists changed on the server: the browser's copies of their pages
+ * first, then their queries. `/decklists/{deckId}` is the deck's latest version, so it
+ * counts as a decklist of each deck.
+ */
+export async function refreshDecks(
+  queryClient: QueryClient,
+  deckIds: string[],
+  decklistIds: string[]
+): Promise<void> {
+  const allDecklistIds = [...deckIds, ...decklistIds]
+  await refreshCache(
+    ...deckIds.map((deckId) => `/decks/${deckId}`),
+    ...allDecklistIds.map((decklistId) => `/decklists/${decklistId}`)
+  )
+  await Promise.all([
+    ...deckIds.map((deckId) =>
+      queryClient.invalidateQueries({ queryKey: ResourceQueries.deck(deckId) })
+    ),
+    ...allDecklistIds.map((decklistId) =>
+      queryClient.invalidateQueries({ queryKey: ResourceQueries.decklist(decklistId) })
+    ),
+  ])
+}
