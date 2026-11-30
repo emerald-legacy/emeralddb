@@ -16,10 +16,11 @@ import {
   CardContent,
 } from '@mui/material'
 import { useNavigate, useParams } from 'react-router'
-import { EmptyState } from '../components/EmptyState'
 import { Loading } from '../components/Loading'
 import { RequestError } from '../components/RequestError'
 import { useCard } from '../hooks/useCard'
+import { ResourceQueries } from '../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { CardInformation } from '../components/card/CardInformation'
 import { CardLegality } from '../components/card/CardLegality'
 import { useCurrentUser } from '../providers/UserProvider'
@@ -54,7 +55,8 @@ const StyledContainer = styled(Container)(({ theme }) => ({
 export function CardDetailView(): JSX.Element {
   const params = useParams<{ id: string }>()
   const { cards, packs, invalidateData } = useUiStore()
-  const [data] = useCard(params.id!)
+  const query = useCard(params.id!)
+  const queryClient = useQueryClient()
   // The printing picked on this page. The route keeps this component when moving to another
   // card, so the card id is kept with it: another card starts with its first printing.
   const [pickedVersion, setPickedVersion] = useState<{ cardId: string; index: number }>()
@@ -70,17 +72,14 @@ export function CardDetailView(): JSX.Element {
 
   const navigate = useNavigate()
 
-  if (data.loading) {
+  if (query.isPending) {
     return <Loading />
   }
-  if (data.error) {
-    return <RequestError requestError={data.error} />
-  }
-  if (data.data == null) {
-    return <EmptyState />
+  if (query.isError) {
+    return <RequestError requestError={errorMessage(query.error)} />
   }
 
-  const card = data.data
+  const card = query.data
   const chosenVersionIndex =
     pickedVersion?.cardId === card.id && pickedVersion.index < card.versions.length
       ? pickedVersion.index
@@ -120,6 +119,11 @@ export function CardDetailView(): JSX.Element {
       // Decklists that contained the card were changed on the server as well
       .then(() => Promise.all([invalidateData(), refreshCache(`/cards/${card.id}`, '/decklists')]))
       .then(() => {
+        // Only marked: loading the card again here would show its 404 before navigating away
+        void queryClient.invalidateQueries({
+          queryKey: ResourceQueries.card(card.id),
+          refetchType: 'none',
+        })
         if (deletionReplacementCardId) {
           navigate(`/card/${deletionReplacementCardId}`)
         } else {
@@ -157,6 +161,11 @@ export function CardDetailView(): JSX.Element {
         ])
       )
       .then(() => {
+        // Only marked: loading the old card here would show its 404 before navigating away
+        void queryClient.invalidateQueries({
+          queryKey: ResourceQueries.card(card.id),
+          refetchType: 'none',
+        })
         navigate(`/card/${newCardId}`)
         setRenameModalOpen(false)
       })

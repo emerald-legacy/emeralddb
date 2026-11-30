@@ -29,7 +29,9 @@ import { useUiStore } from '../providers/UiStoreProvider'
 import { RequestError } from '../components/RequestError'
 import { useEffect, useState, type JSX } from 'react'
 import { CardInPack } from '@5rdb/api'
-import { privateApi, refreshCache } from '../api'
+import { privateApi } from '../api'
+import { refreshCards } from '../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
 import { getImageUrl } from '../utils/imageUrl'
 
@@ -107,6 +109,7 @@ function FieldValue(props: {
 
 export function EditPackCardsView(): JSX.Element {
   const { cards, packs, cycles, invalidateData } = useUiStore()
+  const queryClient = useQueryClient()
   const params = useParams<{ id: string }>()
   const [cardId, setCardId] = useState('')
   const [flavor, setFlavor] = useState('')
@@ -189,7 +192,7 @@ export function EditPackCardsView(): JSX.Element {
           cardInPack: newCard,
         },
       })
-      await Promise.all([invalidateData(), refreshCache(`/cards/${cardId}`)])
+      await Promise.all([invalidateData(), refreshCards(queryClient, [cardId])])
       enqueueSnackbar(editing ? 'Changes saved' : 'Card added to pack', { variant: 'success' })
       setModalOpen(false)
     } catch (error) {
@@ -222,7 +225,7 @@ export function EditPackCardsView(): JSX.Element {
           cardInPack: cardToDelete,
         },
       })
-      await Promise.all([invalidateData(), refreshCache(`/cards/${cardToDelete.card_id}`)])
+      await Promise.all([invalidateData(), refreshCards(queryClient, [cardToDelete.card_id])])
       enqueueSnackbar('Card removed from pack', { variant: 'success' })
       setDeleteDialogOpen(false)
       setCardToDelete(null)

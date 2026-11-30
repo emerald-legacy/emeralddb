@@ -19,7 +19,9 @@ import { useUiStore } from '../../providers/UiStoreProvider'
 import SaveIcon from '@mui/icons-material/Save'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
-import { errorMessage, privateApi, refreshCache } from '../../api'
+import { errorMessage, privateApi } from '../../api'
+import { refreshCards } from '../../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { toSlugId } from '../../utils/slugIdUtils'
 import { changedFields } from './cardChanges'
@@ -30,6 +32,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
   const navigate = useNavigate()
   const existingCard = props.existingCard
   const uiStore = useUiStore()
+  const queryClient = useQueryClient()
   const allTraits = uiStore.traits
 
   const [id, setId] = useState(existingCard?.id || '')
@@ -271,7 +274,9 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
         if (!confirmed) return
         const newCard = assembleCard()
         privateApi.Card.update({ cardId: newCard.id, body: newCard })
-          .then(() => Promise.all([uiStore.invalidateData(), refreshCache(`/cards/${newCard.id}`)]))
+          .then(() =>
+            Promise.all([uiStore.invalidateData(), refreshCards(queryClient, [newCard.id])])
+          )
           .then(() => navigate(`/card/${newCard.id}`))
           .catch((error) => {
             console.log(error)
@@ -290,7 +295,9 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
       if (!confirmed) return
       const newCard = assembleCard()
       privateApi.Card.create({ body: newCard })
-        .then(() => Promise.all([uiStore.invalidateData(), refreshCache(`/cards/${newCard.id}`)]))
+        .then(() =>
+          Promise.all([uiStore.invalidateData(), refreshCards(queryClient, [newCard.id])])
+        )
         .then(() => navigate(`/card/${newCard.id}`))
         .catch((error) => {
           console.log(error)

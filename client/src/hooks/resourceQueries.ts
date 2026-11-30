@@ -1,3 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query'
+import { refreshCache } from '../api'
+
 /**
  * React Query keys of the data loaded per resource. A change to a resource invalidates its
  * key (after `refreshCache` of its path, so the re-fetch doesn't get the browser's copy).
@@ -10,4 +13,17 @@ export const ResourceQueries = {
   decklistComments: (decklistId: string) => ['decklist-comments', decklistId] as const,
   auth0Config: ['auth0-config'] as const,
   betaUrl: ['beta-url'] as const,
+}
+
+/**
+ * After cards changed on the server: the browser's copies of their pages first, then their
+ * queries, so the re-fetch gets the new data. Card pages that are open load again.
+ */
+export async function refreshCards(queryClient: QueryClient, cardIds: string[]): Promise<void> {
+  await refreshCache(...cardIds.map((cardId) => `/cards/${cardId}`))
+  await Promise.all(
+    cardIds.map((cardId) =>
+      queryClient.invalidateQueries({ queryKey: ResourceQueries.card(cardId) })
+    )
+  )
 }
