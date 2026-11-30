@@ -5,6 +5,7 @@ import type { Decklist, DecklistComment, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
+import { errorHandler } from '../middlewares/errorHandler'
 import * as createDecklistComment from './createDecklistComment'
 // `import = require` keeps the module objects assignable, so the tests can stub their exports
 import decklistStore = require('../gateways/storage/private/decklist')
@@ -60,6 +61,7 @@ function comment(body: unknown) {
     validate(createDecklistComment.schema),
     asyncHandler(createDecklistComment.handler)
   )
+  app.use(errorHandler)
   return sendRequest(app, 'PUT', '/comments', body)
 }
 
@@ -85,6 +87,7 @@ test.serial('a comment on a decklist that does not exist is a 404 (regression)',
   const inserted = stubStores()
   const response = await comment({ comment: 'Nice', decklist_id: 'no-such-decklist' })
   t.is(response.status, 404)
+  t.deepEqual(response.body, { message: 'The decklist does not exist' })
   t.deepEqual(inserted, [])
 })
 

@@ -1,11 +1,11 @@
 import { getDeck, insertDecklistOnce } from '../gateways/storage/index'
-import { Response } from 'express'
 import Joi from 'joi'
 import { v4 as uuid } from 'uuid'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Decklist, Decklists$create } from '@5rdb/api'
 import { resolveCardPackIds } from './resolveCardPackIds'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Decklists$create['request']['body']>({
@@ -22,20 +22,15 @@ export const schema = {
   }),
 }
 
-export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Response
-): Promise<Decklist | undefined> {
+export async function handler(req: ValidatedRequest<typeof schema>): Promise<Decklist> {
   const user = await requireCurrentUser(req)
   // A new version can only be added to one's own deck
   const deck = await getDeck(req.body.deck_id)
   if (!deck) {
-    res.sendStatus(404)
-    return
+    throw new HttpError(404, 'The deck does not exist')
   }
   if (deck.owner_id !== user.public_id) {
-    res.sendStatus(403)
-    return
+    throw new HttpError(403, 'Only the owner can add versions to a deck')
   }
   console.log('Create decklist for user ' + user.public_id)
 
@@ -54,8 +49,7 @@ export async function handler(
     owner_id: user.public_id,
   })
   if (!saved.inserted && saved.decklist.deck_id !== decklist.deck_id) {
-    res.status(409).send('A version with this id belongs to another deck')
-    return
+    throw new HttpError(409, 'A version with this id belongs to another deck')
   }
   return saved.decklist
 }
