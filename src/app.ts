@@ -1,4 +1,3 @@
-import cors from 'cors'
 import express, { Request, Response } from 'express'
 import helmet from 'helmet'
 import compression from 'compression'
@@ -12,6 +11,7 @@ import { clearValidationDataAfterWrites } from './middlewares/clearValidationDat
 import { apiNotFound } from './middlewares/apiNotFound'
 import { errorHandler } from './middlewares/errorHandler'
 import { jsonBody } from './middlewares/jsonBody'
+import { publicCors } from './middlewares/publicCors'
 import { Service } from './typings/Service'
 
 export default async (): Promise<Service> => {
@@ -25,7 +25,7 @@ export default async (): Promise<Service> => {
   app.use(jsonBody)
   app.use(express.urlencoded({ extended: true }))
 
-  app.use(cors())
+  app.use(publicCors)
 
   // Add Cache-Control headers for API GET requests
   app.use('/api', cacheControl)
