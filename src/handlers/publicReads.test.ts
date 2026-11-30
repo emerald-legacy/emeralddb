@@ -3,6 +3,7 @@ import test from 'ava'
 import express from 'express'
 import type { Decklist, DecklistComment, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
+import { errorHandler } from '../middlewares/errorHandler'
 import { makeCard, sendRequest } from '../testUtils'
 import * as getDecklist from './getDecklist'
 import * as getAllPublishedDecklists from './getAllPublishedDecklists'
@@ -68,6 +69,7 @@ async function get(path: string) {
   app.get('/decklists', asyncHandler(getAllPublishedDecklists.handler))
   app.get('/decklists/:decklistId', asyncHandler(getDecklist.handler))
   app.get('/decklists/:decklistId/comments', asyncHandler(getAllCommentsForDecklist.handler))
+  app.use(errorHandler)
   const response = await sendRequest(app, 'GET', path)
   return { ...response, json: JSON.stringify(response.body) }
 }
@@ -134,4 +136,11 @@ test.serial('GET /decklists/:id/comments names each author', async (t) => {
   t.is(status, 200)
   assertNoAuth0Ids(t, json)
   t.like(body, [{ id: 'comment-1', author_id: 'public-bob', username: 'Bob' }])
+})
+
+test.serial('GET /decklists/:id/comments of an unknown decklist is a 404', async (t) => {
+  stubStores()
+  const { status, body } = await get('/decklists/no-such-list/comments')
+  t.is(status, 404)
+  t.deepEqual(body, { message: 'The decklist does not exist' })
 })
