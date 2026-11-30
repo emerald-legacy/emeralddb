@@ -11,10 +11,10 @@ import {
   insertOrUpdateRulingWithExistingId,
   updateCardsInDecklist,
 } from '../gateways/storage'
-import * as Express from 'express'
 import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Card, Cards$rename } from '@5rdb/api'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Cards$rename['request']['body']>({
@@ -55,15 +55,11 @@ export async function replaceCardReferences(existingCard: Card, newCard: Card): 
   )
 }
 
-export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Express.Response
-): Promise<Card | undefined> {
+export async function handler(req: ValidatedRequest<typeof schema>): Promise<Card> {
   console.log('rename card ' + req.body.existingCardId + ' to ' + req.body.newCardId)
   const existingCard = await getCard(req.body.existingCardId)
   if (!existingCard) {
-    res.status(400).send(`Card with id ${req.body.existingCardId} doesn't exist.`)
-    return
+    throw new HttpError(400, `Card with id ${req.body.existingCardId} doesn't exist.`)
   }
 
   if (req.body.newCardId === req.body.existingCardId) {
@@ -75,8 +71,7 @@ export async function handler(
   }
 
   if (await getCard(req.body.newCardId)) {
-    res.status(400).send(`Card with id ${req.body.newCardId} already exists.`)
-    return
+    throw new HttpError(400, `Card with id ${req.body.newCardId} already exists.`)
   }
 
   // All or nothing: a failure halfway would leave rulings, printings or decks on either card

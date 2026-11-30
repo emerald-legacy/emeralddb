@@ -3,6 +3,7 @@ import test from 'ava'
 import express from 'express'
 import type { CardInput } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
+import { errorHandler } from '../middlewares/errorHandler'
 import { makeCard, sendRequest } from '../testUtils'
 import { fakeTransactions } from '../fakeTransactions'
 import { handler } from './renameCard'
@@ -28,6 +29,7 @@ function rename(body: Record<string, string>) {
   const app = express()
   app.use(express.json())
   app.post('/rename', asyncHandler(handler))
+  app.use(errorHandler)
   return sendRequest(app, 'POST', '/rename', body)
 }
 
@@ -83,7 +85,7 @@ test.serial('renaming onto a different existing card is rejected with 400', asyn
   })
 
   t.is(response.status, 400)
-  t.is(response.body, 'Card with id card-b already exists.')
+  t.deepEqual(response.body, { message: 'Card with id card-b already exists.' })
   t.is(inserted.length, 0, 'must not write when the target id belongs to another card')
   t.deepEqual(deleted, [])
 })

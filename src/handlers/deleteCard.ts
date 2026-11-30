@@ -14,6 +14,7 @@ import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Card, Cards$delete, Decklist } from '@5rdb/api'
 import { resolveCardPackIds } from './resolveCardPackIds'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Cards$delete['request']['body']>({
@@ -86,14 +87,12 @@ export async function handler(
   console.log('delete card ' + cardId)
   const existingCard = await getCard(cardId)
   if (!existingCard) {
-    res.status(400).send(`Card with id ${cardId} doesn't exist.`)
-    return
+    throw new HttpError(400, `Card with id ${cardId} doesn't exist.`)
   }
   const replacementCardId = req.body.replacementCardId
   const replacementCard = replacementCardId ? await getCard(replacementCardId) : undefined
   if (replacementCardId && !replacementCard) {
-    res.status(400).send(`Replacement Card with id ${replacementCardId} doesn't exists.`)
-    return
+    throw new HttpError(400, `Replacement Card with id ${replacementCardId} doesn't exist.`)
   }
   // All or nothing: a failure halfway would leave decks with the deleted card, or the card
   // without its rulings and printings
