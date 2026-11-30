@@ -4,6 +4,7 @@ import express from 'express'
 import type { Decklist } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { makeCard, sendRequest } from '../testUtils'
+import { fakeTransactions } from '../fakeTransactions'
 import { validate } from '../middlewares/validator'
 import * as deleteCard from './deleteCard'
 import { replaceCard } from './deleteCard'
@@ -30,6 +31,8 @@ function decklist(id: string, format: string, cards: Record<string, number>): De
     owner_id: 'owner',
   }
 }
+
+const isInTransaction = fakeTransactions()
 
 const replacement = { id: 'new-card', deck_limit: 3 }
 
@@ -107,6 +110,7 @@ test.serial('deleting a card with a replacement updates every decklist that had 
   cardStore.getCard = async (id) =>
     ['old-card', 'new-card'].includes(id) ? makeCard({ id, deck_limit: 3 }) : undefined
   cardStore.deleteCard = async (id) => {
+    t.true(isInTransaction(), 'the card is deleted in the transaction')
     deletedCards.push(id)
   }
   rulingStore.getAllRulingsForCard = async () => []
@@ -134,6 +138,7 @@ test.serial('deleting a card with a replacement updates every decklist that had 
   ]
   decklistStore.getAllDecklists = async () => decklists.map((row) => ({ ...row }))
   decklistStore.updateCardsInDecklist = async (id, cards, cardPackIds) => {
+    t.true(isInTransaction(), 'the decklists are updated in the transaction')
     updates[id] = { cards, cardPackIds }
     const row = decklists.find((candidate) => candidate.id === id)
     if (row) {

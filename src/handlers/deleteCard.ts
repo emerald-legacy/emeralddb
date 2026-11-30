@@ -6,6 +6,7 @@ import {
   getAllDecklists,
   getAllRulingsForCard,
   getCard,
+  inTransaction,
   updateCardsInDecklist,
 } from '../gateways/storage'
 import * as Express from 'express'
@@ -89,33 +90,37 @@ export async function handler(
     return
   }
   const replacementCardId = req.body.replacementCardId
-  if (replacementCardId) {
-    const replacementCard = await getCard(replacementCardId)
-    if (!replacementCard) {
-      res.status(400).send(`Replacement Card with id ${replacementCardId} doesn't exists.`)
-      return
-    }
-    const decklists = (await getAllDecklists()).filter(
-      (decklist) => decklist.cards[existingCard.id]
-    )
-    console.log('Decklists with ' + existingCard.id + ': ' + decklists.length)
-    // A legal printing of the replacement in each format, for decks that didn't have it
-    const packIdByFormat = new Map<string, string | undefined>()
-    for (const format of new Set(decklists.map((decklist) => decklist.format))) {
-      const packIds = await resolveCardPackIds([replacementCard.id], format)
-      packIdByFormat.set(format, packIds[replacementCard.id])
-    }
-    for (const decklist of decklists) {
-      const { cards, cardPackIds } = replaceCard(
-        decklist,
-        existingCard.id,
-        replacementCard,
-        packIdByFormat.get(decklist.format)
-      )
-      await updateCardsInDecklist(decklist.id, cards, cardPackIds)
-    }
+  const replacementCard = replacementCardId ? await getCard(replacementCardId) : undefined
+  if (replacementCardId && !replacementCard) {
+    res.status(400).send(`Replacement Card with id ${replacementCardId} doesn't exists.`)
+    return
   }
-  await deleteCardReferences(existingCard)
-  await deleteCard(existingCard.id)
+  // All or nothing: a failure halfway would leave decks with the deleted card, or the card
+  // without its rulings and printings
+  await inTransaction(async () => {
+    if (replacementCard) {
+      const decklists = (await getAllDecklists()).filter(
+        (decklist) => decklist.cards[existingCard.id]
+      )
+      console.log('Decklists with ' + existingCard.id + ': ' + decklists.length)
+      // A legal printing of the replacement in each format, for decks that didn't have it
+      const packIdByFormat = new Map<string, string | undefined>()
+      for (const format of new Set(decklists.map((decklist) => decklist.format))) {
+        const packIds = await resolveCardPackIds([replacementCard.id], format)
+        packIdByFormat.set(format, packIds[replacementCard.id])
+      }
+      for (const decklist of decklists) {
+        const { cards, cardPackIds } = replaceCard(
+          decklist,
+          existingCard.id,
+          replacementCard,
+          packIdByFormat.get(decklist.format)
+        )
+        await updateCardsInDecklist(decklist.id, cards, cardPackIds)
+      }
+    }
+    await deleteCardReferences(existingCard)
+    await deleteCard(existingCard.id)
+  })
   res.status(200).send()
 }

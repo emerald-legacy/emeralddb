@@ -4,6 +4,7 @@ import express from 'express'
 import type { CardInput } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { makeCard, sendRequest } from '../testUtils'
+import { fakeTransactions } from '../fakeTransactions'
 import { handler } from './renameCard'
 // `import = require` keeps the module objects assignable, so the tests can stub their
 // exports. The handler sees the stubs through the re-exports in gateways/storage.
@@ -20,6 +21,8 @@ const existing = makeCard({
   side: 'dynasty',
   type: 'character',
 })
+
+const isInTransaction = fakeTransactions()
 
 function rename(body: Record<string, string>) {
   const app = express()
@@ -111,10 +114,12 @@ test.serial(
     const deleted: string[] = []
     cardStore.getCard = async (id) => (id === 'card-a' ? { ...existing } : undefined)
     cardStore.insertOrUpdateCard = async (card) => {
+      t.true(isInTransaction(), 'the new card is inserted in the transaction')
       inserted.push(card)
       return makeCard({ id: card.id, name: card.name })
     }
     cardStore.deleteCard = async (id) => {
+      t.true(isInTransaction(), 'the old card is deleted in the transaction')
       deleted.push(id)
     }
     rulingStore.getAllRulingsForCard = async () => []

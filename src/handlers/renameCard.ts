@@ -5,6 +5,7 @@ import {
   getAllDecklists,
   getAllRulingsForCard,
   getCard,
+  inTransaction,
   insertOrUpdateCard,
   insertOrUpdateCardInPack,
   insertOrUpdateRulingWithExistingId,
@@ -78,13 +79,16 @@ export async function handler(
     return
   }
 
-  const newCard = await insertOrUpdateCard({
-    ...existingCard,
-    id: req.body.newCardId,
-    name: req.body.name,
-    name_extra: req.body.nameExtra,
+  // All or nothing: a failure halfway would leave rulings, printings or decks on either card
+  return inTransaction(async () => {
+    const newCard = await insertOrUpdateCard({
+      ...existingCard,
+      id: req.body.newCardId,
+      name: req.body.name,
+      name_extra: req.body.nameExtra,
+    })
+    await replaceCardReferences(existingCard, newCard)
+    await deleteCard(existingCard.id)
+    return newCard
   })
-  await replaceCardReferences(existingCard, newCard)
-  await deleteCard(existingCard.id)
-  return newCard
 }
