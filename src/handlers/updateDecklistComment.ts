@@ -4,10 +4,11 @@ import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
 import { DecklistComment, DecklistComments$update } from '@5rdb/api'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
+import { MAX_COMMENT_LENGTH } from './createDecklistComment'
 
 export const schema = {
   body: Joi.object<DecklistComments$update['request']['body']>({
-    comment: Joi.string().required(),
+    comment: Joi.string().max(MAX_COMMENT_LENGTH).required(),
   }),
 }
 

@@ -5,9 +5,12 @@ import { getComment, getDecklist, insertComment } from '../gateways/storage'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
 import { HttpError } from '../utils/HttpError'
 
+// The longest comment so far has 707 characters
+export const MAX_COMMENT_LENGTH = 10_000
+
 export const schema = {
   body: Joi.object<DecklistComments$create['request']['body']>({
-    comment: Joi.string().required(),
+    comment: Joi.string().max(MAX_COMMENT_LENGTH).required(),
     decklist_id: Joi.string().required(),
     parent_comment_id: Joi.string(),
   }),

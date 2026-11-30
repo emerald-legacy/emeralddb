@@ -7,6 +7,10 @@ import { resolveCardPackIds } from './resolveCardPackIds'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
 import { HttpError } from '../utils/HttpError'
 
+// The longest published description is 16 KB; the body limit (100 KB) would stop far longer
+// ones too, but without saying why
+const MAX_DESCRIPTION_LENGTH = 50_000
+
 export const schema = {
   body: Joi.object<Decklists$create['request']['body']>({
     id: Joi.string().uuid(),
@@ -15,7 +19,7 @@ export const schema = {
     name: Joi.string().required(),
     primary_clan: Joi.string().allow('', null),
     secondary_clan: Joi.string().allow('', null),
-    description: Joi.string().allow('', null),
+    description: Joi.string().max(MAX_DESCRIPTION_LENGTH).allow('', null),
     version_number: Joi.string().required(),
     cards: Joi.object().pattern(Joi.string(), Joi.number().integer().min(1).max(3)).required(),
     card_pack_ids: Joi.object().pattern(Joi.string(), Joi.string()),

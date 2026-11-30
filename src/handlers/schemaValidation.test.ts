@@ -212,6 +212,18 @@ test('createDecklist rejects an empty format (required, non-empty)', (t) => {
   })
 })
 
+test('createDecklist accepts a description of 50,000 characters, not more', (t) => {
+  const decklist = {
+    deck_id: 'deck-1',
+    format: 'emerald',
+    name: 'Deck',
+    version_number: '1.0',
+    cards: {},
+  }
+  assertAccepted(t, createDecklistSchema, { ...decklist, description: 'x'.repeat(50_000) })
+  assertRejected(t, createDecklistSchema, { ...decklist, description: 'x'.repeat(50_001) })
+})
+
 test('createDecklist rejects an empty name (required, non-empty)', (t) => {
   assertRejected(t, createDecklistSchema, {
     deck_id: 'deck-1',
@@ -352,6 +364,15 @@ test('createDecklistComment accepts a reply (with parent_comment_id)', (t) => {
 
 test('updateDecklistComment accepts { comment }', (t) => {
   assertAccepted(t, updateCommentSchema, { comment: 'edited' })
+})
+
+test('comments may have 10,000 characters, not more', (t) => {
+  const longest = 'x'.repeat(10_000)
+  const tooLong = 'x'.repeat(10_001)
+  assertAccepted(t, createCommentSchema, { comment: longest, decklist_id: 'd1' })
+  assertRejected(t, createCommentSchema, { comment: tooLong, decklist_id: 'd1' })
+  assertAccepted(t, updateCommentSchema, { comment: longest })
+  assertRejected(t, updateCommentSchema, { comment: tooLong })
 })
 
 // --- null-valued optional fields -------------------------------------------
