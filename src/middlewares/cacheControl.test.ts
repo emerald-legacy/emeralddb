@@ -39,11 +39,11 @@ async function withServer(
   }
 }
 
-test('successful GET responses are cached for 5 minutes', async (t) => {
+test('successful GET responses are cached for a minute, then revalidated', async (t) => {
   await withServer(async (get) => {
     const response = await get('/api/cards')
     t.is(response.status, 200)
-    t.is(response.headers.get('cache-control'), 'public, max-age=300')
+    t.is(response.headers.get('cache-control'), 'public, max-age=60, stale-while-revalidate=300')
   })
 })
 
