@@ -162,18 +162,15 @@ export function CardLink(props: {
 
   const cardImage = legalVersion?.image_url
 
-  let bannedFormats = card.banned_in?.filter((f) => relevantFormats.some((rf) => rf.id === f)) || []
-  let restrictedFormats =
-    card.restricted_in?.filter((f) => relevantFormats.some((rf) => rf.id === f)) || []
-  let splashBannedFormats =
-    card.splash_banned_in?.filter((f) => relevantFormats.some((rf) => rf.id === f)) || []
+  // Bans and restrictions only mean something for the chosen format; without one, a list
+  // of all cards would mark cards banned in any format
+  const inChosenFormat = (formats: string[] | undefined) =>
+    format && formats?.includes(format.id) ? [format.id] : []
+  const bannedFormats = inChosenFormat(card.banned_in)
+  const restrictedFormats = inChosenFormat(card.restricted_in)
+  const splashBannedFormats = inChosenFormat(card.splash_banned_in)
   let rallyFormats: string[] = []
 
-  if (props.format) {
-    bannedFormats = bannedFormats.filter((format) => format === props.format)
-    restrictedFormats = restrictedFormats.filter((format) => format === props.format)
-    splashBannedFormats = splashBannedFormats.filter((format) => format === props.format)
-  }
   if (
     (props.format === 'emerald' || props.format === 'obsidian') &&
     card.text?.includes('Rally.')
