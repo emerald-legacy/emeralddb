@@ -32,13 +32,18 @@ export function roleElements(role: Pick<CardWithVersions, 'traits'> | null | und
   return role?.traits?.filter((trait) => ROLE_ELEMENTS.includes(trait)) ?? []
 }
 
-// Cards no deck of the format can contain, whatever its pool: Shadowlands and draft cards,
-// and in Skirmish, cards of other types than these
-function isAllowedInFormat(card: CardWithVersions, format: Format): boolean {
+/**
+ * Whether a deck of the format may contain the card at all, whatever its pool: no Shadowlands
+ * and draft cards, and in Skirmish only characters, events, attachments and holdings
+ */
+export function isAllowedInFormat(
+  card: Pick<CardWithVersions, 'faction' | 'text' | 'type'>,
+  formatId: string
+): boolean {
   if (card.faction === 'shadowlands' || card.text?.includes('Draft format only.')) {
     return false
   }
-  return format.id !== 'skirmish' || SKIRMISH_TYPES.includes(card.type)
+  return formatId !== 'skirmish' || SKIRMISH_TYPES.includes(card.type)
 }
 
 /** The deck a card is checked for: its clan and the elements of its role */
@@ -57,7 +62,7 @@ export function cardLegality(
   deck?: DeckContext
 ): CardLegality {
   const copies = copyLimit(card, format.id)
-  if (!isAllowedInFormat(card, format)) {
+  if (!isAllowedInFormat(card, format.id)) {
     return { legal: false, reason: 'not_allowed_in_format', copies }
   }
   if (!isInCardPool(card, format)) {

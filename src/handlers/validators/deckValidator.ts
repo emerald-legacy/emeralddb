@@ -1,7 +1,7 @@
 import { CardWithVersions, Decklist, DeckValidation, Format } from '@5rdb/api'
 import lodash from 'lodash'
 import { getValidationData } from './validationData'
-import { copyLimit, isInCardPool, roleElements } from './cardLegality'
+import { copyLimit, isAllowedInFormat, isInCardPool, roleElements } from './cardLegality'
 
 export type CardWithQuantity = CardWithVersions & {
   quantity: number
@@ -179,6 +179,8 @@ function countCopies(cards: CardWithQuantity[]): number {
   return cards.reduce((sum, card) => sum + card.quantity, 0)
 }
 
+const SKIRMISH_OWN_ERRORS = ['province', 'stronghold', 'role']
+
 function validateDecklist(
   stats: DeckStatistics,
   allDeckCards: CardWithQuantity[],
@@ -191,6 +193,19 @@ function validateDecklist(
     validationErrors.push(
       `The deck contains more copies than allowed of: ${tooManyCopies
         .map((c) => `${c.name} (at most ${copyLimit(c, stats.format)})`)
+        .join(', ')}`
+    )
+  }
+  // Skirmish provinces, strongholds and roles have their own errors below
+  const notAllowed = allDeckCards.filter(
+    (c) =>
+      !isAllowedInFormat(c, stats.format) &&
+      !(stats.format === 'skirmish' && SKIRMISH_OWN_ERRORS.includes(c.type))
+  )
+  if (notAllowed.length > 0) {
+    validationErrors.push(
+      `The deck contains cards that aren't allowed in the format: ${notAllowed
+        .map((c) => c.name)
         .join(', ')}`
     )
   }
