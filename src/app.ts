@@ -12,11 +12,14 @@ import { apiNotFound } from './middlewares/apiNotFound'
 import { errorHandler } from './middlewares/errorHandler'
 import { jsonBody } from './middlewares/jsonBody'
 import { publicCors } from './middlewares/publicCors'
+import { rateLimits } from './middlewares/rateLimits'
 import { Service } from './typings/Service'
 
 export default async (): Promise<Service> => {
   console.log('SERVER: initializing')
   const app = express()
+  // Heroku's router is the one proxy in front of the app: req.ip is the client's address
+  app.set('trust proxy', 1)
 
   app.use(helmet({ contentSecurityPolicy: false }))
   // Enable gzip/brotli compression for all responses
@@ -26,6 +29,8 @@ export default async (): Promise<Service> => {
   app.use(express.urlencoded({ extended: true }))
 
   app.use(publicCors)
+  // After CORS, so that other sites can read a 429
+  app.use('/api', rateLimits())
 
   // Add Cache-Control headers for API GET requests
   app.use('/api', cacheControl)
