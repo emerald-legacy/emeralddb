@@ -175,6 +175,13 @@ function countCopies(cards: CardWithQuantity[]): number {
 
 // Every card on prod has a deck_limit; 3 is the general limit
 const DEFAULT_DECK_LIMIT = 3
+// These formats allow 2 copies of a card, or fewer if its deck_limit says so
+const TWO_COPY_FORMATS = ['skirmish', 'obsidian']
+
+function copyLimit(card: CardWithQuantity, format: string): number {
+  const deckLimit = card.deck_limit ?? DEFAULT_DECK_LIMIT
+  return TWO_COPY_FORMATS.includes(format) ? Math.min(deckLimit, 2) : deckLimit
+}
 
 function validateDecklist(
   stats: DeckStatistics,
@@ -183,13 +190,11 @@ function validateDecklist(
   conflictCards: CardWithQuantity[]
 ): string[] {
   const validationErrors: string[] = []
-  const tooManyCopies = allDeckCards.filter(
-    (c) => c.quantity > (c.deck_limit ?? DEFAULT_DECK_LIMIT)
-  )
+  const tooManyCopies = allDeckCards.filter((c) => c.quantity > copyLimit(c, stats.format))
   if (tooManyCopies.length > 0) {
     validationErrors.push(
       `The deck contains more copies than allowed of: ${tooManyCopies
-        .map((c) => `${c.name} (at most ${c.deck_limit ?? DEFAULT_DECK_LIMIT})`)
+        .map((c) => `${c.name} (at most ${copyLimit(c, stats.format)})`)
         .join(', ')}`
     )
   }
