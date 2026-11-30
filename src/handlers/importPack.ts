@@ -8,7 +8,7 @@ import {
 import { Pack, Pack$import, Trait } from '@5rdb/api'
 import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
-import * as Express from 'express'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Pack$import['request']['body']>({
@@ -21,13 +21,9 @@ export const schema = {
   }),
 }
 
-export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Express.Response
-): Promise<Pack | undefined> {
-  if (!req.body?.pack?.name) {
-    res.status(400).send()
-    return
+export async function handler(req: ValidatedRequest<typeof schema>): Promise<Pack> {
+  if (!req.body.pack.name) {
+    throw new HttpError(400, 'The pack has no name')
   }
   console.log(`Import pack ${req.body.pack.name}...`)
   const { pack, cards, cardsInPack, traits = [] } = req.body

@@ -8,17 +8,13 @@ import {
   insertOrUpdatePack,
 } from '../gateways/storage/index'
 import { Cycles$rotate, Cycle } from '@5rdb/api'
-import * as Express from 'express'
 import { Request } from 'express'
+import { HttpError } from '../utils/HttpError'
 
-export async function handler(
-  req: Request<Cycles$rotate['request']['params']>,
-  res: Express.Response
-): Promise<Cycle | undefined> {
+export async function handler(req: Request<Cycles$rotate['request']['params']>): Promise<Cycle> {
   const cycle = await getCycle(req.params.id)
   if (!cycle) {
-    res.sendStatus(404)
-    return
+    throw new HttpError(404, `Cycle ${req.params.id} doesn't exist.`)
   }
   const rotatedCycle = { ...cycle, rotated: true }
   // All or nothing: the printings, packs and cycle agree on the rotation

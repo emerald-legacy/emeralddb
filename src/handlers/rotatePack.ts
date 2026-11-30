@@ -8,17 +8,13 @@ import {
   insertOrUpdatePack,
 } from '../gateways/storage/index'
 import { Pack, Pack$rotate } from '@5rdb/api'
-import * as Express from 'express'
 import { Request } from 'express'
+import { HttpError } from '../utils/HttpError'
 
-export async function handler(
-  req: Request<Pack$rotate['request']['params']>,
-  res: Express.Response
-): Promise<Pack | undefined> {
+export async function handler(req: Request<Pack$rotate['request']['params']>): Promise<Pack> {
   const pack = await getPack(req.params.id)
   if (!pack) {
-    res.sendStatus(404)
-    return
+    throw new HttpError(404, `Pack ${req.params.id} doesn't exist.`)
   }
   const rotatedPack = { ...pack, rotated: true }
   // All or nothing: the printings, the pack and the Emerald format agree on the rotation
