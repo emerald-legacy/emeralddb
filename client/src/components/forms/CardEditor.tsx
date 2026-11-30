@@ -46,7 +46,6 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
   const [text, setText] = useState(existingCard?.text)
   const [restricted_in, setRestrictedIn] = useState(existingCard?.restricted_in || [])
   const [banned_in, setBannedIn] = useState(existingCard?.banned_in || [])
-  const [splash_banned_in, setSplashBannedIn] = useState(existingCard?.splash_banned_in || [])
   const [allowed_clans, setAllowedClans] = useState(existingCard?.allowed_clans || [])
   const [deck_limit, setDeckLimit] = useState(existingCard?.deck_limit || 3)
   const [traits, setTraits] = useState(existingCard?.traits)
@@ -224,7 +223,6 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
       text: emptyToNull(text),
       restricted_in: restricted_in,
       banned_in: banned_in,
-      splash_banned_in: splash_banned_in,
       allowed_clans: allowed_clans,
       deck_limit: deck_limit,
       traits: traits,
@@ -553,15 +551,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                     Conflict Card Information
                   </Typography>
                   <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <MultiCheckbox
-                        label="Splash Banned In"
-                        items={uiStore.relevantFormats}
-                        onChange={(formats: string[]) => setSplashBannedIn(formats)}
-                        defaultItems={splash_banned_in}
-                      />
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <Typography>
                         <b>Is Splashable:</b>
                         <Switch
@@ -571,7 +561,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                         />
                       </Typography>
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
                         required={influenceRequired}
                         disabled={faction === 'shadowlands' || !isSplashable}

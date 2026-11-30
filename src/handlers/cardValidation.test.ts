@@ -145,7 +145,6 @@ const cardEditorPayload = {
   restricted_in: [],
   role_restrictions: [],
   side: 'dynasty',
-  splash_banned_in: [],
   strength: null,
   strength_bonus: null,
   text: 'While this character is dishonored...',

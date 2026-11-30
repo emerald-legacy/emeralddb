@@ -10,7 +10,6 @@ export interface Card {
   text?: string | undefined
   restricted_in?: string[] | undefined
   banned_in?: string[] | undefined
-  splash_banned_in?: string[] | undefined
   allowed_clans?: string[] | undefined
   traits?: string[] | undefined
   cost?: string | undefined
@@ -168,17 +167,11 @@ export interface DeckValidation {
 /**
  * Why a card can't be in a deck: no deck of the format can contain it (Shadowlands and draft
  * cards, other card types in Skirmish), it's rotated out of Emerald Legacy, it has no
- * printing in the format's packs, it's banned; or, for a deck, not allowed in its clan,
- * splash banned, or for another role
+ * printing in the format's packs, it's banned; or, for a deck, not allowed in its clan or
+ * for another role
  */
 export type CardLegalityReason =
-  | 'not_allowed_in_format'
-  | 'rotated'
-  | 'not_in_card_pool'
-  | 'banned'
-  | 'clan'
-  | 'splash_banned'
-  | 'role'
+  'not_allowed_in_format' | 'rotated' | 'not_in_card_pool' | 'banned' | 'clan' | 'role'
 
 /** Whether a card may be in a deck of a format, and how many copies of it */
 export interface CardLegality {

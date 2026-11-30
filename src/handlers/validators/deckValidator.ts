@@ -181,12 +181,7 @@ function countCopies(cards: CardWithQuantity[]): number {
 
 const SKIRMISH_OWN_ERRORS = ['province', 'stronghold', 'role']
 
-function validateDecklist(
-  stats: DeckStatistics,
-  allDeckCards: CardWithQuantity[],
-  dynastyCards: CardWithQuantity[],
-  conflictCards: CardWithQuantity[]
-): string[] {
+function validateDecklist(stats: DeckStatistics, allDeckCards: CardWithQuantity[]): string[] {
   const validationErrors: string[] = []
   const tooManyCopies = allDeckCards.filter((c) => c.quantity > copyLimit(c, stats.format))
   if (tooManyCopies.length > 0) {
@@ -279,14 +274,6 @@ function validateDecklist(
   if (stats.format === 'emerald') {
     if (stats.numberOfRallyCards > 5) {
       validationErrors.push(`The deck contains more than 5 Rally cards.`)
-    }
-    const splashBannedCards = conflictCards.filter(
-      (c) => c.splash_banned_in && c.splash_banned_in.length > 0 && c.faction !== stats.primaryClan
-    )
-    if (splashBannedCards.length > 0) {
-      validationErrors.push(
-        `The deck contains splash banned cards: ${splashBannedCards.map((c) => c.name).join(', ')}`
-      )
     }
   }
 
@@ -438,7 +425,7 @@ function createDeckStatistics(
     validationErrors: [],
   }
 
-  stats.validationErrors = validateDecklist(stats, allDeckCards, dynastyCards, conflictCards)
+  stats.validationErrors = validateDecklist(stats, allDeckCards)
 
   return stats
 }
