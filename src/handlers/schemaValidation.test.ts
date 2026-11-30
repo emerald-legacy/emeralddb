@@ -4,7 +4,6 @@ import { validate } from '../middlewares/validator'
 import { schema as createCycleSchema } from './createCycle'
 import { schema as createPackSchema } from './createPack'
 import { schema as importPackSchema } from './importPack'
-import { schema as updateCardsInPackSchema } from './updateCardsInPack'
 import { schema as updateCardInPackSchema } from './updateCardInPack'
 import { schema as deleteCardInPackSchema } from './deleteCardInPack'
 import { schema as insertOrUpdateFormatSchema } from './insertOrUpdateFormat'
@@ -132,18 +131,6 @@ test('importPack rejects a missing required array', (t) => {
 })
 
 // --- cards-in-packs --------------------------------------------------------
-
-test('updateCardsInPack accepts a cardsInPacks array', (t) => {
-  assertAccepted(t, updateCardsInPackSchema, { cardsInPacks: [] })
-  assertAccepted(t, updateCardsInPackSchema, {
-    cardsInPacks: [{ card_id: 'c', pack_id: 'p', quantity: 3, position: '1' }],
-  })
-})
-
-test('updateCardsInPack rejects a missing array and entries without ids', (t) => {
-  assertRejected(t, updateCardsInPackSchema, {}, 'missing cardsInPacks')
-  assertRejected(t, updateCardsInPackSchema, { cardsInPacks: [{ card_id: 'c' }] }, 'no pack_id')
-})
 
 test('updateCardInPack accepts a wrapped cardInPack with empty strings', (t) => {
   assertAccepted(t, updateCardInPackSchema, {

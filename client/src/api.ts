@@ -1,7 +1,6 @@
 import type {
   CardInPacks$delete,
   CardInPacks$insertOrUpdate,
-  CardInPacks$updateAll,
   Cards$create,
   Cards$delete,
   Cards$find,
@@ -291,7 +290,6 @@ export const privateApi = {
     rotate: endpoint<Cycles$rotate>('PUT', '/cycles/rotate/{id}', true),
   },
   CardInPack: {
-    updateAll: endpoint<CardInPacks$updateAll>('POST', '/cards-in-packs', true),
     update: endpoint<CardInPacks$insertOrUpdate>('PUT', '/cards-in-packs', true),
     delete: endpoint<CardInPacks$delete>('DELETE', '/cards-in-packs', true),
   },
