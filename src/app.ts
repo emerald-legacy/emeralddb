@@ -11,6 +11,7 @@ import { cacheControl } from './middlewares/cacheControl'
 import { clearValidationDataAfterWrites } from './middlewares/clearValidationData'
 import { apiNotFound } from './middlewares/apiNotFound'
 import { errorHandler } from './middlewares/errorHandler'
+import { jsonBody } from './middlewares/jsonBody'
 import { Service } from './typings/Service'
 
 export default async (): Promise<Service> => {
@@ -21,7 +22,7 @@ export default async (): Promise<Service> => {
   // Enable gzip/brotli compression for all responses
   // This reduces response sizes by 70-80% for JSON/HTML
   app.use(compression())
-  app.use(express.json({ limit: '50mb' }))
+  app.use(jsonBody)
   app.use(express.urlencoded({ extended: true }))
 
   app.use(cors())
