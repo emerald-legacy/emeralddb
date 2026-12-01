@@ -22,37 +22,32 @@ function stubStores(): string[] {
   return updated
 }
 
-function update(urlId: string, bodyId: string, changes: Partial<CardInput> = {}) {
+function update(urlId: string, changes: Partial<CardInput> = {}) {
   const app = express()
   app.use(express.json())
-  app.post('/cards/:cardId', validate(updateCard.schema), asyncHandler(updateCard.handler))
+  app.put('/cards/:cardId', validate(updateCard.schema), asyncHandler(updateCard.handler))
   app.use(errorHandler)
   const { id: _id, ...card } = makeCard({ allowed_clans: ['crab'], glory: 1 })
-  return sendRequest(app, 'POST', `/cards/${urlId}`, {
-    ...card,
-    id: bodyId,
-    name: 'Changed',
-    ...changes,
-  })
+  return sendRequest(app, 'PUT', `/cards/${urlId}`, { ...card, name: 'Changed', ...changes })
 }
 
 test.serial('the card in the URL is updated', async (t) => {
   const updated = stubStores()
-  const response = await update('card-a', 'card-a')
+  const response = await update('card-a')
   t.is(response.status, 200)
   t.deepEqual(updated, ['card-a'])
 })
 
-test.serial('another id in the body is a 400 and updates nothing (regression)', async (t) => {
+test.serial('an id in the body is a 400 and updates nothing (regression)', async (t) => {
   const updated = stubStores()
-  const response = await update('card-a', 'card-b')
+  const response = await update('card-a', { id: 'card-b' })
   t.is(response.status, 400)
   t.deepEqual(updated, [])
 })
 
 test.serial('validation errors are sent as a list of messages', async (t) => {
   const updated = stubStores()
-  const response = await update('card-a', 'card-a', { traits: ['nope', 'gone'] })
+  const response = await update('card-a', { traits: ['nope', 'gone'] })
   t.is(response.status, 400)
   t.deepEqual(response.body, {
     message: ["Unknown trait nope in field 'traits'", "Unknown trait gone in field 'traits'"],

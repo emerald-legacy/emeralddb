@@ -175,9 +175,7 @@ export function EditPackCardsView(): JSX.Element {
   const rotatedCount = cardsInPack.filter((c) => c.rotated).length
 
   async function updateCards() {
-    const newCard: CardInPack = {
-      card_id: cardId,
-      pack_id: packId,
+    const printing = {
       flavor: flavor,
       illustrator: illustrator,
       image_url: imageUrl,
@@ -187,11 +185,7 @@ export function EditPackCardsView(): JSX.Element {
     }
     setSaving(true)
     try {
-      await privateApi.CardInPack.update({
-        body: {
-          cardInPack: newCard,
-        },
-      })
+      await privateApi.CardInPack.update({ cardId, packId, body: printing })
       await Promise.all([invalidateData(), refreshCards(queryClient, [cardId])])
       enqueueSnackbar(editing ? 'Changes saved' : 'Card added to pack', { variant: 'success' })
       setModalOpen(false)
@@ -221,9 +215,8 @@ export function EditPackCardsView(): JSX.Element {
 
     try {
       await privateApi.CardInPack.delete({
-        body: {
-          cardInPack: cardToDelete,
-        },
+        cardId: cardToDelete.card_id,
+        packId: cardToDelete.pack_id,
       })
       await Promise.all([invalidateData(), refreshCards(queryClient, [cardToDelete.card_id])])
       enqueueSnackbar('Card removed from pack', { variant: 'success' })

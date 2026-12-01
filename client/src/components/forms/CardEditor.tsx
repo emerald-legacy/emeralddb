@@ -271,7 +271,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
         })
         if (!confirmed) return
         const newCard = assembleCard()
-        privateApi.Card.update({ cardId: newCard.id, body: newCard })
+        const { id: cardId, ...fields } = newCard
+        privateApi.Card.update({ cardId, body: fields })
           .then(() =>
             Promise.all([uiStore.invalidateData(), refreshCards(queryClient, [newCard.id])])
           )

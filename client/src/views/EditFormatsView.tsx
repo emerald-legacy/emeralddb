@@ -72,17 +72,15 @@ export function EditFormatsView(): JSX.Element {
 
   function saveFormat() {
     privateApi.Format.update({
+      id: formatId,
       body: {
-        format: {
-          id: formatId,
-          name: formatName,
-          legal_packs: legalPacks,
-          supported: isSupported,
-          position: position,
-          maintainer: maintainer || null,
-          description: description || null,
-          info_link: infoLink || null,
-        },
+        name: formatName,
+        legal_packs: legalPacks,
+        supported: isSupported,
+        position: position,
+        maintainer: maintainer || null,
+        description: description || null,
+        info_link: infoLink || null,
       },
     })
       .then(() => invalidateData())

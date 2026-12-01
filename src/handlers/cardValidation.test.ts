@@ -6,7 +6,7 @@ import { schema as deleteSchema } from './deleteCard'
 import { schema as createSchema } from './createCard'
 import { schema as updateSchema } from './updateCard'
 
-function runValidation(schema: Parameters<typeof validate>[0], body: unknown) {
+function runValidation(schema: Parameters<typeof validate>[0], body: unknown, query: object = {}) {
   const statusCalls: number[] = []
   const sendCalls: unknown[] = []
   const res = {
@@ -20,7 +20,7 @@ function runValidation(schema: Parameters<typeof validate>[0], body: unknown) {
     },
   }
   let nextCalls = 0
-  validate(schema)({ body, query: {} }, res, () => {
+  validate(schema)({ body, query }, res, () => {
     nextCalls += 1
   })
   return { statusCalls, sendCalls, nextCalls }
@@ -58,10 +58,8 @@ test('rename: missing required newCardId is rejected with 400', (t) => {
   t.is(sendCalls.length, 1, 'sends an error payload')
 })
 
-test('delete: empty replacementCardId is accepted (regression for the 400 bug)', (t) => {
-  const { statusCalls, nextCalls } = runValidation(deleteSchema, {
-    replacementCardId: '',
-  })
+test('delete: an empty replacement is accepted (regression for the 400 bug)', (t) => {
+  const { statusCalls, nextCalls } = runValidation(deleteSchema, undefined, { replacement: '' })
   t.is(nextCalls, 1)
   t.deepEqual(statusCalls, [])
 })
@@ -74,6 +72,7 @@ const validCard = {
   type: 'character',
   is_unique: false,
 }
+const { id: _validId, ...validFields } = validCard
 
 test('create: valid card with all required fields is accepted', (t) => {
   const { statusCalls, nextCalls } = runValidation(createSchema, validCard)
@@ -109,7 +108,7 @@ test('create: empty text is accepted', (t) => {
 
 test('update: empty text and empty role_restrictions array are accepted', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...validCard,
+    ...validFields,
     text: '',
     role_restrictions: [],
   })
@@ -151,9 +150,10 @@ const cardEditorPayload = {
   traits: ['bushi', 'shinobi', 'commander'],
   type: 'character',
 }
+const { id: _editorId, ...cardEditorFields } = cardEditorPayload
 
 test('update: the CardEditor payload with null optional fields is accepted', (t) => {
-  const { statusCalls, nextCalls } = runValidation(updateSchema, cardEditorPayload)
+  const { statusCalls, nextCalls } = runValidation(updateSchema, cardEditorFields)
   t.is(nextCalls, 1)
   t.deepEqual(statusCalls, [])
 })
@@ -166,7 +166,7 @@ test('create: the CardEditor payload with null optional fields is accepted', (t)
 
 test('update: a character without military/political values is accepted (dash on the card)', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...cardEditorPayload,
+    ...cardEditorFields,
     military: null,
     political: null,
   })
@@ -176,7 +176,7 @@ test('update: a character without military/political values is accepted (dash on
 
 test('update: null in a required field is still rejected', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...cardEditorPayload,
+    ...cardEditorFields,
     faction: null,
   })
   t.is(nextCalls, 0)
@@ -185,7 +185,7 @@ test('update: null in a required field is still rejected', (t) => {
 
 test('update: an unknown key is still rejected', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...cardEditorPayload,
+    ...cardEditorFields,
     unexpected: 'x',
   })
   t.is(nextCalls, 0)
@@ -203,8 +203,16 @@ test('rename: a null nameExtra is accepted', (t) => {
   t.deepEqual(statusCalls, [])
 })
 
-test('delete: a null replacementCardId is accepted', (t) => {
-  const { statusCalls, nextCalls } = runValidation(deleteSchema, { replacementCardId: null })
-  t.is(nextCalls, 1)
-  t.deepEqual(statusCalls, [])
+test('delete: an unknown query parameter is rejected', (t) => {
+  const { statusCalls, nextCalls } = runValidation(deleteSchema, undefined, {
+    replacementCardId: 'x',
+  })
+  t.is(nextCalls, 0)
+  t.deepEqual(statusCalls, [400])
+})
+
+test('update: an id in the body is rejected, it is in the path', (t) => {
+  const { statusCalls, nextCalls } = runValidation(updateSchema, cardEditorPayload)
+  t.is(nextCalls, 0)
+  t.deepEqual(statusCalls, [400])
 })

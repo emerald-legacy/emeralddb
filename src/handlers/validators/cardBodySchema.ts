@@ -3,8 +3,7 @@ import { CardInput } from '@5rdb/api'
 
 // Optional card fields are stored as NULL in the database, so the client sends them back as null.
 // Joi rejects null by default, therefore every optional field explicitly allows it.
-export const cardBodySchema = Joi.object<CardInput>({
-  id: Joi.string().required(),
+const cardFields = {
   name: Joi.string().required(),
   name_extra: Joi.string().allow('', null),
   faction: Joi.string().required(),
@@ -31,4 +30,8 @@ export const cardBodySchema = Joi.object<CardInput>({
   political: Joi.string().allow('', null),
   military_bonus: Joi.string().allow('', null),
   political_bonus: Joi.string().allow('', null),
-})
+}
+
+export const cardBodySchema = Joi.object<CardInput>({ id: Joi.string().required(), ...cardFields })
+
+export const cardFieldsSchema = Joi.object<Omit<CardInput, 'id'>>(cardFields)

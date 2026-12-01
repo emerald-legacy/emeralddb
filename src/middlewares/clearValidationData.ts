@@ -1,7 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 import { clearValidationData } from '../handlers/validators/validationData'
 
-// '/cards' also covers '/cards-in-packs'
 const CARD_DATA_PATHS = ['/cards', '/packs', '/cycles', '/formats']
 
 export function clearValidationDataAfterWrites(

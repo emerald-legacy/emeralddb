@@ -96,3 +96,10 @@ test.serial('query parameters go into the query string, undefined ones are left 
     ['/api/formats/emerald/legality?clan=crab', '/api/formats/emerald/legality']
   )
 })
+
+test.serial('all ids of a request go into the path', async (t) => {
+  const sent = stubFetch()
+  setAccessTokenGetter(async () => 'token')
+  await privateApi.CardInPack.delete({ cardId: 'some-card', packId: 'core' })
+  t.is(sent[0].url, '/api/cards/some-card/printings/core')
+})

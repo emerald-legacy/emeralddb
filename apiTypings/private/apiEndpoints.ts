@@ -34,8 +34,6 @@ export type PackInput = Clearable<
     rotated?: boolean
     // A string in JSON, which the server converts to a Date
     released_at?: Date | string
-    // Ignored (the server computes it); accepted so a whole Pack can be sent
-    size?: number
   }
 >
 
@@ -58,7 +56,7 @@ export interface Cards$legality {
 }
 
 export interface Cards$update {
-  request: { params: { cardId: string }; body: CardInput }
+  request: { params: { cardId: string }; body: Omit<CardInput, 'id'> }
   response: Card
 }
 
@@ -76,11 +74,11 @@ export interface Cards$create {
 }
 
 export interface Cards$delete {
-  request: { params: { cardId: string }; body: { replacementCardId?: string } }
+  request: { params: { cardId: string }; query?: { replacement?: string } }
 }
 
 export interface Formats$insertOrUpdate {
-  request: { body: { format: FormatInput } }
+  request: { params: { id: string }; body: Omit<FormatInput, 'id'> }
   response: Format
 }
 
@@ -99,7 +97,7 @@ export interface Packs$findAll {
 }
 
 export interface Packs$create {
-  request: { body: PackInput }
+  request: { params: { id: string }; body: Omit<PackInput, 'id'> }
   response: Pack
 }
 
@@ -108,7 +106,7 @@ export interface Cycles$findAll {
 }
 
 export interface Cycles$create {
-  request: { body: CycleInput }
+  request: { params: { id: string }; body: Omit<CycleInput, 'id'> }
   response: Cycle
 }
 
@@ -132,11 +130,15 @@ export interface Decks$create {
 }
 
 export interface CardInPacks$insertOrUpdate {
-  request: { body: { cardInPack: CardInPack } }
+  request: {
+    params: { cardId: string; packId: string }
+    body: Omit<CardInPack, 'card_id' | 'pack_id'>
+  }
+  response: CardInPack
 }
 
 export interface CardInPacks$delete {
-  request: { body: { cardInPack: CardInPack } }
+  request: { params: { cardId: string; packId: string } }
 }
 
 export interface Decks$find {
@@ -255,11 +257,12 @@ export interface Pack$rotate {
 }
 
 export interface Traits$insertOrUpdate {
-  request: { body: { trait: Trait } }
+  request: { params: { id: string }; body: Omit<Trait, 'id'> }
+  response: Trait
 }
 
 export interface Traits$delete {
-  request: { body: { trait: Trait } }
+  request: { params: { id: string } }
 }
 
 export interface Traits$findAll {

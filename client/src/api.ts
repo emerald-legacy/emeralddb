@@ -256,8 +256,8 @@ export const privateApi = {
     update: endpoint<Users$update>('PUT', '/users/me', true),
   },
   Card: {
-    update: endpoint<Cards$update>('POST', '/cards/{cardId}', true),
-    create: endpoint<Cards$create>('PUT', '/cards', true),
+    update: endpoint<Cards$update>('PUT', '/cards/{cardId}', true),
+    create: endpoint<Cards$create>('POST', '/cards', true),
     delete: endpoint<Cards$delete>('DELETE', '/cards/{cardId}', true),
     rename: endpoint<Cards$rename>('POST', '/cards/{cardId}/rename', true),
   },
@@ -278,20 +278,20 @@ export const privateApi = {
     delete: endpoint<Decks$delete>('DELETE', '/decks/{deckId}', true),
   },
   Pack: {
-    create: endpoint<Packs$create>('PUT', '/packs', true),
-    import: endpoint<Pack$import>('PUT', '/packs/import', true),
-    rotate: endpoint<Pack$rotate>('PUT', '/packs/rotate/{id}', true),
+    save: endpoint<Packs$create>('PUT', '/packs/{id}', true),
+    import: endpoint<Pack$import>('POST', '/packs/import', true),
+    rotate: endpoint<Pack$rotate>('POST', '/packs/{id}/rotate', true),
   },
   Cycle: {
-    create: endpoint<Cycles$create>('PUT', '/cycles', true),
-    rotate: endpoint<Cycles$rotate>('PUT', '/cycles/rotate/{id}', true),
+    save: endpoint<Cycles$create>('PUT', '/cycles/{id}', true),
+    rotate: endpoint<Cycles$rotate>('POST', '/cycles/{id}/rotate', true),
   },
   CardInPack: {
-    update: endpoint<CardInPacks$insertOrUpdate>('PUT', '/cards-in-packs', true),
-    delete: endpoint<CardInPacks$delete>('DELETE', '/cards-in-packs', true),
+    update: endpoint<CardInPacks$insertOrUpdate>('PUT', '/cards/{cardId}/printings/{packId}', true),
+    delete: endpoint<CardInPacks$delete>('DELETE', '/cards/{cardId}/printings/{packId}', true),
   },
   Format: {
-    update: endpoint<Formats$insertOrUpdate>('PUT', '/formats', true),
+    update: endpoint<Formats$insertOrUpdate>('PUT', '/formats/{id}', true),
   },
   Comment: {
     create: endpoint<DecklistComments$create>('PUT', '/comments', true),
@@ -299,7 +299,7 @@ export const privateApi = {
     delete: endpoint<DecklistComments$delete>('DELETE', '/comments/{id}', true),
   },
   Trait: {
-    update: endpoint<Traits$insertOrUpdate>('PUT', '/traits', true),
-    delete: endpoint<Traits$delete>('DELETE', '/traits', true),
+    update: endpoint<Traits$insertOrUpdate>('PUT', '/traits/{id}', true),
+    delete: endpoint<Traits$delete>('DELETE', '/traits/{id}', true),
   },
 }
