@@ -165,14 +165,14 @@ export default (): Router => {
   api.delete('/decklists/:decklistId', authorizedOnly, w(deleteDecklist.handler))
   api.put('/decklists', authorizedOnly, validate(createDecklist.schema), w(createDecklist.handler))
   api.get('/rulings', w(getAllRulings.handler))
-  api.put(
+  api.post(
     '/rulings',
     authorizedOnly,
     w(rulesAdminOnly),
     validate(createRuling.schema),
     w(createRuling.handler)
   )
-  api.post(
+  api.put(
     '/rulings/:rulingId',
     authorizedOnly,
     w(rulesAdminOnly),
@@ -181,13 +181,13 @@ export default (): Router => {
   )
   api.delete('/rulings/:rulingId', authorizedOnly, w(rulesAdminOnly), w(deleteRuling.handler))
   api.get('/decklists/:decklistId/comments', w(getAllCommentsForDecklist.handler))
-  api.put(
-    '/comments',
+  api.post(
+    '/decklists/:decklistId/comments',
     authorizedOnly,
     validate(createDecklistComment.schema),
     w(createDecklistComment.handler)
   )
-  api.post(
+  api.put(
     '/comments/:id',
     authorizedOnly,
     validate(updateDecklistComment.schema),

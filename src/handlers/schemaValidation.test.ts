@@ -331,8 +331,12 @@ test('createRuling rejects an empty text (required, non-empty)', (t) => {
   assertRejected(t, createRulingSchema, { card_id: 'c', text: '', source: '', link: '' })
 })
 
-test('updateRuling accepts a numeric id (regression)', (t) => {
-  assertAccepted(t, updateRulingSchema, {
+test('updateRuling accepts a ruling without id', (t) => {
+  assertAccepted(t, updateRulingSchema, { card_id: 'c', text: 'ruling', source: '', link: '' })
+})
+
+test('updateRuling rejects an id in the body, it is in the path', (t) => {
+  assertRejected(t, updateRulingSchema, {
     id: 5,
     card_id: 'c',
     text: 'ruling',
@@ -341,26 +345,19 @@ test('updateRuling accepts a numeric id (regression)', (t) => {
   })
 })
 
-test('updateRuling rejects a non-numeric id', (t) => {
-  assertRejected(t, updateRulingSchema, {
-    id: 'not-a-number',
-    card_id: 'c',
-    text: 'x',
-    source: 'x',
-    link: 'x',
-  })
-})
-
 // --- comments --------------------------------------------------------------
 
 test('createDecklistComment accepts a top-level comment (no parent_comment_id)', (t) => {
-  assertAccepted(t, createCommentSchema, { comment: 'nice', decklist_id: 'd1' })
+  assertAccepted(t, createCommentSchema, { comment: 'nice' })
+})
+
+test('createDecklistComment rejects a decklist id in the body, it is in the path', (t) => {
+  assertRejected(t, createCommentSchema, { comment: 'nice', decklist_id: 'd1' })
 })
 
 test('createDecklistComment accepts a reply (with parent_comment_id)', (t) => {
   assertAccepted(t, createCommentSchema, {
     comment: 'reply',
-    decklist_id: 'd1',
     parent_comment_id: 'c1',
   })
 })
@@ -372,8 +369,8 @@ test('updateDecklistComment accepts { comment }', (t) => {
 test('comments may have 10,000 characters, not more', (t) => {
   const longest = 'x'.repeat(10_000)
   const tooLong = 'x'.repeat(10_001)
-  assertAccepted(t, createCommentSchema, { comment: longest, decklist_id: 'd1' })
-  assertRejected(t, createCommentSchema, { comment: tooLong, decklist_id: 'd1' })
+  assertAccepted(t, createCommentSchema, { comment: longest })
+  assertRejected(t, createCommentSchema, { comment: tooLong })
   assertAccepted(t, updateCommentSchema, { comment: longest })
   assertRejected(t, updateCommentSchema, { comment: tooLong })
 })
@@ -419,13 +416,7 @@ test('createDecklist rejects server-owned fields', (t) => {
 })
 
 test('updateRuling accepts null source and link', (t) => {
-  assertAccepted(t, updateRulingSchema, {
-    id: 5,
-    card_id: 'c',
-    text: 'ruling',
-    source: null,
-    link: null,
-  })
+  assertAccepted(t, updateRulingSchema, { card_id: 'c', text: 'ruling', source: null, link: null })
 })
 
 test('createRuling accepts null source and link', (t) => {

@@ -130,12 +130,12 @@ function requestAs(
   app.delete('/decklists/:decklistId', asyncHandler(deleteDecklist.handler))
   app.post('/decklists/:decklistId/publish', asyncHandler(publishDecklist.handler))
   app.post('/decklists/:decklistId/unpublish', asyncHandler(unpublishDecklist.handler))
-  app.put(
-    '/comments',
+  app.post(
+    '/decklists/:decklistId/comments',
     validate(createDecklistComment.schema),
     asyncHandler(createDecklistComment.handler)
   )
-  app.post(
+  app.put(
     '/comments/:id',
     validate(updateDecklistComment.schema),
     asyncHandler(updateDecklistComment.handler)
@@ -205,9 +205,8 @@ test.serial('adding a version to a deck that does not exist is a 404', async (t)
 
 test.serial('a new comment belongs to the logged-in user', async (t) => {
   const writes = stubStores()
-  const response = await requestAs(bob, 'PUT', '/comments', {
+  const response = await requestAs(bob, 'POST', `/decklists/${alicesDecklist.id}/comments`, {
     comment: 'Nice',
-    decklist_id: alicesDecklist.id,
   })
   t.is(response.status, 200)
   t.deepEqual(
@@ -226,7 +225,7 @@ test.serial("the deck list contains the logged-in user's decks only", async (t) 
 
 const ownerOnly: {
   name: string
-  method: 'POST' | 'DELETE'
+  method: 'POST' | 'PUT' | 'DELETE'
   path: string
   missingPath: string
   body?: unknown
@@ -255,7 +254,7 @@ const ownerOnly: {
   },
   {
     name: 'editing a comment',
-    method: 'POST',
+    method: 'PUT',
     path: '/comments/comment-a',
     missingPath: '/comments/no-such-comment',
     body: { comment: 'Changed' },

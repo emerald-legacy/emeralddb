@@ -11,14 +11,16 @@ export const MAX_COMMENT_LENGTH = 10_000
 export const schema = {
   body: Joi.object<DecklistComments$create['request']['body']>({
     comment: Joi.string().max(MAX_COMMENT_LENGTH).required(),
-    decklist_id: Joi.string().required(),
     parent_comment_id: Joi.string(),
   }),
 }
 
-export async function handler(req: ValidatedRequest<typeof schema>): Promise<DecklistComment> {
+export async function handler(
+  req: ValidatedRequest<typeof schema, DecklistComments$create['request']['params']>
+): Promise<DecklistComment> {
   const user = await requireCurrentUser(req)
-  const { comment, decklist_id, parent_comment_id } = req.body
+  const { comment, parent_comment_id } = req.body
+  const decklist_id = req.params.decklistId
   // decklist_comments has no foreign keys, so the database accepts any id
   if (!(await getDecklist(decklist_id))) {
     throw new HttpError(404, 'The decklist does not exist')

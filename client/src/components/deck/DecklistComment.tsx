@@ -25,9 +25,9 @@ export function DecklistComment(props: {
   function answerComment() {
     setIsSaving(true)
     privateApi.Comment.create({
+      decklistId: props.comment.decklist_id,
       body: {
         comment: newComment,
-        decklist_id: props.comment.decklist_id,
         parent_comment_id: props.comment.id,
       },
     })

@@ -10,6 +10,7 @@ import {
   Trait,
   Format,
   DeckValidation,
+  DecklistComment,
   FormatLegality,
   CardFormatsLegality,
 } from './baseTypes'
@@ -205,7 +206,7 @@ export interface Ruling$create {
 }
 
 export interface Ruling$update {
-  request: { params: { rulingId: string }; body: Ruling }
+  request: { params: { rulingId: string }; body: Omit<Ruling, 'id'> }
   response: Ruling
 }
 
@@ -219,7 +220,11 @@ export interface DecklistComments$findForDecklist {
 }
 
 export interface DecklistComments$create {
-  request: { body: { comment: string; decklist_id: string; parent_comment_id?: string } }
+  request: {
+    params: { decklistId: string }
+    body: { comment: string; parent_comment_id?: string }
+  }
+  response: DecklistComment
 }
 
 export interface DecklistComments$delete {

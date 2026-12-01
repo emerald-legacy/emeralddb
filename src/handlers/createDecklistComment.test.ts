@@ -47,20 +47,20 @@ function stubStores(): Omit<DecklistComment, 'id' | 'created_at' | 'edited_at'>[
   return inserted
 }
 
-function comment(body: unknown) {
+function comment({ decklist_id, ...body }: Record<string, unknown>) {
   const app = express()
   app.use(express.json())
   app.use((req, _res, next) => {
     req.auth = { iss: '', sub: alice.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()
   })
-  app.put(
-    '/comments',
+  app.post(
+    '/decklists/:decklistId/comments',
     validate(createDecklistComment.schema),
     asyncHandler(createDecklistComment.handler)
   )
   app.use(errorHandler)
-  return sendRequest(app, 'PUT', '/comments', body)
+  return sendRequest(app, 'POST', `/decklists/${String(decklist_id)}/comments`, body)
 }
 
 test.serial('a comment on a decklist is saved', async (t) => {

@@ -262,8 +262,8 @@ export const privateApi = {
     rename: endpoint<Cards$rename>('POST', '/cards/{cardId}/rename', true),
   },
   Ruling: {
-    create: endpoint<Ruling$create>('PUT', '/rulings', true),
-    update: endpoint<Ruling$update>('POST', '/rulings/{rulingId}', true),
+    create: endpoint<Ruling$create>('POST', '/rulings', true),
+    update: endpoint<Ruling$update>('PUT', '/rulings/{rulingId}', true),
     delete: endpoint<Ruling$delete>('DELETE', '/rulings/{rulingId}', true),
   },
   Decklist: {
@@ -294,8 +294,8 @@ export const privateApi = {
     update: endpoint<Formats$insertOrUpdate>('PUT', '/formats/{id}', true),
   },
   Comment: {
-    create: endpoint<DecklistComments$create>('PUT', '/comments', true),
-    update: endpoint<DecklistComments$update>('POST', '/comments/{id}', true),
+    create: endpoint<DecklistComments$create>('POST', '/decklists/{decklistId}/comments', true),
+    update: endpoint<DecklistComments$update>('PUT', '/comments/{id}', true),
     delete: endpoint<DecklistComments$delete>('DELETE', '/comments/{id}', true),
   },
   Trait: {

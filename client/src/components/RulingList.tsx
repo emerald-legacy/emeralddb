@@ -126,7 +126,6 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
       privateApi.Ruling.update({
         rulingId: String(rulingId),
         body: {
-          id: rulingId,
           card_id: props.cardId,
           text: rulingText,
           source: rulingSource,
