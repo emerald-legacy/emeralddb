@@ -188,13 +188,11 @@ test('createDeck accepts a forkedFrom id', (t) => {
 
 // --- createDecklist --------------------------------------------------------
 
-test('createDecklist accepts empty clans/description with a real format + name', (t) => {
+test('createDecklist accepts an empty description with a real format + name', (t) => {
   assertAccepted(t, createDecklistSchema, {
     deck_id: 'deck-1',
     format: 'standard',
     name: 'New Deck',
-    primary_clan: '',
-    secondary_clan: '',
     description: '',
     version_number: '0.1',
     cards: {},
@@ -379,13 +377,11 @@ test('comments may have 10,000 characters, not more', (t) => {
 // Optional columns are NULL in the database, so a client that loads an entity and
 // saves it back sends null. Joi rejects null unless it is explicitly allowed.
 
-test('createDecklist accepts a saved-back decklist with null clans', (t) => {
+test('createDecklist accepts a saved-back decklist with a null description', (t) => {
   assertAccepted(t, createDecklistSchema, {
     deck_id: 'd1',
     format: 'emerald',
     name: 'My Deck',
-    primary_clan: null,
-    secondary_clan: null,
     description: null,
     version_number: '0.2',
     cards: { 'daidoji-hiroteru': 3 },
@@ -409,6 +405,9 @@ test('createDecklist rejects server-owned fields', (t) => {
     username: 'someone',
     // Publishing goes through POST /decklists/:id/publish, which validates the deck
     published_date: '2026-01-01T00:00:00.000Z',
+    // Derived from the cards
+    primary_clan: 'lion',
+    secondary_clan: 'crane',
   }
   for (const [field, value] of Object.entries(serverOwned)) {
     assertRejected(t, createDecklistSchema, { ...decklist, [field]: value }, field)
