@@ -13,11 +13,7 @@ function statusOf(error: unknown): number {
   return 500
 }
 
-/**
- * Sends errors of the API as JSON: `{ message }` with the error's status. Client errors
- * (4xx) keep their message, or their list of messages; anything else is a 500 with a
- * generic message and is logged, so stack traces and internals never reach the client.
- */
+// 5xx get a generic message, so stack traces and internals never reach the client
 export function errorHandler(
   error: unknown,
   _req: Request,
@@ -25,7 +21,6 @@ export function errorHandler(
   next: NextFunction
 ): void {
   if (res.headersSent) {
-    // Too late to send an error; Express closes the connection
     next(error)
     return
   }

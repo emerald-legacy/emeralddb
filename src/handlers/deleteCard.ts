@@ -22,13 +22,7 @@ export const schema = {
   }),
 }
 
-/**
- * The cards and pack ids of a decklist after `deletedCardId` is replaced by `replacement`.
- * The copies are added to those of the replacement, up to its deck limit, so that the
- * builder can still save the deck. The replacement keeps its pack id if the deck had it
- * already, and otherwise gets `replacementPackId`, a printing that is legal in the deck's
- * format, or none.
- */
+// Capped at the replacement's deck limit, so that the builder can still save the deck
 export function replaceCard(
   decklist: Pick<Decklist, 'cards' | 'card_pack_ids'>,
   deletedCardId: string,
@@ -94,15 +88,12 @@ export async function handler(
   if (replacementCardId && !replacementCard) {
     throw new HttpError(400, `Replacement Card with id ${replacementCardId} doesn't exist.`)
   }
-  // All or nothing: a failure halfway would leave decks with the deleted card, or the card
-  // without its rulings and printings
   await inTransaction(async () => {
     if (replacementCard) {
       const decklists = (await getAllDecklists()).filter(
         (decklist) => decklist.cards[existingCard.id]
       )
       console.log('Decklists with ' + existingCard.id + ': ' + decklists.length)
-      // A legal printing of the replacement in each format, for decks that didn't have it
       const packIdByFormat = new Map<string, string | undefined>()
       for (const format of new Set(decklists.map((decklist) => decklist.format))) {
         const packIds = await resolveCardPackIds([replacementCard.id], format)

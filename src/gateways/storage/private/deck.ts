@@ -16,10 +16,7 @@ export async function getDecksForOwner(ownerId: string): Promise<Deck[]> {
   return db()(TABLE).where('owner_id', ownerId)
 }
 
-/**
- * Inserts the deck unless one with its id exists already, also when two requests insert
- * the same id at once. Returns the deck with that id and whether this call inserted it.
- */
+// onConflict instead of a check first: two requests may insert the same id at once
 export async function insertDeckOnce(deck: Deck): Promise<{ deck: Deck; inserted: boolean }> {
   const [inserted] = await db()(TABLE).insert(deck, '*').onConflict('id').ignore()
   if (inserted) {

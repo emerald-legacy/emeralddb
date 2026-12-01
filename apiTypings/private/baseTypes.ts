@@ -93,13 +93,12 @@ export interface Format {
   info_link?: string
 }
 
-// data_admin edits cards, packs and cycles; rules_admin edits rulings
 export type UserRole = 'data_admin' | 'rules_admin'
 
 export interface User {
-  // The Auth0 id. Only ever sent to the user themselves (/users/me), never in public responses
+  // The Auth0 id: only sent to the user themselves (/users/me)
   id: string
-  // Stands for the user in public responses (owner_id, author_id); reveals nothing about the account
+  // Stands for the user in public responses; reveals nothing about the account
   public_id: string
   name: string
   roles: UserRole[]
@@ -107,7 +106,7 @@ export interface User {
 
 export interface Deck {
   id: string
-  // The public_id of the user who owns the deck
+  // The owner's public_id
   owner_id: string
   forked_from?: string | undefined
 }
@@ -125,7 +124,7 @@ export interface Decklist {
   card_pack_ids?: Record<string, string> | undefined
   published_date?: Date | undefined
   created_at: Date
-  // The public_id of the user who owns the deck
+  // The owner's public_id
   owner_id: string
 }
 
@@ -133,28 +132,25 @@ export interface DecklistComment {
   id: string
   decklist_id: string
   parent_comment_id?: string
-  // The public_id of the user who wrote the comment
+  // The author's public_id
   author_id: string
   comment: string
   created_at: Date
   edited_at?: Date
 }
 
-/** A deck's size with the limits of its format */
 export interface DeckSize {
   size: number
   minimum: number
   maximum: number
 }
 
-/** The numbers that follow from the rules of a format, for showing them while building */
 export interface DeckValidationStatistics {
   influence: { used: number; maximum: number }
   dynastyDeck: DeckSize
   conflictDeck: DeckSize
 }
 
-/** The result of POST /decklists/validate */
 export interface DeckValidation {
   valid: boolean
   errors: string[]
@@ -165,30 +161,25 @@ export interface DeckValidation {
 }
 
 /**
- * Why a card can't be in a deck: no deck of the format can contain it (Shadowlands and draft
- * cards, other card types in Skirmish), it's rotated out of Emerald Legacy, it has no
- * printing in the format's packs, it's banned; or, for a deck, not allowed in its clan or
- * for another role
+ * not_allowed_in_format: no deck of the format may contain it (Shadowlands and draft cards,
+ * other card types in Skirmish); rotated: out of Emerald Legacy; not_in_card_pool: no
+ * printing in the format's packs; clan, role: not allowed for the deck's clan or role
  */
 export type CardLegalityReason =
   'not_allowed_in_format' | 'rotated' | 'not_in_card_pool' | 'banned' | 'clan' | 'role'
 
-/** Whether a card may be in a deck of a format, and how many copies of it */
 export interface CardLegality {
   legal: boolean
   reason?: CardLegalityReason
-  // A deck may contain one restricted card
   restricted?: boolean
   copies: number
 }
 
-/** The result of GET /formats/:formatId/legality: every card by id */
 export interface FormatLegality {
   format: string
   cards: Record<string, CardLegality>
 }
 
-/** The result of GET /cards/:cardId/legality: the card in every format, by format id */
 export interface CardFormatsLegality {
   card: string
   formats: Record<string, CardLegality>

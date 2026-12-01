@@ -405,7 +405,6 @@ test('createDecklist rejects server-owned fields', (t) => {
     username: 'someone',
     // Publishing goes through POST /decklists/:id/publish, which validates the deck
     published_date: '2026-01-01T00:00:00.000Z',
-    // Derived from the cards
     primary_clan: 'lion',
     secondary_clan: 'crane',
   }

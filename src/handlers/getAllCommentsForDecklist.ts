@@ -5,7 +5,6 @@ import { withUsernames } from '../utils/withUsernames'
 import { HttpError } from '../utils/HttpError'
 
 export async function handler(req: Request): Promise<DecklistCommentWithUser[]> {
-  // An unknown decklist is a 404, not an empty list
   if (!(await getDecklist(req.params.decklistId))) {
     throw new HttpError(404, 'The decklist does not exist')
   }

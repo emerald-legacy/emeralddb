@@ -15,7 +15,6 @@ export async function getCards(cardIds: string[]): Promise<Card[]> {
   return db()(TABLE).whereIn('id', cardIds)
 }
 
-/** Id, name and type of those of the given cards that have one of the given types */
 export async function getCardsOfTypes(
   cardIds: string[],
   types: string[]

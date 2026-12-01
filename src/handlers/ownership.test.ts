@@ -17,15 +17,12 @@ import * as getAllDecksForUser from './getAllDecksForUser'
 import * as publishDecklist from './publishDecklist'
 import * as unpublishDecklist from './unpublishDecklist'
 import * as updateDecklistComment from './updateDecklistComment'
-// `import = require` keeps the module objects assignable, so the tests can stub their
-// exports. The handlers see the stubs through the re-exports in gateways/storage.
 import deckStore = require('../gateways/storage/private/deck')
 import decklistStore = require('../gateways/storage/private/decklist')
 import commentStore = require('../gateways/storage/private/decklist_comment')
 import userStore = require('../gateways/storage/private/user')
 
-// Decks, decklists and comments refer to users by public_id. The handlers must compare
-// it with the logged-in user's public_id, never with the Auth0 id from the token.
+// Owners are public_ids: the handlers must never compare them with the token's Auth0 id
 const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
 const bob: User = { id: 'auth0|bob', public_id: 'public-bob', name: 'Bob', roles: [] }
 
@@ -122,7 +119,6 @@ function requestAs(
 ) {
   const app = express()
   app.use(express.json())
-  // Stands in for authorizedOnly: the token's subject is the Auth0 id
   app.use((req, _res, next) => {
     req.auth = { iss: '', sub: user.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()
@@ -158,8 +154,6 @@ const newVersion = {
   card_pack_ids: { 'some-card': 'core' },
 }
 
-// --- creating: the owner is always the logged-in user ----------------------------------
-
 test.serial('a new deck belongs to the logged-in user', async (t) => {
   const writes = stubStores()
   const response = await requestAs(bob, 'PUT', '/decks', {})
@@ -184,7 +178,6 @@ test.serial('server-owned fields in the body are rejected and nothing is saved',
   for (const serverOwned of [
     { owner_id: bob.public_id },
     { user_id: bob.id },
-    // Publishing goes through POST /decklists/:id/publish, which validates the deck
     { published_date: '2026-01-01T00:00:00.000Z' },
   ]) {
     const response = await requestAs(alice, 'PUT', '/decklists', { ...newVersion, ...serverOwned })
@@ -223,8 +216,6 @@ test.serial('a new comment belongs to the logged-in user', async (t) => {
   )
 })
 
-// --- reading own decks -----------------------------------------------------------------
-
 test.serial("the deck list contains the logged-in user's decks only", async (t) => {
   stubStores()
   const forAlice = await requestAs(alice, 'POST', '/decks')
@@ -233,13 +224,10 @@ test.serial("the deck list contains the logged-in user's decks only", async (t) 
   t.deepEqual(forBob.body, [])
 })
 
-// --- changing and deleting: owner only -------------------------------------------------
-
 const ownerOnly: {
   name: string
   method: 'POST' | 'DELETE'
   path: string
-  /** The same request for something that does not exist */
   missingPath: string
   body?: unknown
   changes: 'deleted' | 'changed'
@@ -311,8 +299,7 @@ for (const action of ownerOnly) {
   })
 }
 
-// Publishing an own deck runs the deck validator against the database, so only the
-// rejection is tested here
+// Publishing an own deck validates it against the database, so only the rejection is tested
 test.serial("publishing someone else's decklist is a 403", async (t) => {
   const writes = stubStores()
   const response = await requestAs(bob, 'POST', '/decklists/decklist-a/publish')

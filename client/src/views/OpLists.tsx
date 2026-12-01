@@ -86,8 +86,7 @@ export function OpLists(): JSX.Element {
           <Autocomplete
             id="combo-box-format"
             autoHighlight
-            // Not a constant, so the value may be null: that keeps the input controlled while
-            // no format matches the URL. There's nothing to clear then, so no clear button shows.
+            // Clearable only while no format matches: the null value keeps the input controlled
             disableClearable={chosenFormat !== undefined}
             options={sortedFormats}
             getOptionLabel={(option) => option.name}

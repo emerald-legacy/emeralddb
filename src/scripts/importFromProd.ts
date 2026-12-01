@@ -1,13 +1,5 @@
-/**
- * Copies the card data of a live EmeraldDB instance into the local database:
- * traits, cycles, packs, cards, their printings, formats and rulings.
- * User data (users, decks, comments) is not touched.
- *
- * Rows are upserted by id, so local rows that don't exist on the instance stay.
- * Everything runs in one transaction: it imports all of it or nothing.
- *
- * Usage: yarn import:prod [https://www.emeralddb.org/]
- */
+// Upserts by id, so local rows the instance doesn't have stay; user data isn't touched.
+// Usage: yarn import:prod [https://www.emeralddb.org/]
 import Joi from 'joi'
 import { Card, CardInPack, Cycle, Format, Pack, Ruling, Trait } from '@5rdb/api'
 import env from '../env'
@@ -17,7 +9,7 @@ const DEFAULT_URL = 'https://www.emeralddb.org/'
 // Postgres allows 65535 parameters per query, cards have about 30 columns
 const CHUNK_SIZE = 500
 
-// The rows are checked loosely, like in importPack: an id, the rest as the API sends it
+// Checked loosely, like in importPack: an id, the rest as the API sends it
 function rowsSchema<Row>(idSchema: Joi.Schema, extraKeys: Joi.PartialSchemaMap<Row> = {}) {
   return Joi.array<Row[]>()
     .items(

@@ -1,6 +1,5 @@
 import type { Pack } from '@5rdb/api'
 
-/** The card filter from the URL of the cards view: ?cycle=, ?pack= and ?query= */
 export function createFilterFromUrlSearchParams<
   Filter extends { text: string; packs: string[]; cycles: string[] },
 >(params: URLSearchParams, allPacks: Pack[], initialFilter: Filter): Filter {

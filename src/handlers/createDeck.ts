@@ -15,8 +15,7 @@ export const schema = {
 
 export async function handler(req: ValidatedRequest<typeof schema>): Promise<Deck> {
   const user = await requireCurrentUser(req)
-  // Creating is idempotent with an id from the client: a retry returns the deck created
-  // first, without a second copy of the forked version
+  // Idempotent with an id from the client: a retry doesn't fork the version twice
   const { id = uuid(), forkedFrom } = req.body ?? {}
   const saved = await insertDeckOnce({ id, owner_id: user.public_id, forked_from: forkedFrom })
   if (!saved.inserted) {

@@ -1,7 +1,4 @@
-/**
- * Structural equality for plain JSON-like data (primitives, arrays and plain objects).
- * Object key order is ignored. Not meant for Dates, Maps, Sets or class instances.
- */
+// For JSON-like data only (not Dates, Maps, Sets or class instances); key order is ignored
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) {
     return true

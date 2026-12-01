@@ -2,7 +2,6 @@ import { rateLimit } from 'express-rate-limit'
 import type { NextFunction, Request, RequestHandler, Response } from 'express'
 import { HttpError } from '../utils/HttpError'
 
-/** Requests per minute and IP address */
 export interface Limits {
   reads: number
   validations: number
@@ -27,11 +26,7 @@ function limiter(limit: number): RequestHandler {
   })
 }
 
-/**
- * Limits the API requests per IP address: reads, deck validations (public, and the most
- * expensive request without a login) and everything else, each on its own.
- * Mounted on /api; the app trusts one proxy, so the address is the client's.
- */
+// Validations get their own limit: public, and the most expensive request without a login
 export function rateLimits(limits: Limits = DEFAULT_LIMITS): RequestHandler {
   const reads = limiter(limits.reads)
   const validations = limiter(limits.validations)

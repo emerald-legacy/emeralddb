@@ -5,7 +5,6 @@ import type { Decklist, DeckWithVersions } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { makeCard, sendRequest } from '../testUtils'
 import * as getDeck from './getDeck'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import cardStore = require('../gateways/storage/private/card')
 import deckStore = require('../gateways/storage/private/deck')
 import decklistStore = require('../gateways/storage/private/decklist')

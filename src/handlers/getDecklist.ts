@@ -24,7 +24,6 @@ export async function handler(
   return withUsername(decklist, 'owner_id')
 }
 
-/** Adds the stronghold and role to each decklist, with one query for all of them */
 export async function addExtraInfoToDecklists(
   decklists: Decklist[]
 ): Promise<DecklistWithExtraInfo[]> {

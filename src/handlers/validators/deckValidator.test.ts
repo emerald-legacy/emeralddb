@@ -4,8 +4,6 @@ import type { Card, CardInPack, Format } from '@5rdb/api'
 import { makeCard } from '../../testUtils'
 import { validateDeck } from './deckValidator'
 import { clearValidationData } from './validationData'
-// `import = require` keeps the module objects assignable, so the tests can stub their
-// exports. validateDeck sees the stubs through the re-exports in gateways/storage.
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
 import formatStore = require('../../gateways/storage/private/formats')
@@ -20,7 +18,6 @@ const emerald: Format = {
 // Rotation only applies to Emerald Legacy
 const obsidian: Format = { ...emerald, id: 'obsidian', name: 'Obsidian Heresy' }
 
-// A card a Crab deck may include: Crab, or another faction with Crab in allowed_clans
 function cardForCrabDeck(overrides: Partial<Card> & Pick<Card, 'id' | 'type' | 'side'>): Card {
   return makeCard({ name: overrides.id, faction: 'crab', allowed_clans: ['crab'], ...overrides })
 }
@@ -55,7 +52,6 @@ const supportRole = cardForCrabDeck({
   side: 'role',
   deck_limit: 1,
 })
-// A splash card: Lion, but allowed in Crab decks
 const lionConflictCard = cardForCrabDeck({
   id: 'lion-conflict-card',
   type: 'event',
@@ -82,7 +78,6 @@ const reprintedPrintings: CardInPack[] = [
   { card_id: 'reprinted', pack_id: 'core', rotated: true },
   { card_id: 'reprinted', pack_id: 'old-pack', rotated: false },
 ]
-// Cards no deck of the format may contain, whatever the pool
 const shadowlandsCard = cardForCrabDeck({
   id: 'shadowlands-card',
   type: 'event',
@@ -122,11 +117,9 @@ function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emer
     ...extraPrintings,
   ]
   formatStore.getAllFormats = async () => formats
-  // The stubs replace the data, so the cached copy must go
   clearValidationData()
 }
 
-// Skirmish and Obsidian allow 2 copies, the other formats 3
 function validDeck(copies: 2 | 3 = 3): Record<string, number> {
   const characters = (cards: Card[]) =>
     (copies === 3 ? cards.slice(0, 14) : cards).map((card): [string, number] => [card.id, copies])
@@ -139,7 +132,6 @@ function validDeck(copies: 2 | 3 = 3): Record<string, number> {
   }
 }
 
-// The base deck with one conflict character swapped for the reprinted card
 function deckWithReprintedCard(copies: 2 | 3 = 3): Record<string, number> {
   const deck = validDeck(copies)
   delete deck['conflict-0']
@@ -244,20 +236,15 @@ test.serial('Skirmish allows only characters, events, attachments and holdings',
   stubStores([], [{ ...emerald, id: 'skirmish', name: 'Skirmish' }])
   const { errors } = await validateDeck({ [treaty.id]: 1, 'air-province': 1 }, 'skirmish')
   t.true(errors.includes(`${notAllowed}: some-treaty`))
-  // Provinces, strongholds and roles keep their own error, not a second one
   t.true(errors.includes('Provinces are not allowed in Skirmish Format.'))
   t.false(errors.some((error) => error.includes('air-province') && error.startsWith(notAllowed)))
 })
-
-// --- card pool ---------------------------------------------------------------------------
 
 const outOfPool = "The deck contains cards from packs that aren't legal in the format: reprinted"
 
 test.serial(
   'a card whose only legal printing is rotated is out of the Emerald pool (regression)',
   async (t) => {
-    // The old server rule took "some printing in a legal pack" and "not all printings
-    // rotated" from different printings, and accepted this card
     stubStores()
     const { valid, errors } = await validateDeck(deckWithReprintedCard(), 'emerald')
     t.false(valid)
@@ -281,8 +268,6 @@ test.serial('a card without a printing in a legal pack is out of the pool', asyn
   t.false(valid)
   t.true(errors.some((error) => error.includes('reprinted')))
 })
-
-// --- statistics --------------------------------------------------------------------------
 
 test.serial('the statistics show influence and the deck sizes with their limits', async (t) => {
   stubStores()

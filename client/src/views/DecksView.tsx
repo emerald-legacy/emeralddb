@@ -25,8 +25,6 @@ const Root = styled('div')(({ theme }) => ({
 
 type Row = PublishedDecklistWithExtraInfo
 
-// For columns that show more than one field: the cell value is the whole row,
-// sorted by the given texts in order (the second one breaks ties of the first)
 function sortByTexts(
   ...texts: ((row: Row) => string)[]
 ): Pick<GridColDef<Row, Row>, 'valueGetter' | 'sortComparator'> {

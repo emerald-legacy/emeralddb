@@ -88,7 +88,6 @@ export function DeckTabs(props: {
         props.onDeckUpdated()
         setCurrentDeckId(undefined)
         enqueueSnackbar('The deck was deleted successfully!', { variant: 'success' })
-        // Its published versions are gone from the public deck list
         queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
       })
       .catch((error) => {
@@ -211,8 +210,7 @@ export function DeckTabs(props: {
                       </EmeraldDBLink>
                     </Grid>
                     <Grid size={4}>
-                      {/* A disabled button lets clicks through to a surrounding link, so
-                          without a version there is no link (it led to /decks/undefined) */}
+                      {/* No link without a version: a disabled button lets clicks through to it */}
                       {latestDecklistId ? (
                         <EmeraldDBLink href={`/decks/${latestDecklistId}`}>
                           <Button

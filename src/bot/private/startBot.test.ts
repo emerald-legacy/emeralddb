@@ -2,7 +2,6 @@ import '../../testEnv'
 import test from 'ava'
 import { Service } from '../../typings/Service'
 import { noBot, startBot } from './startBot'
-// `import = require` keeps the module object assignable, so the tests can stub its exports
 import botModule = require('./bot')
 
 const config = { botToken: 'token', clientId: 'client' }

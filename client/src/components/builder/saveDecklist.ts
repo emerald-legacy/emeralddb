@@ -3,29 +3,20 @@ import { ApiError } from '../../apiError'
 
 export type DecklistToSave = Omit<Decklists$create['request']['body'], 'id' | 'deck_id'>
 
-/** The requests saving needs; the builder passes the real API, tests a fake */
 export interface DeckApi {
   createDeck(deckId: string): Promise<{ id: string }>
   deleteDeck(deckId: string): Promise<unknown>
   createDecklist(body: Decklists$create['request']['body']): Promise<unknown>
 }
 
-/**
- * The ids one save sends. The server saves each id once, so sending the same ids again
- * is safe: a retry after an error or a second click returns what was saved first.
- */
+// The server saves each id once: resending the same ids returns what was saved first
 export interface SaveAttempt {
-  /** What is saved, to tell whether a save repeats the previous one */
   content: string
   deckId: string
   decklistId: string
 }
 
-/**
- * The ids for saving `content`: those of the previous attempt if it saved the same
- * content, new ones otherwise. After a successful save the version number goes up, so
- * the next save gets new ids.
- */
+// A successful save raises the version number, so the next save's content and ids differ
 export function attemptFor(
   previous: SaveAttempt | undefined,
   content: string,
@@ -37,14 +28,9 @@ export function attemptFor(
   return { content, deckId: newId(), decklistId: newId() }
 }
 
-/**
- * Saves a decklist as a new version of the given deck, or as the first version of a new
- * deck. Returns the deck's id and rejects with the error of the failed request.
- *
- * If the server refuses the first version of a new deck, the deck is deleted again: a deck
- * without versions would stay behind empty in "My Decks". Not after a network failure:
- * the version may have been saved, and a retry with the same ids completes the deck.
- */
+// If the server refuses a new deck's first version, the deck is deleted, or it would stay
+// empty in "My Decks". Not after a network failure: the version may have been saved, and a
+// retry with the same ids completes the deck.
 export async function saveDecklist(
   api: DeckApi,
   decklist: DecklistToSave,

@@ -2,7 +2,6 @@ import '../../testEnv'
 import test from 'ava'
 import { makeCard } from '../../testUtils'
 import { FIVE_MINUTES, clearValidationData, getValidationData } from './validationData'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
 import formatStore = require('../../gateways/storage/private/formats')

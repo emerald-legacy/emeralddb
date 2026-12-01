@@ -9,7 +9,6 @@ import { validate } from '../middlewares/validator'
 import * as importPack from './importPack'
 import * as rotatePack from './rotatePack'
 import * as rotateCycle from './rotateCycle'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import cardStore = require('../gateways/storage/private/card')
 import cardInPackStore = require('../gateways/storage/private/card_in_pack')
 import cycleStore = require('../gateways/storage/private/cycle')
@@ -44,7 +43,6 @@ const emerald: Format = {
 }
 const printing: CardInPack = { card_id: 'card-a', pack_id: 'core', quantity: 3, rotated: false }
 
-/** Stubs every write and returns, per write, whether it ran in the transaction */
 function recordWrites(): Record<string, boolean> {
   const writes: Record<string, boolean> = {}
   const record = (name: string) => {

@@ -14,15 +14,11 @@ export type ValidatedRequest<
   BodySchema = ReqSchema['body'] extends ObjectSchema<infer C> ? C : undefined,
 > = Request<Params, unknown, BodySchema, QuerySchema>
 
-/** The part of Express's Response that validate() uses */
 interface ValidationResponse {
   status(code: number): { send(body: unknown): unknown }
 }
 
-/**
- * Typed with only what it uses from Express, so tests can pass plain objects.
- * It's still assignable wherever Express expects a RequestHandler.
- */
+// Typed with only what it uses from Express, so tests can pass plain objects
 export const validate =
   <Body = undefined, ReqQuery = Query>(schemas: {
     readonly body?: ObjectSchema<Body>
@@ -35,8 +31,7 @@ export const validate =
         res.status(400).send({ message: result.error.details.map((d) => d.message) })
         return
       }
-      // In Express 5, req.query is a getter on the prototype and can't be assigned.
-      // An own property shadows it, so handlers see the validated (and converted) values.
+      // Express 5's req.query is a getter that can't be assigned; an own property shadows it
       Object.defineProperty(req, 'query', {
         value: result.value,
         writable: true,

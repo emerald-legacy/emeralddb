@@ -8,16 +8,13 @@ import { makeCard, sendRequest } from '../testUtils'
 import * as getDecklist from './getDecklist'
 import * as getAllPublishedDecklists from './getAllPublishedDecklists'
 import * as getAllCommentsForDecklist from './getAllCommentsForDecklist'
-// `import = require` keeps the module objects assignable, so the tests can stub their
-// exports. The handlers see the stubs through the re-exports in gateways/storage.
 import cardStore = require('../gateways/storage/private/card')
 import deckStore = require('../gateways/storage/private/deck')
 import decklistStore = require('../gateways/storage/private/decklist')
 import commentStore = require('../gateways/storage/private/decklist_comment')
 import userStore = require('../gateways/storage/private/user')
 
-// Public reads show names by public id and never load whole users: a user row holds the
-// Auth0 id, which must not reach a public response.
+// A user row holds the Auth0 id, so public reads must never load whole users
 const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
 const bob: User = { id: 'auth0|bob', public_id: 'public-bob', name: 'Bob', roles: [] }
 

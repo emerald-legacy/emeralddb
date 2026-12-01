@@ -11,7 +11,6 @@ export const schema = {
 
 export async function handler(req: ValidatedRequest<typeof schema>): Promise<Card> {
   const cardId = req.params.cardId
-  // The id in the body used to win, so a request could update another card than its URL
   if (req.body.id !== cardId) {
     throw new HttpError(
       400,

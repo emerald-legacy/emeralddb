@@ -83,7 +83,6 @@ export function DecklistTabs(props: {
   onDecklistUpdated: () => void
 }): JSX.Element {
   const { deck, currentDeckId } = props
-  // The version the user picked; undefined shows the latest
   const [pickedDecklistId, setPickedDecklistId] = useState<string | undefined>(undefined)
 
   const confirm = useConfirm()
@@ -113,7 +112,7 @@ export function DecklistTabs(props: {
   })
 
   const versions = sortedVersionsForDeck(deck)
-  // The picked version, or the latest if none was picked or it was deleted
+  // The latest (index 0) if none was picked or it was deleted
   const selectedIndex = Math.max(
     versions.findIndex((version) => version.id === pickedDecklistId),
     0

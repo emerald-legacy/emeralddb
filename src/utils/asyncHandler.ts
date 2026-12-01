@@ -2,11 +2,6 @@ import { Request, Response, NextFunction, RequestHandler } from 'express'
 import { ParamsDictionary } from 'express-serve-static-core'
 import { ParsedQs } from 'qs'
 
-/**
- * Wraps an async handler to catch errors and pass them to Express error handling.
- * Generic like Express's RequestHandler, so handlers can declare their route
- * params, body and query types.
- */
 export function asyncHandler<
   Params = ParamsDictionary,
   ResBody = unknown,

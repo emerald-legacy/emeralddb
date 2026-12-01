@@ -17,7 +17,6 @@ function app() {
   return server
 }
 
-// About 200 KB of JSON
 const largeBody = {
   cards: Array.from({ length: 2000 }, (_, i) => ({ id: `card-${i}`, text: 'x'.repeat(80) })),
 }

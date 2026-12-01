@@ -6,7 +6,6 @@ import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import * as updateUser from './updateUser'
-// `import = require` keeps the module object assignable, so the tests can stub its exports
 import userStore = require('../gateways/storage/private/user')
 
 const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
@@ -24,7 +23,6 @@ function stubStore(): Pick<User, 'id' | 'name'>[] {
 function rename(body: unknown) {
   const app = express()
   app.use(express.json())
-  // Stands in for authorizedOnly: the token's subject is the Auth0 id
   app.use((req, _res, next) => {
     req.auth = { iss: '', sub: alice.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()

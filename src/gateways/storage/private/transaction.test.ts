@@ -3,10 +3,8 @@ import test from 'ava'
 import { pg } from './pg'
 import { db, inTransaction } from './transaction'
 
-// Stands in for Knex's transaction: the tests have no database
 const fakeTransaction = { name: 'fake transaction' }
 let transactionsStarted = 0
-// unknown, so t.is can compare it with the fake
 const currentDb = (): unknown => db()
 
 test.before(() => {

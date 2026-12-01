@@ -1,12 +1,7 @@
 import { getUserNames } from '../gateways/storage'
 
-// For users without a name (users.name is nullable)
 const UNKNOWN_USER = 'Unknown user'
 
-/**
- * Adds the name of each item's user, looked up with one query for all items.
- * `publicIdField` names the field that holds the user's public id, e.g. 'owner_id'.
- */
 export async function withUsernames<
   PublicIdField extends string,
   Item extends Record<PublicIdField, string>,
@@ -21,7 +16,6 @@ export async function withUsernames<
   }))
 }
 
-/** Adds the name of the item's user, see withUsernames */
 export async function withUsername<
   PublicIdField extends string,
   Item extends Record<PublicIdField, string>,

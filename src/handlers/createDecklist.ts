@@ -8,8 +8,8 @@ import { requireCurrentUser } from '../utils/requireCurrentUser'
 import { HttpError } from '../utils/HttpError'
 import { deckClans } from './validators/deckValidator'
 
-// The longest published description is 16 KB; the body limit (100 KB) would stop far longer
-// ones too, but without saying why
+// The longest published description is 16 KB; the 100 KB body limit would reject longer
+// ones without saying why
 const MAX_DESCRIPTION_LENGTH = 50_000
 
 export const schema = {
@@ -27,7 +27,6 @@ export const schema = {
 
 export async function handler(req: ValidatedRequest<typeof schema>): Promise<Decklist> {
   const user = await requireCurrentUser(req)
-  // A new version can only be added to one's own deck
   const deck = await getDeck(req.body.deck_id)
   if (!deck) {
     throw new HttpError(404, 'The deck does not exist')
@@ -42,8 +41,7 @@ export async function handler(req: ValidatedRequest<typeof schema>): Promise<Dec
     cardPackIds = await resolveCardPackIds(Object.keys(req.body.cards), req.body.format)
   }
 
-  // Saving is idempotent with an id from the client: a retry or a second click returns the
-  // version that was saved first instead of adding another one
+  // Idempotent with an id from the client: a retry or a second click adds no second version
   const { id = uuid(), ...decklist } = req.body
   const clans = await deckClans(decklist.cards, decklist.format)
   const saved = await insertDecklistOnce({

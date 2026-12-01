@@ -55,8 +55,7 @@ type DeckCards = {
   allDeckCards: CardWithQuantity[]
 }
 
-// The stronghold's clan (in Skirmish, which has none, the first clan of the dynasty cards)
-// and the first other clan of the conflict cards, the splash; '' for none
+// Skirmish decks have no stronghold, so their clan comes from the dynasty cards
 function deriveClans(
   format: string,
   stronghold: CardWithQuantity | null,
@@ -174,7 +173,6 @@ function splitDynastyCards(cards: CardWithQuantity[]): DynastyCards {
   }
 }
 
-// Cards are counted by quantity: three copies of a stronghold are three strongholds
 function countCopies(cards: CardWithQuantity[]): number {
   return cards.reduce((sum, card) => sum + card.quantity, 0)
 }
@@ -191,7 +189,6 @@ function validateDecklist(stats: DeckStatistics, allDeckCards: CardWithQuantity[
         .join(', ')}`
     )
   }
-  // Skirmish provinces, strongholds and roles have their own errors below
   const notAllowed = allDeckCards.filter(
     (c) =>
       !isAllowedInFormat(c, stats.format) &&
@@ -430,7 +427,6 @@ function createDeckStatistics(
   return stats
 }
 
-/** Validates a deck against the rules of a format, see DeckValidation */
 export async function validateDeck(
   cards: Record<string, number>,
   formatId: string
@@ -443,7 +439,6 @@ export async function validateDeck(
       errors: ['Illegal format supplied'],
     }
   }
-  // A card with 0 copies isn't in the deck
   const cardsInDeck = Object.fromEntries(
     Object.entries(cards).filter(([, quantity]) => quantity > 0)
   )
@@ -470,13 +465,11 @@ export async function validateDeck(
   }
 }
 
-/** The clans the cards make a deck of the format, as a decklist stores them */
 export async function deckClans(
   cards: Record<string, number>,
   formatId: string
 ): Promise<Pick<Decklist, 'primary_clan' | 'secondary_clan'>> {
   const { cards: allCardsWithVersions, formats } = await getValidationData()
-  // Like validateDeck: no clans for an unknown format
   if (!formats.some((format) => format.id === formatId)) {
     return {}
   }

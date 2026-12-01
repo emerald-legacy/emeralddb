@@ -7,7 +7,6 @@ export async function getUser(id: string): Promise<User | undefined> {
   return db()(TABLE).where('id', id).first()
 }
 
-/** The names of the users with the given public ids, by public id (users.name is nullable) */
 export async function getUserNames(publicIds: string[]): Promise<Map<string, string | null>> {
   const users = await db()(TABLE)
     .select('public_id', 'name')
@@ -15,10 +14,7 @@ export async function getUserNames(publicIds: string[]): Promise<Map<string, str
   return new Map(users.map((user) => [user.public_id, user.name]))
 }
 
-/**
- * Inserts the user, or returns the existing one unchanged. Two first requests of a new
- * user can race in getOrInsertDBUser; the second must not reset name and roles.
- */
+// Two first requests of a new user can race; the second must not reset name and roles
 export async function insertUser(user: Omit<User, 'public_id'>): Promise<User> {
   await db()(TABLE)
     .insert({ ...user })

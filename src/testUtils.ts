@@ -1,8 +1,6 @@
-// Shared test helpers. Only imported by *.test.ts, so not part of the build.
 import type { Card } from '@5rdb/api'
 import type { Express } from 'express'
 
-/** A complete Card with neutral defaults, for tests that only care about a few fields */
 export function makeCard(overrides: Partial<Card> = {}): Card {
   return {
     id: 'card-id',
@@ -19,7 +17,6 @@ export function makeCard(overrides: Partial<Card> = {}): Card {
 
 export interface TestResponse {
   status: number
-  /** The parsed JSON body, the raw text if it isn't JSON, or undefined if empty */
   body: unknown
 }
 
@@ -32,7 +29,6 @@ function parseBody(text: string): unknown {
   }
 }
 
-/** Sends one request to the app on a random port and returns the response */
 export async function sendRequest(
   app: Express,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',

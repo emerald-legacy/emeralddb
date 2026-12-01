@@ -1,12 +1,8 @@
-// A test helper, like testUtils.ts, but it loads the gateways, so testEnv comes first
+// Loads the gateways, so testEnv must come first
 import './testEnv'
-// `import = require` keeps the module object assignable, so inTransaction can be replaced
 import transactionStore = require('./gateways/storage/private/transaction')
 
-/**
- * Replaces inTransaction, which needs a database, with one that only runs the work.
- * Returns whether the work of an inTransaction is running, for checks in stubs.
- */
+/** Runs transactions without a database; the returned function tells whether one is open */
 export function fakeTransactions(): () => boolean {
   let open = false
   transactionStore.inTransaction = async <T>(work: () => Promise<T>): Promise<T> => {

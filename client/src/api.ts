@@ -53,14 +53,11 @@ const BASE_URL = '/api'
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
-// The shape of the endpoint contracts in @5rdb/api (Cards$find, Users$update, ...)
 interface EndpointContract {
   request?: { params?: object; query?: object; body?: unknown }
   response?: unknown
 }
 
-// The argument of an endpoint function: the path parameters by name, plus the query string
-// parameters under `query` and the body under `body`
 type RequestOf<RequestContract> = (RequestContract extends { params: infer Params }
   ? Params
   : object) &
@@ -68,13 +65,11 @@ type RequestOf<RequestContract> = (RequestContract extends { params: infer Param
     ? { query?: RequestContract['query' & keyof RequestContract] }
     : object) &
   (RequestContract extends { body: infer Body } ? { body: Body } : object)
-// An endpoint without a request in its contract takes no argument
 type RequestArgs<Contract extends EndpointContract> = Contract extends {
   request: infer RequestContract
 }
   ? [request: RequestOf<RequestContract>]
   : []
-// An endpoint without a response in its contract resolves to void
 type ResponseOf<Contract extends EndpointContract> = Contract extends {
   response: infer ResponseBody
 }
@@ -93,8 +88,7 @@ function createResponse<Data>(data: Data, status: number): ApiResponse<Data> {
   }
 }
 
-// Parse the body as JSON when possible and fall back to plain text,
-// because the API sends error messages as plain text.
+// Falls back to plain text: not every error response is JSON
 async function parseBody(response: Response): Promise<unknown> {
   const text = await response.text()
   try {
@@ -104,7 +98,6 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
-// Splits the request into the path (with its parameters and query string filled in) and the body
 function buildRequest(path: string, request: unknown): { path: string; body: unknown } {
   if (typeof request !== 'object' || request === null) {
     return { path, body: undefined }
@@ -131,8 +124,7 @@ function buildRequest(path: string, request: unknown): { path: string; body: unk
   return { path: queryString ? `${result}?${queryString}` : result, body }
 }
 
-// The bearer token for a request that needs one. Without a login the request isn't sent:
-// that's an ApiError like the server's 401. If Auth0 can't be reached, like a network failure.
+// Fails like the server would: a 401 without a login, a network failure if Auth0 is unreachable
 async function authorization(): Promise<string> {
   let token: string | undefined
   try {
@@ -162,8 +154,6 @@ async function getHeaders(withAuth: boolean, hasBody: boolean): Promise<Record<s
   return headers
 }
 
-// Generic API call function. Resolves for 2xx responses and rejects with an
-// ApiError for any other status or a network failure.
 async function apiCall<ResponseBody>(
   method: Method,
   path: string,
@@ -172,7 +162,6 @@ async function apiCall<ResponseBody>(
 ): Promise<ApiResponse<ResponseBody>> {
   const { path: filledPath, body } = buildRequest(path, request)
   const url = BASE_URL + filledPath
-  // Browsers don't allow a body on GET requests
   const hasBody = body !== undefined && method !== 'GET'
 
   const headers = await getHeaders(withAuth, hasBody)
@@ -186,7 +175,6 @@ async function apiCall<ResponseBody>(
     })
     data = await parseBody(response)
   } catch (error) {
-    // Network failure or the body could not be read
     const message = error instanceof Error && error.message ? error.message : 'An error occurred'
     throw new ApiError(0, undefined, message)
   }
@@ -194,12 +182,10 @@ async function apiCall<ResponseBody>(
   if (!response.ok) {
     throw new ApiError(response.status, data, `Request failed with status code ${response.status}`)
   }
-  // The trust boundary: the response isn't validated at runtime. The server's
-  // contract in @5rdb/api is trusted to describe what it sends.
+  // The trust boundary: the response isn't validated, the @5rdb/api contract is trusted
   return createResponse(data as ResponseBody, response.status)
 }
 
-// Creates the function for one endpoint, typed by its contract from @5rdb/api
 function endpoint<Contract extends EndpointContract>(
   method: Method,
   path: string,
@@ -209,14 +195,9 @@ function endpoint<Contract extends EndpointContract>(
     apiCall<ResponseOf<Contract>>(method, path, args[0], withAuth)
 }
 
-// API GET responses are cached by the browser for a minute. Re-fetching with
-// cache: 'reload' bypasses that cache and stores the fresh responses in it.
-// Call this after every change for all GET paths whose data was affected.
-//
-// This is best effort and never rejects: the change itself has already succeeded
-// when this runs, so a failed refresh must not turn into an error message for the user.
-// Worst case, the stale entry is shown once more after a minute, while the browser checks
-// for a newer one.
+// The browser caches API GET responses for a minute; cache: 'reload' replaces them.
+// Call it after a change for the affected paths, before invalidating their queries.
+// Never rejects: the change has already succeeded, a failed refresh isn't an error for the user.
 export async function refreshCache(...paths: string[]): Promise<void> {
   const results = await Promise.allSettled(
     paths.map((path) => fetch(`/api${path}`, { cache: 'reload' }))
@@ -257,7 +238,6 @@ export const publicApi = {
   Decklist: {
     find: endpoint<Decklists$find>('GET', '/decklists/{decklistId}'),
     findPublished: endpoint<Decklists$findAllPublished>('GET', '/decklists'),
-    // Public, but a POST: the deck is sent in the body
     validate: endpoint<Decklists$validate>('POST', '/decklists/validate'),
     findComments: endpoint<DecklistComments$findForDecklist>(
       'GET',
@@ -293,7 +273,6 @@ export const privateApi = {
     delete: endpoint<Decklists$delete>('DELETE', '/decklists/{decklistId}', true),
   },
   Deck: {
-    // The decks of the logged-in user
     findForUser: endpoint<Decks$findForUser>('POST', '/decks', true),
     create: endpoint<Decks$create>('PUT', '/decks', true),
     delete: endpoint<Decks$delete>('DELETE', '/decks/{deckId}', true),

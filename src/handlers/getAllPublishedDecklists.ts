@@ -6,14 +6,9 @@ function toReference(card: CardReference | undefined): CardReference | undefined
   return card && { id: card.id, name: card.name }
 }
 
-/**
- * The public deck list. Each decklist is a summary without its cards; GET /decklists/:id
- * has the full decklist. The fields are picked one by one, so a new column never shows
- * up here by accident.
- */
+// The fields are picked one by one, so a new column never shows up here by accident
 export async function handler(): Promise<PublishedDecklistWithExtraInfo[]> {
   const decklists = await withUsernames(await getAllPublishedDecklists(), 'owner_id')
-  // The strongholds and roles of all decklists, with one query
   const keyCards = await getCardsOfTypes(
     decklists.flatMap((decklist) => Object.keys(decklist.cards)),
     ['stronghold', 'role']

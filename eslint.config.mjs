@@ -3,8 +3,7 @@ import typescriptParser from '@typescript-eslint/parser'
 import security from 'eslint-plugin-security'
 import prettier from 'eslint-plugin-prettier/recommended'
 
-// Rules that need type information: they catch `any` that comes from untyped
-// APIs (JSON.parse, require, library callbacks) without the word `any` in the code
+// They catch `any` from untyped APIs (JSON.parse, require, library callbacks)
 const typeAwareRules = {
   '@typescript-eslint/no-unsafe-assignment': 'error',
   '@typescript-eslint/no-unsafe-member-access': 'error',
@@ -61,7 +60,6 @@ export default [
     plugins: { '@typescript-eslint': typescript, security },
     rules: sharedRules,
   },
-  // tsconfig.test.json covers all of src/, including the tests
   {
     files: ['src/**/*.ts'],
     languageOptions: {
@@ -69,8 +67,6 @@ export default [
     },
     rules: typeAwareRules,
   },
-  // Queries go through db() (src/gateways/storage/private/transaction.ts), so they join a
-  // running inTransaction. A query on the pool would silently run outside of it.
   {
     files: ['src/**/*.ts'],
     ignores: [

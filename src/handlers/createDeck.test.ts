@@ -6,7 +6,6 @@ import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import * as createDeck from './createDeck'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import deckStore = require('../gateways/storage/private/deck')
 import decklistStore = require('../gateways/storage/private/decklist')
 import userStore = require('../gateways/storage/private/user')
@@ -31,7 +30,6 @@ interface Tables {
   copies: Omit<Decklist, 'id' | 'created_at'>[]
 }
 
-// The decks table keyed by id like the primary key, and the forked copies
 function stubStores(): Tables {
   const tables: Tables = { decks: new Map(), copies: [] }
   userStore.getOrInsertDBUser = async (id) => {
@@ -59,7 +57,6 @@ function stubStores(): Tables {
 function create(user: User, body: unknown) {
   const app = express()
   app.use(express.json())
-  // Stands in for authorizedOnly: the token's subject is the Auth0 id
   app.use((req, _res, next) => {
     req.auth = { iss: '', sub: user.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()

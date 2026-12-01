@@ -25,7 +25,6 @@ export function DeckCardSubList(props: {
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
   sortByName: boolean
 }): JSX.Element {
-  // Only the builder changes quantities
   const copiesOf = useCopyLimits(props.onQuantityChange ? props.format : undefined)
   let list
   if (!props.sortByName) {
@@ -163,8 +162,7 @@ export function Decklist(props: {
     decklist.cards,
     decklist.format
   )
-  // The id of the copy. Copying the same version again reuses it, so a second click or a
-  // retry doesn't create a second copy.
+  // Reused for the same version, so a second click or a retry doesn't create a second copy
   const lastCopyAttempt = useRef<SaveAttempt | undefined>(undefined)
 
   if (cards.length === 0) {
@@ -197,7 +195,6 @@ export function Decklist(props: {
   const { dynastyCharacters, dynastyEvents, holdings } = stats.dynastyCards
   const { conflictCharacters, conflictEvents, attachments } = stats.conflictCards
 
-  // Errors and limits come from the server, which holds the rules
   const errors = validationFailed
     ? ['The deck could not be validated. Please try again later.']
     : (validation?.errors ?? [])

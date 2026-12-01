@@ -51,7 +51,6 @@ export function UserMenu(): JSX.Element {
         .then(async (response) => {
           setCurrentUser(response.data())
           setModalOpen(false)
-          // The username is part of the published decklists
           await refreshCache('/decklists')
           queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
         })
@@ -125,7 +124,6 @@ export function UserMenu(): JSX.Element {
     )
   }
 
-  // Logged in at Auth0, but the account couldn't be loaded (server down, ...)
   if (isAuthenticated && userError) {
     return (
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

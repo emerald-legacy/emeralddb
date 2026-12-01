@@ -10,7 +10,6 @@ interface State {
   error: Error | undefined
 }
 
-// React catches render errors only in a class component with these two methods
 class ErrorBoundary extends Component<Props, State> {
   state: State = { error: undefined }
 
@@ -37,10 +36,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-/**
- * Shows an error message instead of a blank app when a page fails to render. The header
- * stays usable, and going to another page starts over.
- */
+// Keyed by the path, so going to another page clears the error
 export function PageErrorBoundary(props: Props): JSX.Element {
   const location = useLocation()
   return <ErrorBoundary key={location.pathname}>{props.children}</ErrorBoundary>

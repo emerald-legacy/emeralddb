@@ -8,7 +8,6 @@ import { fakeTransactions } from '../fakeTransactions'
 import { validate } from '../middlewares/validator'
 import * as deleteCard from './deleteCard'
 import { replaceCard } from './deleteCard'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import cardStore = require('../gateways/storage/private/card')
 import cardInPackStore = require('../gateways/storage/private/card_in_pack')
 import decklistStore = require('../gateways/storage/private/decklist')
@@ -101,8 +100,6 @@ test('the decklist itself is not changed', (t) => {
   replaceCard(decklist, 'old-card', replacement, 'legal-pack')
   t.deepEqual(decklist, { cards: { 'old-card': 1 }, card_pack_ids: { 'old-card': 'old-pack' } })
 })
-
-// --- the handler ----------------------------------------------------------------------
 
 test.serial('deleting a card with a replacement updates every decklist that had it', async (t) => {
   const updates: Record<string, unknown> = {}
