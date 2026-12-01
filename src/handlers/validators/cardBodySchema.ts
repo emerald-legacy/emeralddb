@@ -10,7 +10,7 @@ const cardFields = {
   side: Joi.string().required(),
   type: Joi.string().required(),
   is_unique: Joi.boolean().required(),
-  role_restrictions: Joi.array().allow(null),
+  role_restrictions: Joi.array().items(Joi.string()),
   text: Joi.string().allow('', null),
   restricted_in: Joi.array().allow(null),
   banned_in: Joi.array().allow(null),

@@ -110,12 +110,16 @@ test('createPack accepts the full (EditPackView) payload', (t) => {
 // --- importPack ------------------------------------------------------------
 
 test('importPack accepts pack + cards + cardsInPack', (t) => {
-  assertAccepted(t, importPackSchema, { pack: { id: 'p' }, cards: [], cardsInPack: [] })
+  assertAccepted(t, importPackSchema, {
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
+    cards: [],
+    cardsInPack: [],
+  })
 })
 
 test('importPack accepts the traits of the exported cards', (t) => {
   assertAccepted(t, importPackSchema, {
-    pack: { id: 'p' },
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
     cards: [],
     cardsInPack: [],
     traits: [{ id: 'bushi', name: 'Bushi' }],
@@ -124,15 +128,34 @@ test('importPack accepts the traits of the exported cards', (t) => {
 
 test('importPack rejects a trait without a name', (t) => {
   assertRejected(t, importPackSchema, {
-    pack: { id: 'p' },
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
     cards: [],
     cardsInPack: [],
     traits: [{ id: 'bushi' }],
   })
 })
 
+test('importPack checks the pack, its cards and its printings like the editors do', (t) => {
+  const pack = { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' }
+  const card = { id: 'c1', name: 'Card', faction: 'crab', side: 'dynasty', type: 'character' }
+  const printing = { card_id: 'c1', pack_id: 'p', rotated: false }
+  const valid = { pack, cards: [{ ...card, is_unique: false }], cardsInPack: [printing] }
+  assertAccepted(t, importPackSchema, valid)
+  assertRejected(t, importPackSchema, { ...valid, pack: { id: 'p' } }, 'pack without a name')
+  assertRejected(t, importPackSchema, { ...valid, cards: [card] }, 'card without is_unique')
+  assertRejected(
+    t,
+    importPackSchema,
+    { ...valid, cardsInPack: [{ ...printing, rotated: null }] },
+    'printing with rotated null'
+  )
+})
+
 test('importPack rejects a missing required array', (t) => {
-  assertRejected(t, importPackSchema, { pack: { id: 'p' }, cards: [] })
+  assertRejected(t, importPackSchema, {
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
+    cards: [],
+  })
 })
 
 // --- cards-in-packs --------------------------------------------------------

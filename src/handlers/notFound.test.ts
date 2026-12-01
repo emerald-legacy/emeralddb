@@ -107,12 +107,6 @@ const cases: [string, () => ReturnType<typeof request>, number, string][] = [
     400,
     'The ruling id must be a number',
   ],
-  [
-    'importing a pack without a name',
-    () => request('POST', '/packs/import', { pack: {}, cards: [], cardsInPack: [] }),
-    400,
-    'The pack has no name',
-  ],
 ]
 
 for (const [name, send, status, message] of cases) {

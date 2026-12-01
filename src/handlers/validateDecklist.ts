@@ -12,7 +12,7 @@ export const schema = {
   body: Joi.object<Decklists$validate['request']['body']>({
     // 0 copies are allowed and ignored
     cards: Joi.object<Record<string, number>>()
-      .pattern(Joi.string(), Joi.number().integer().min(0).max(MAX_COPIES))
+      .pattern(Joi.string(), Joi.number().strict().integer().min(0).max(MAX_COPIES))
       .max(MAX_DIFFERENT_CARDS)
       .required(),
     format: Joi.string().required(),
