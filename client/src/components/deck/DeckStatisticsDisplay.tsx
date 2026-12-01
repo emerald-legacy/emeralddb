@@ -9,7 +9,7 @@ interface DeckStatisticsDisplayProps {
   allCards: CardWithVersions[]
   allPacks: Pack[]
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
 }
 
 function calculateRequiredPacks(
@@ -21,7 +21,7 @@ function calculateRequiredPacks(
     cardId: string,
     format: string
   ) => Omit<CardInPack, 'card_id'> | undefined,
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
 ): { packName: string; count: number }[] {
   const packCountMap = new Map<string, number>() // Map<packId, count>
 

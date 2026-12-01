@@ -1,7 +1,7 @@
 import { CardLegality, CardWithVersions, Format } from '@5rdb/api'
 
 // Every card on prod has a deck_limit; 3 is the general limit
-const DEFAULT_DECK_LIMIT = 3
+export const DEFAULT_DECK_LIMIT = 3
 const TWO_COPY_FORMATS = ['skirmish', 'obsidian']
 const SKIRMISH_TYPES = ['character', 'event', 'attachment', 'holding']
 const ROLE_ELEMENTS = ['air', 'earth', 'fire', 'water', 'void', 'seeker', 'keeper']

@@ -1,22 +1,22 @@
 import '../../testEnv'
 import test from 'ava'
 import type { Card, CardInPack, Format } from '@5rdb/api'
-import { makeCard } from '../../testUtils'
+import { makeCard, makeFormat, makePrinting } from '../../testUtils'
 import { validateDeck } from './deckValidator'
 import { clearValidationData } from './validationData'
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
 import formatStore = require('../../gateways/storage/private/formats')
 
-const emerald: Format = {
+const emerald = makeFormat({
   id: 'emerald',
   name: 'Emerald Legacy',
   legal_packs: ['core', 'expansion'],
   supported: true,
   position: 1,
-}
+})
 // Rotation only applies to Emerald Legacy
-const obsidian: Format = { ...emerald, id: 'obsidian', name: 'Obsidian Heresy' }
+const obsidian = makeFormat({ ...emerald, id: 'obsidian', name: 'Obsidian Heresy' })
 
 function cardForCrabDeck(overrides: Partial<Card> & Pick<Card, 'id' | 'type' | 'side'>): Card {
   return makeCard({ name: overrides.id, faction: 'crab', allowed_clans: ['crab'], ...overrides })
@@ -75,8 +75,8 @@ const holdingLimitedToOne = cardForCrabDeck({
 const reprinted = cardForCrabDeck({ id: 'reprinted', type: 'character', side: 'conflict' })
 const reprintedPrintings: CardInPack[] = [
   // Rotated in a legal pack, not rotated in a pack outside the format
-  { card_id: 'reprinted', pack_id: 'core', rotated: true },
-  { card_id: 'reprinted', pack_id: 'old-pack', rotated: false },
+  makePrinting({ card_id: 'reprinted', pack_id: 'core', rotated: true }),
+  makePrinting({ card_id: 'reprinted', pack_id: 'old-pack', rotated: false }),
 ]
 const shadowlandsCard = cardForCrabDeck({
   id: 'shadowlands-card',
@@ -112,7 +112,7 @@ function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emer
   cardInPackStore.getAllCardsInPacks = async () => [
     ...allCards
       .filter((card) => card.id !== reprinted.id)
-      .map((card): CardInPack => ({ card_id: card.id, pack_id: 'core', rotated: false })),
+      .map((card) => makePrinting({ card_id: card.id, pack_id: 'core' })),
     ...reprintedPrintings,
     ...extraPrintings,
   ]
@@ -258,7 +258,7 @@ test.serial('rotation only applies to Emerald Legacy', async (t) => {
 })
 
 test.serial('a card is in the pool if one printing is legal and not rotated', async (t) => {
-  stubStores([{ card_id: 'reprinted', pack_id: 'expansion', rotated: false }])
+  stubStores([makePrinting({ card_id: 'reprinted', pack_id: 'expansion' })])
   t.like(await validateDeck(deckWithReprintedCard(), 'emerald'), { valid: true, errors: [] })
 })
 

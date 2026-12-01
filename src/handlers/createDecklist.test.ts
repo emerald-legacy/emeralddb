@@ -1,9 +1,9 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Deck, Decklist, User } from '@5rdb/api'
+import type { Decklist, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeDeck, makeDecklist, makeFormat, sendRequest } from '../testUtils'
 import { stubCardData } from '../stubCardData'
 import { validate } from '../middlewares/validator'
 import * as createDecklist from './createDecklist'
@@ -12,8 +12,8 @@ import decklistStore = require('../gateways/storage/private/decklist')
 import userStore = require('../gateways/storage/private/user')
 
 const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
-const firstDeck: Deck = { id: 'deck-1', owner_id: alice.public_id }
-const secondDeck: Deck = { id: 'deck-2', owner_id: alice.public_id }
+const firstDeck = makeDeck({ id: 'deck-1', owner_id: alice.public_id })
+const secondDeck = makeDeck({ id: 'deck-2', owner_id: alice.public_id })
 const versionId = '6f1c2a54-8d1e-4f5b-9a37-2c0e8b7d4a19'
 
 const newVersion = {
@@ -30,7 +30,7 @@ function stubStores(): Map<string, Decklist> {
   const decklists = new Map<string, Decklist>()
   stubCardData(
     [makeCard({ id: 'some-card', faction: 'crane', side: 'dynasty', type: 'character' })],
-    [{ id: 'emerald', name: 'Emerald Legacy', supported: true, position: 1 }]
+    [makeFormat({ id: 'emerald', name: 'Emerald Legacy' })]
   )
   userStore.getOrInsertDBUser = async () => alice
   deckStore.getDeck = async (id) => [firstDeck, secondDeck].find((deck) => deck.id === id)
@@ -39,7 +39,7 @@ function stubStores(): Map<string, Decklist> {
     if (existing) {
       return { decklist: existing, inserted: false }
     }
-    const inserted = { ...decklist, created_at: new Date() }
+    const inserted = makeDecklist(decklist)
     decklists.set(decklist.id, inserted)
     return { decklist: inserted, inserted: true }
   }

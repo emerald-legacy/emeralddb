@@ -20,5 +20,6 @@ export function useFormatLegality(
 
 export function useCopyLimits(formatId: string | undefined): (card: Card) => number {
   const { data } = useFormatLegality(formatId)
-  return (card) => data?.cards[card.id]?.copies ?? card.deck_limit
+  // Until the legality has loaded; 3 is the server's limit for cards without one
+  return (card) => data?.cards[card.id]?.copies ?? card.deck_limit ?? 3
 }

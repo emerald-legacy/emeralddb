@@ -23,7 +23,7 @@ export function DeckCardSubList(props: {
   cards: CardWithQuantity[]
   faction?: string | undefined
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
   sortByName: boolean
 }): JSX.Element {
@@ -68,7 +68,7 @@ export function DeckCardSubList(props: {
 export function ProvinceCardSubList(props: {
   cards: CardWithQuantity[]
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
   const list = props.cards.sort((a, b) => a.name.localeCompare(b.name))
@@ -99,7 +99,7 @@ export function DeckCardSubListWithTitle(props: {
   title: string
   faction?: string
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   sortByName?: boolean
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
@@ -127,7 +127,7 @@ function ProvinceCardSubListWithTitle(props: {
   cards: CardWithQuantity[]
   title: string
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
   const quantity = props.cards.map((card) => card.quantity).reduce((a, b) => a + b, 0)

@@ -15,6 +15,7 @@ import { ValidatedRequest } from '../middlewares/validator'
 import { Card, Cards$delete, Decklist } from '@5rdb/api'
 import { resolveCardPackIds } from './resolveCardPackIds'
 import { HttpError } from '../utils/HttpError'
+import { DEFAULT_DECK_LIMIT } from './validators/cardLegality'
 
 export const schema = {
   query: Joi.object<NonNullable<Cards$delete['request']['query']>>({
@@ -32,7 +33,7 @@ export function replaceCard(
   const { [deletedCardId]: deletedCopies = 0, ...cards } = decklist.cards
   cards[replacement.id] = Math.min(
     (cards[replacement.id] ?? 0) + deletedCopies,
-    replacement.deck_limit
+    replacement.deck_limit ?? DEFAULT_DECK_LIMIT
   )
   if (!decklist.card_pack_ids) {
     return { cards, cardPackIds: undefined }

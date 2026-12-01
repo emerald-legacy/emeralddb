@@ -7,6 +7,7 @@ const decklist: DecklistToSave = {
   name: 'My Deck',
   version_number: '0.1',
   cards: { 'some-card': 3 },
+  description: null,
 }
 
 const attempt: SaveAttempt = { content: 'saved content', deckId: 'deck-id', decklistId: 'list-id' }

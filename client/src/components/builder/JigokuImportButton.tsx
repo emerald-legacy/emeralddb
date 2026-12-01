@@ -74,8 +74,12 @@ export function JigokuImportButton(props: {
         id: '',
         name: 'New Deck',
         format: format,
+        primary_clan: null,
+        secondary_clan: null,
+        description: '',
         version_number: '0.1',
         cards: cardsInDeck,
+        card_pack_ids: null,
       })
     }
     setLoading(false)

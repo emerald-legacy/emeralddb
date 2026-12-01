@@ -1,9 +1,9 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Deck, Decklist, User } from '@5rdb/api'
+import type { Clearable, Deck, Decklist, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { sendRequest } from '../testUtils'
+import { makeDecklist, sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import * as createDeck from './createDeck'
 import deckStore = require('../gateways/storage/private/deck')
@@ -14,20 +14,19 @@ const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice
 const bob: User = { id: 'auth0|bob', public_id: 'public-bob', name: 'Bob', roles: [] }
 const deckId = '3d9a7e21-5c4b-4f08-8e6d-9b1a2c3f4e5d'
 
-const publishedDecklist: Decklist = {
+const publishedDecklist = makeDecklist({
   id: 'published-decklist',
   deck_id: 'bobs-deck',
   format: 'emerald',
   name: 'Bob’s deck',
   version_number: '2.0',
   cards: { 'some-card': 3 },
-  created_at: new Date('2026-01-01'),
   owner_id: bob.public_id,
-}
+})
 
 interface Tables {
   decks: Map<string, Deck>
-  copies: Omit<Decklist, 'id' | 'created_at'>[]
+  copies: Omit<Clearable<Decklist>, 'id' | 'created_at'>[]
 }
 
 function stubStores(): Tables {
@@ -49,7 +48,7 @@ function stubStores(): Tables {
     id === publishedDecklist.id ? publishedDecklist : undefined
   decklistStore.insertDecklist = async (decklist) => {
     tables.copies.push(decklist)
-    return { ...decklist, id: 'copy', created_at: new Date() }
+    return makeDecklist({ ...decklist, id: 'copy' })
   }
   return tables
 }

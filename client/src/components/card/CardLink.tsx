@@ -151,7 +151,7 @@ export function CardLink(props: {
   const cardImage = legalVersion?.image_url
 
   // Only the chosen format's: without one, cards banned in any format would be marked
-  const inChosenFormat = (formats: string[] | undefined) =>
+  const inChosenFormat = (formats: string[] | null) =>
     format && formats?.includes(format.id) ? [format.id] : []
   const bannedFormats = inChosenFormat(card.banned_in)
   const restrictedFormats = inChosenFormat(card.restricted_in)

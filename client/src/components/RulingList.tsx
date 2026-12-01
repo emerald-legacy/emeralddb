@@ -66,8 +66,8 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
   function editRuling(ruling: Ruling) {
     setRulingId(ruling.id)
     setRulingText(ruling.text)
-    setRulingSource(ruling.source)
-    setRulingLink(ruling.link)
+    setRulingSource(ruling.source ?? '')
+    setRulingLink(ruling.link ?? '')
     setRulingModalOpen(true)
   }
 
@@ -168,7 +168,7 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
             <ReactMarkdown>
               {`${replaceLinkTo5rdb(ruling.text)} 
 
- ~ [${ruling.source}](${replaceLinkTo5rdb(ruling.link)})`}
+ ~ [${ruling.source ?? ''}](${replaceLinkTo5rdb(ruling.link ?? '')})`}
             </ReactMarkdown>
           </Box>
           {isRulesAdmin() && (

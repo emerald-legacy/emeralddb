@@ -182,10 +182,14 @@ type FilterAction =
   | { type: FilterType.FILTER_NUMERIC_VALUES; numericValues: NumericValueFilter[] }
   | { type: FilterType.FILTER_RESET }
 
-function checkSingleValue(value: string | undefined, filter: NumericFilterTypeAndValue): boolean {
-  if (!value) {
+function checkSingleValue(
+  cardValue: string | number | null,
+  filter: NumericFilterTypeAndValue
+): boolean {
+  if (cardValue === null || cardValue === '') {
     return false
   }
+  const value = String(cardValue)
   switch (filter.type) {
     case ValueFilterType.EQUAL: {
       return value === filter.value
@@ -210,7 +214,7 @@ function checkSingleValue(value: string | undefined, filter: NumericFilterTypeAn
 }
 
 function checkMultipleValues(
-  values: (string | undefined)[],
+  values: (string | null)[],
   filter: NumericFilterTypeAndValue
 ): boolean {
   return values?.some((value) => checkSingleValue(value, filter))
@@ -225,7 +229,7 @@ function filterNumericCardValues(card: CardWithVersions, filters: NumericValueFi
         case NumericCardValue.COST:
           return checkSingleValue(card.cost, filter.typeAndValue)
         case NumericCardValue.INFLUENCE:
-          return checkSingleValue('' + card.influence_cost, filter.typeAndValue)
+          return checkSingleValue(card.influence_cost, filter.typeAndValue)
         case NumericCardValue.MILITARY: {
           let military = card.military
           if (card.type === 'character' && !military) {
@@ -241,7 +245,7 @@ function filterNumericCardValues(card: CardWithVersions, filters: NumericValueFi
           return checkMultipleValues([political, card.political_bonus], filter.typeAndValue)
         }
         case NumericCardValue.GLORY:
-          return checkSingleValue('' + card.glory, filter.typeAndValue)
+          return checkSingleValue(card.glory, filter.typeAndValue)
         case NumericCardValue.STRENGTH:
           return checkMultipleValues([card.strength, card.strength_bonus], filter.typeAndValue)
       }

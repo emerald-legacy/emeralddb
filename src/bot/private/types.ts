@@ -17,12 +17,12 @@ export interface Command {
 export interface CardInput {
   id: string
   name: string
-  name_extra?: string
+  name_extra: string | null
 }
 
 export interface CardPackInput {
   card_id: string
-  image_url?: string
+  image_url: string | null
 }
 
 export interface RulingInput {

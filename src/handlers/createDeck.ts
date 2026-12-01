@@ -22,7 +22,11 @@ export async function handler(
   }
   const user = await requireCurrentUser(req)
   const forkedFrom = req.body?.forkedFrom
-  const saved = await insertDeckOnce({ id, owner_id: user.public_id, forked_from: forkedFrom })
+  const saved = await insertDeckOnce({
+    id,
+    owner_id: user.public_id,
+    forked_from: forkedFrom ?? null,
+  })
   if (!saved.inserted) {
     if (saved.deck.owner_id !== user.public_id) {
       throw new HttpError(409, 'A deck with this id exists already')
@@ -40,10 +44,9 @@ export async function handler(
         name: 'Copy of ' + decklist.name,
         primary_clan: decklist.primary_clan,
         secondary_clan: decklist.secondary_clan,
-        description: 'Original description: ' + decklist.description,
+        description: decklist.description && `Original description: ${decklist.description}`,
         version_number: '0.1',
         cards: decklist.cards,
-        published_date: undefined,
         owner_id: user.public_id,
       })
     }

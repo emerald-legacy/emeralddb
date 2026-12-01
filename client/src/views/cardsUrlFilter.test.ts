@@ -4,9 +4,36 @@ import { createFilterFromUrlSearchParams } from './cardsUrlFilter'
 
 const noFilter = { text: '', packs: [], cycles: [], format: 'emerald' }
 const packs: Pack[] = [
-  { id: 'core', name: 'Core', cycle_id: 'core-cycle', position: 1, size: 200, rotated: false },
-  { id: 'first', name: 'First', cycle_id: 'second-cycle', position: 1, size: 20, rotated: false },
-  { id: 'second', name: 'Second', cycle_id: 'second-cycle', position: 2, size: 20, rotated: false },
+  {
+    id: 'core',
+    name: 'Core',
+    cycle_id: 'core-cycle',
+    position: 1,
+    size: 200,
+    rotated: false,
+    released_at: null,
+    publisher_id: null,
+  },
+  {
+    id: 'first',
+    name: 'First',
+    cycle_id: 'second-cycle',
+    position: 1,
+    size: 20,
+    rotated: false,
+    released_at: null,
+    publisher_id: null,
+  },
+  {
+    id: 'second',
+    name: 'Second',
+    cycle_id: 'second-cycle',
+    position: 2,
+    size: 20,
+    rotated: false,
+    released_at: null,
+    publisher_id: null,
+  },
 ]
 
 function fromUrl(search: string) {

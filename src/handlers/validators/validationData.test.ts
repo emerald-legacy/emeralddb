@@ -1,6 +1,6 @@
 import '../../testEnv'
 import test from 'ava'
-import { makeCard } from '../../testUtils'
+import { makeCard, makeFormat, makePrinting } from '../../testUtils'
 import { FIVE_MINUTES, clearValidationData, getValidationData } from './validationData'
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
@@ -13,11 +13,11 @@ function stubStores() {
     return [makeCard({ id: 'a' }), makeCard({ id: 'b' })]
   }
   cardInPackStore.getAllCardsInPacks = async () => [
-    { card_id: 'a', pack_id: 'core', rotated: false },
-    { card_id: 'a', pack_id: 'reprint', rotated: true },
+    makePrinting({ card_id: 'a', pack_id: 'core', rotated: false }),
+    makePrinting({ card_id: 'a', pack_id: 'reprint', rotated: true }),
   ]
   formatStore.getAllFormats = async () => [
-    { id: 'emerald', name: 'Emerald', supported: true, position: 1 },
+    makeFormat({ id: 'emerald', name: 'Emerald', supported: true, position: 1 }),
   ]
   clearValidationData()
   return loads

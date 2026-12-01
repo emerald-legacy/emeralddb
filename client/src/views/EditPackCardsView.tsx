@@ -41,7 +41,7 @@ const CARD_ASPECT = '440 / 616'
 
 const EM_DASH = '—'
 
-function CardThumbnail(props: { url?: string; label: string; width: number }): JSX.Element {
+function CardThumbnail(props: { url: string | null; label: string; width: number }): JSX.Element {
   const src = getImageUrl(props.url)
   return (
     <Box
@@ -75,10 +75,10 @@ function CardThumbnail(props: { url?: string; label: string; width: number }): J
 
 function FieldValue(props: {
   label: string
-  value?: string | number
+  value: string | number | null
   mono?: boolean
 }): JSX.Element {
-  const hasValue = props.value !== undefined && props.value !== null && props.value !== ''
+  const hasValue = props.value !== null && props.value !== ''
   return (
     <Box>
       <Typography
@@ -146,14 +146,9 @@ export function EditPackCardsView(): JSX.Element {
     if (cards && params.id) {
       const packCards = cards.filter((c) => c.versions.some((v) => v.pack_id === params.id))
       const newCardsInPack: CardInPack[] = packCards
-        .map((p) => {
+        .flatMap((p) => {
           const cardVersionInPack = p.versions.find((v) => v.pack_id === params.id)
-          return {
-            ...cardVersionInPack,
-            card_id: p.id,
-            pack_id: params.id!,
-            rotated: cardVersionInPack?.rotated || false,
-          }
+          return cardVersionInPack ? [{ ...cardVersionInPack, card_id: p.id }] : []
         })
         .sort((a, b) => compareCardsInPack(a, b))
       setCardsInPack(newCardsInPack)

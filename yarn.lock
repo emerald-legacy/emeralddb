@@ -2138,6 +2138,8 @@ __metadata:
     knex: "npm:3.3.0"
     nodemon: "npm:3.1.14"
     pg: "npm:8.23.1"
+    pg-types: "npm:2.2.0"
+    postgres-date: "npm:1.0.7"
     prettier: "npm:3.10.1"
     rimraf: "npm:6.1.4"
     source-map-support: "npm:0.5.21"
@@ -3516,7 +3518,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postgres-date@npm:~1.0.4":
+"postgres-date@npm:1.0.7, postgres-date@npm:~1.0.4":
   version: 1.0.7
   resolution: "postgres-date@npm:1.0.7"
   checksum: 10c0/0ff91fccc64003e10b767fcfeefb5eaffbc522c93aa65d5051c49b3c4ce6cb93ab091a7d22877a90ad60b8874202c6f1d0f935f38a7235ed3b258efd54b97ca9

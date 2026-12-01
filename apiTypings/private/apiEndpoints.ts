@@ -23,10 +23,13 @@ import {
   PublishedDecklistWithExtraInfo,
 } from './compositeTypes'
 
-// Optional columns may also be sent as null, which clears them in the database
-export type Clearable<Row> = {
-  [Column in keyof Row]: undefined extends Row[Column] ? Row[Column] | null : Row[Column]
-}
+type NullableColumn<Row> = {
+  [Column in keyof Row]-?: null extends Row[Column] ? Column : never
+}[keyof Row]
+
+// Nullable columns may be left out, or sent as null to clear them
+export type Clearable<Row> = Omit<Row, NullableColumn<Row>> &
+  Partial<Pick<Row, NullableColumn<Row>>>
 
 export type CardInput = Clearable<Card>
 
@@ -34,7 +37,7 @@ export type PackInput = Clearable<
   Omit<Pack, 'size' | 'rotated' | 'released_at'> & {
     rotated?: boolean
     // A string in JSON, which the server converts to a Date
-    released_at?: Date | string
+    released_at: Date | string | null
   }
 >
 
@@ -133,7 +136,7 @@ export interface Decks$create {
 export interface CardInPacks$insertOrUpdate {
   request: {
     params: { cardId: string; packId: string }
-    body: Omit<CardInPack, 'card_id' | 'pack_id'>
+    body: Omit<Clearable<CardInPack>, 'card_id' | 'pack_id'>
   }
   response: CardInPack
 }
@@ -160,9 +163,15 @@ export interface Decklists$create {
   request: {
     params: { decklistId: string }
     body: Omit<
-      Decklist,
-      'id' | 'created_at' | 'owner_id' | 'published_date' | 'primary_clan' | 'secondary_clan'
-    >
+      Clearable<Decklist>,
+      | 'id'
+      | 'created_at'
+      | 'owner_id'
+      | 'published_date'
+      | 'primary_clan'
+      | 'secondary_clan'
+      | 'card_pack_ids'
+    > & { card_pack_ids?: Record<string, string> }
   }
   response: Decklist
 }
@@ -200,12 +209,12 @@ export interface Ruling$findAll {
 }
 
 export interface Ruling$create {
-  request: { body: Omit<Ruling, 'id'> }
+  request: { body: Omit<Clearable<Ruling>, 'id'> }
   response: Ruling
 }
 
 export interface Ruling$update {
-  request: { params: { rulingId: string }; body: Omit<Ruling, 'id'> }
+  request: { params: { rulingId: string }; body: Omit<Clearable<Ruling>, 'id'> }
   response: Ruling
 }
 

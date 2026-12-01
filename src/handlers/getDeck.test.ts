@@ -3,7 +3,7 @@ import test from 'ava'
 import express from 'express'
 import type { Decklist, DeckWithVersions } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeDeck, makeDecklist, sendRequest } from '../testUtils'
 import * as getDeck from './getDeck'
 import cardStore = require('../gateways/storage/private/card')
 import deckStore = require('../gateways/storage/private/deck')
@@ -17,21 +17,21 @@ const cards = [
 ]
 
 function version(id: string, cardIds: string[]): Decklist {
-  return {
+  return makeDecklist({
     id,
     deck_id: 'deck',
     format: 'emerald',
     name: 'A deck',
     version_number: '1.0',
     cards: Object.fromEntries(cardIds.map((cardId) => [cardId, 1])),
-    created_at: new Date('2026-01-01'),
+    created_at: '2026-01-01T00:00:00.000Z',
     owner_id: 'owner',
-  }
+  })
 }
 
 test('the versions get their stronghold and role, with one card query (regression)', async (t) => {
   const cardQueries: string[][] = []
-  deckStore.getDeck = async (id) => ({ id, owner_id: 'owner' })
+  deckStore.getDeck = async (id) => makeDeck({ id, owner_id: 'owner' })
   decklistStore.getDecklist = async () => undefined
   decklistStore.getAllDecklistsForDeck = async () => [
     version('v1', ['crab-stronghold', 'keeper-role', 'some-character']),

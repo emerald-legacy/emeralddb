@@ -1,5 +1,5 @@
 import { db, inTransaction } from './transaction'
-import { Decklist } from '@5rdb/api'
+import { Clearable, Decklist } from '@5rdb/api'
 import { v4 as uuid } from 'uuid'
 import { TABLE as COMMENTS_TABLE } from './decklist_comment'
 
@@ -35,20 +35,20 @@ export async function updateCardsInDecklist(
 }
 
 export async function insertDecklist(
-  decklist: Omit<Decklist, 'id' | 'created_at'>
+  decklist: Omit<Clearable<Decklist>, 'id' | 'created_at'>
 ): Promise<Decklist> {
   const id = uuid()
   return db()(TABLE)
-    .insert({ ...decklist, id: id, created_at: new Date() }, '*')
+    .insert({ ...decklist, id: id, created_at: new Date().toISOString() }, '*')
     .then(([row]) => row)
 }
 
 // onConflict instead of a check first: two requests may insert the same id at once
 export async function insertDecklistOnce(
-  decklist: Omit<Decklist, 'created_at'>
+  decklist: Omit<Clearable<Decklist>, 'created_at'>
 ): Promise<{ decklist: Decklist; inserted: boolean }> {
   const [inserted] = await db()(TABLE)
-    .insert({ ...decklist, created_at: new Date() }, '*')
+    .insert({ ...decklist, created_at: new Date().toISOString() }, '*')
     .onConflict('id')
     .ignore()
   if (inserted) {
@@ -62,10 +62,9 @@ export async function insertDecklistOnce(
 }
 
 export async function publishDecklist(decklistId: string): Promise<Decklist | undefined> {
-  const publishedDate = new Date()
   const result = await db()(TABLE)
     .where('id', decklistId)
-    .update({ published_date: publishedDate })
+    .update({ published_date: new Date().toISOString() })
     .returning('*')
   return result[0]
 }
