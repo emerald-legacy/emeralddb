@@ -16,7 +16,7 @@ export async function handler(
   console.log('Update card ' + card.id)
   const existingCard = await getCard(card.id)
   if (!existingCard) {
-    throw new HttpError(400, `Card with id ${card.id} doesn't exist.`)
+    throw new HttpError(404, `Card with id ${card.id} doesn't exist.`)
   }
   const validationErrors = await validateCardInput(card)
   if (validationErrors.length > 0) {

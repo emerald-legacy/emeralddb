@@ -3,7 +3,7 @@ import test from 'ava'
 import express, { Express } from 'express'
 import type { CardInPack, Cycle, FormatInput, PackInput, Trait } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { sendRequest } from '../testUtils'
+import { makeCard, sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { errorHandler } from '../middlewares/errorHandler'
 import { handler as updateCardInPack, schema as updateCardInPackSchema } from './updateCardInPack'
@@ -13,6 +13,7 @@ import { handler as updateCycle, schema as updateCycleSchema } from './createCyc
 import { handler as updateFormat, schema as updateFormatSchema } from './insertOrUpdateFormat'
 import { handler as updateTrait, schema as updateTraitSchema } from './updateTrait'
 import { handler as deleteTrait } from './deleteTrait'
+import cardStore = require('../gateways/storage/private/card')
 import cardInPackStore = require('../gateways/storage/private/card_in_pack')
 import cycleStore = require('../gateways/storage/private/cycle')
 import formatStore = require('../gateways/storage/private/formats')
@@ -37,6 +38,15 @@ test.serial('a printing is saved and deleted by the ids in the path', async (t) 
   cardInPackStore.deleteCardInPack = async (cardId, packId) => {
     deleted.push([cardId, packId])
   }
+  cardStore.getCard = async (id) => makeCard({ id })
+  packStore.getPack = async (id) => ({
+    id,
+    name: 'Core',
+    position: 1,
+    cycle_id: 'cycle',
+    size: 0,
+    rotated: false,
+  })
   const app = appWith((app) => {
     app.put(
       '/cards/:cardId/printings/:packId',

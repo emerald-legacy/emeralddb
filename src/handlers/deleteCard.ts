@@ -81,7 +81,7 @@ export async function handler(
   console.log('delete card ' + cardId)
   const existingCard = await getCard(cardId)
   if (!existingCard) {
-    throw new HttpError(400, `Card with id ${cardId} doesn't exist.`)
+    throw new HttpError(404, `Card with id ${cardId} doesn't exist.`)
   }
   const replacementCardId = req.query.replacement
   const replacementCard = replacementCardId ? await getCard(replacementCardId) : undefined
