@@ -1,6 +1,7 @@
 import { DecklistViewModel } from '@5rdb/api'
 import { Box, Button, Grid, Switch, Typography } from '@mui/material'
 import { useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { errorMessage, privateApi } from '../../api'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { useCurrentUser } from '../../providers/UserProvider'
@@ -16,6 +17,7 @@ import { useRef, useState, type JSX } from 'react'
 import { CardFactionIcon } from '../card/CardFactionIcon'
 import { getImageUrl } from '../../utils/imageUrl'
 import { attemptFor, SaveAttempt } from '../builder/saveDecklist'
+import { ResourceQueries } from '../../hooks/resourceQueries'
 
 export function DeckCardSubList(props: {
   cards: CardWithQuantity[]
@@ -153,6 +155,7 @@ export function Decklist(props: {
 }): JSX.Element {
   const { cards, formats } = useUiStore()
   const { isLoggedIn } = useCurrentUser()
+  const queryClient = useQueryClient()
   const { enqueueSnackbar } = useSnackbar()
   const [sortDynByName, setSortDynByName] = useState(false)
   const [sortConfByName, setSortConfByName] = useState(false)
@@ -172,14 +175,10 @@ export function Decklist(props: {
   function copyDeck() {
     const attempt = attemptFor(lastCopyAttempt.current, decklist.id)
     lastCopyAttempt.current = attempt
-    privateApi.Deck.create({
-      body: {
-        id: attempt.deckId,
-        forkedFrom: decklist.id,
-      },
-    })
+    privateApi.Deck.create({ deckId: attempt.deckId, body: { forkedFrom: decklist.id } })
       .then((response) => {
         const newDeck = response.data()
+        void queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks })
         navigate(`/builder/${newDeck.id}/edit`)
         enqueueSnackbar('Successfully copied deck!', { variant: 'success' })
       })

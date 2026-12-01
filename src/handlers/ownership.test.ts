@@ -123,10 +123,14 @@ function requestAs(
     req.auth = { iss: '', sub: user.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()
   })
-  app.post('/decks', asyncHandler(getAllDecksForUser.handler))
-  app.put('/decks', validate(createDeck.schema), asyncHandler(createDeck.handler))
+  app.get('/users/me/decks', asyncHandler(getAllDecksForUser.handler))
+  app.put('/decks/:deckId', validate(createDeck.schema), asyncHandler(createDeck.handler))
   app.delete('/decks/:deckId', asyncHandler(deleteDeck.handler))
-  app.put('/decklists', validate(createDecklist.schema), asyncHandler(createDecklist.handler))
+  app.put(
+    '/decklists/:decklistId',
+    validate(createDecklist.schema),
+    asyncHandler(createDecklist.handler)
+  )
   app.delete('/decklists/:decklistId', asyncHandler(deleteDecklist.handler))
   app.post('/decklists/:decklistId/publish', asyncHandler(publishDecklist.handler))
   app.post('/decklists/:decklistId/unpublish', asyncHandler(unpublishDecklist.handler))
@@ -145,6 +149,8 @@ function requestAs(
   return sendRequest(app, method, path, body)
 }
 
+const newDeckId = '0b8f3c2e-7a41-4d6e-9c15-3e2a8f6b1d47'
+const newVersionId = '5d2e9a17-c3f4-4b80-8e61-a7f0b4c92d35'
 const newVersion = {
   deck_id: alicesDeck.id,
   format: 'emerald',
@@ -156,7 +162,7 @@ const newVersion = {
 
 test.serial('a new deck belongs to the logged-in user', async (t) => {
   const writes = stubStores()
-  const response = await requestAs(bob, 'PUT', '/decks', {})
+  const response = await requestAs(bob, 'PUT', `/decks/${newDeckId}`, {})
   t.is(response.status, 200)
   t.deepEqual(
     writes.decks.map((deck) => deck.owner_id),
@@ -167,7 +173,7 @@ test.serial('a new deck belongs to the logged-in user', async (t) => {
 
 test.serial('a new version of an own deck belongs to its owner', async (t) => {
   const writes = stubStores()
-  const response = await requestAs(alice, 'PUT', '/decklists', newVersion)
+  const response = await requestAs(alice, 'PUT', `/decklists/${newVersionId}`, newVersion)
   t.is(response.status, 200)
   t.is(writes.decklists.length, 1)
   t.is(writes.decklists[0].owner_id, alice.public_id)
@@ -180,7 +186,10 @@ test.serial('server-owned fields in the body are rejected and nothing is saved',
     { user_id: bob.id },
     { published_date: '2026-01-01T00:00:00.000Z' },
   ]) {
-    const response = await requestAs(alice, 'PUT', '/decklists', { ...newVersion, ...serverOwned })
+    const response = await requestAs(alice, 'PUT', `/decklists/${newVersionId}`, {
+      ...newVersion,
+      ...serverOwned,
+    })
     t.is(response.status, 400, Object.keys(serverOwned)[0])
   }
   t.deepEqual(writes.decklists, [])
@@ -188,14 +197,14 @@ test.serial('server-owned fields in the body are rejected and nothing is saved',
 
 test.serial("adding a version to someone else's deck is a 403 (regression)", async (t) => {
   const writes = stubStores()
-  const response = await requestAs(bob, 'PUT', '/decklists', newVersion)
+  const response = await requestAs(bob, 'PUT', `/decklists/${newVersionId}`, newVersion)
   t.is(response.status, 403)
   t.deepEqual(writes.decklists, [])
 })
 
 test.serial('adding a version to a deck that does not exist is a 404', async (t) => {
   const writes = stubStores()
-  const response = await requestAs(alice, 'PUT', '/decklists', {
+  const response = await requestAs(alice, 'PUT', `/decklists/${newVersionId}`, {
     ...newVersion,
     deck_id: 'no-such-deck',
   })
@@ -217,8 +226,8 @@ test.serial('a new comment belongs to the logged-in user', async (t) => {
 
 test.serial("the deck list contains the logged-in user's decks only", async (t) => {
   stubStores()
-  const forAlice = await requestAs(alice, 'POST', '/decks')
-  const forBob = await requestAs(bob, 'POST', '/decks')
+  const forAlice = await requestAs(alice, 'GET', '/users/me/decks')
+  const forBob = await requestAs(bob, 'GET', '/users/me/decks')
   t.like(forAlice.body, [{ id: alicesDeck.id }])
   t.deepEqual(forBob.body, [])
 })

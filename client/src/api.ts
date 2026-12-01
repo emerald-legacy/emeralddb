@@ -267,14 +267,14 @@ export const privateApi = {
     delete: endpoint<Ruling$delete>('DELETE', '/rulings/{rulingId}', true),
   },
   Decklist: {
-    create: endpoint<Decklists$create>('PUT', '/decklists', true),
+    create: endpoint<Decklists$create>('PUT', '/decklists/{decklistId}', true),
     publish: endpoint<Decklists$publish>('POST', '/decklists/{decklistId}/publish', true),
     unpublish: endpoint<Decklists$unpublish>('POST', '/decklists/{decklistId}/unpublish', true),
     delete: endpoint<Decklists$delete>('DELETE', '/decklists/{decklistId}', true),
   },
   Deck: {
-    findForUser: endpoint<Decks$findForUser>('POST', '/decks', true),
-    create: endpoint<Decks$create>('PUT', '/decks', true),
+    findForUser: endpoint<Decks$findForUser>('GET', '/users/me/decks', true),
+    create: endpoint<Decks$create>('PUT', '/decks/{deckId}', true),
     delete: endpoint<Decks$delete>('DELETE', '/decks/{deckId}', true),
   },
   Pack: {

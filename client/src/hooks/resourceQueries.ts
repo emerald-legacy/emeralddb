@@ -6,6 +6,8 @@ import { refreshCache } from '../api'
 export const ResourceQueries = {
   card: (cardId: string) => ['card', cardId] as const,
   deck: (deckId: string) => ['deck', deckId] as const,
+  userDecks: (userId: string) => ['user-decks', userId] as const,
+  allUserDecks: ['user-decks'] as const,
   decklist: (decklistId: string) => ['decklist', decklistId] as const,
   decklistComments: (decklistId: string) => ['decklist-comments', decklistId] as const,
   formatLegality: (formatId: string, deck?: { clan: string; role: string }) =>
@@ -38,6 +40,7 @@ export async function refreshDecks(
     ...allDecklistIds.map((decklistId) => `/decklists/${decklistId}`)
   )
   await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks }),
     ...deckIds.map((deckId) =>
       queryClient.invalidateQueries({ queryKey: ResourceQueries.deck(deckId) })
     ),

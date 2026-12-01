@@ -1,6 +1,6 @@
 import { insertDeckOnce, getDecklist, insertDecklist } from '../gateways/storage'
 import Joi from 'joi'
-import { v4 as uuid } from 'uuid'
+import { validate as isUuid } from 'uuid'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Deck, Decks$create } from '@5rdb/api'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
@@ -8,15 +8,20 @@ import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Decks$create['request']['body']>({
-    id: Joi.string().uuid(),
     forkedFrom: Joi.string().optional(),
   }),
 }
 
-export async function handler(req: ValidatedRequest<typeof schema>): Promise<Deck> {
+// Idempotent with the client's id: a retry doesn't fork the version twice
+export async function handler(
+  req: ValidatedRequest<typeof schema, Decks$create['request']['params']>
+): Promise<Deck> {
+  const id = req.params.deckId
+  if (!isUuid(id)) {
+    throw new HttpError(400, 'The deck id must be a UUID')
+  }
   const user = await requireCurrentUser(req)
-  // Idempotent with an id from the client: a retry doesn't fork the version twice
-  const { id = uuid(), forkedFrom } = req.body ?? {}
+  const forkedFrom = req.body?.forkedFrom
   const saved = await insertDeckOnce({ id, owner_id: user.public_id, forked_from: forkedFrom })
   if (!saved.inserted) {
     if (saved.deck.owner_id !== user.public_id) {

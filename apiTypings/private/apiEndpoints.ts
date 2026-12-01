@@ -125,8 +125,8 @@ export interface Users$update {
 }
 
 export interface Decks$create {
-  // id: a UUID chosen by the client; creating again with it returns the same deck
-  request: { body: { id?: string | undefined; forkedFrom?: string | undefined } }
+  // deckId: a UUID chosen by the client; creating again with it returns the same deck
+  request: { params: { deckId: string }; body: { forkedFrom?: string | undefined } }
   response: Deck
 }
 
@@ -156,14 +156,13 @@ export interface Decks$delete {
 }
 
 export interface Decklists$create {
-  // id: a UUID chosen by the client; saving again with it returns the version saved before
+  // decklistId: a UUID chosen by the client; saving again with it returns the version saved before
   request: {
+    params: { decklistId: string }
     body: Omit<
       Decklist,
       'id' | 'created_at' | 'owner_id' | 'published_date' | 'primary_clan' | 'secondary_clan'
-    > & {
-      id?: string | undefined
-    }
+    >
   }
   response: Decklist
 }

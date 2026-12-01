@@ -154,8 +154,8 @@ export default (): Router => {
   api.get('/users/me', authorizedOnly, w(getCurrentUser.handler))
   api.put('/users/me', authorizedOnly, validate(updateUser.schema), w(updateUser.handler))
   api.get('/decks/:deckId', w(getDeck.handler))
-  api.post('/decks', authorizedOnly, w(getAllDecksForUser.handler))
-  api.put('/decks', authorizedOnly, validate(createDeck.schema), w(createDeck.handler))
+  api.get('/users/me/decks', authorizedOnly, w(getAllDecksForUser.handler))
+  api.put('/decks/:deckId', authorizedOnly, validate(createDeck.schema), w(createDeck.handler))
   api.delete('/decks/:deckId', authorizedOnly, w(deleteDeck.handler))
   api.get('/decklists', w(getAllPublishedDecklists.handler))
   api.get('/decklists/:decklistId', w(getDecklist.handler))
@@ -163,7 +163,12 @@ export default (): Router => {
   api.post('/decklists/:decklistId/unpublish', authorizedOnly, w(unpublishDecklist.handler))
   api.post('/decklists/validate', validate(validateDecklist.schema), w(validateDecklist.handler))
   api.delete('/decklists/:decklistId', authorizedOnly, w(deleteDecklist.handler))
-  api.put('/decklists', authorizedOnly, validate(createDecklist.schema), w(createDecklist.handler))
+  api.put(
+    '/decklists/:decklistId',
+    authorizedOnly,
+    validate(createDecklist.schema),
+    w(createDecklist.handler)
+  )
   api.get('/rulings', w(getAllRulings.handler))
   api.post(
     '/rulings',
