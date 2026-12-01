@@ -226,6 +226,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      description: |
+        Never cached, so an export right after a change in the pack has the change.
   /formats/{formatId}/legality:
     parameters:
       - name: formatId
@@ -440,6 +442,7 @@ paths:
                     maximum: 10
                 format:
                   type: string
+              additionalProperties: false
             example:
               format: emerald
               cards:
@@ -481,10 +484,17 @@ paths:
                             type: integer
                           maximum:
                             type: integer
+                        required:
+                          - used
+                          - maximum
                       dynastyDeck:
                         $ref: '#/components/schemas/DeckSize'
                       conflictDeck:
                         $ref: '#/components/schemas/DeckSize'
+                    required:
+                      - influence
+                      - dynastyDeck
+                      - conflictDeck
               examples:
                 legal:
                   value:
@@ -535,6 +545,12 @@ paths:
               example:
                 message:
                   - '"format" is required'
+        '413':
+          description: The body is larger than 100 KB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /decklists/{decklistId}:
@@ -615,10 +631,31 @@ components:
       required:
         - id
         - name
+        - name_extra
         - faction
         - side
         - type
         - is_unique
+        - role_restrictions
+        - text
+        - restricted_in
+        - banned_in
+        - allowed_clans
+        - traits
+        - cost
+        - deck_limit
+        - influence_cost
+        - elements
+        - strength
+        - glory
+        - fate
+        - honor
+        - influence_pool
+        - strength_bonus
+        - military
+        - political
+        - military_bonus
+        - political_bonus
       properties:
         id:
           type: string
@@ -643,7 +680,6 @@ components:
           type: boolean
         role_restrictions:
           type: array
-          nullable: true
           items:
             type: string
         text:
@@ -720,6 +756,11 @@ components:
       required:
         - card_id
         - pack_id
+        - flavor
+        - illustrator
+        - image_url
+        - position
+        - quantity
         - rotated
       properties:
         card_id:
@@ -745,9 +786,15 @@ components:
           type: boolean
     CardVersion:
       type: object
-      description: A printing of a card. `card_id` is present in responses.
+      description: A printing of a card
       required:
+        - card_id
         - pack_id
+        - flavor
+        - illustrator
+        - image_url
+        - position
+        - quantity
         - rotated
       properties:
         card_id:
@@ -780,6 +827,8 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/CardVersion'
+          required:
+            - versions
     CardWithDetails:
       allOf:
         - $ref: '#/components/schemas/CardWithVersions'
@@ -789,12 +838,16 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Ruling'
+          required:
+            - rulings
     Ruling:
       type: object
       required:
         - id
         - card_id
         - text
+        - source
+        - link
       properties:
         id:
           type: integer
@@ -814,7 +867,11 @@ components:
         - id
         - name
         - position
+        - size
+        - released_at
+        - publisher_id
         - cycle_id
+        - rotated
       properties:
         id:
           type: string
@@ -824,7 +881,7 @@ components:
           type: integer
         size:
           type: integer
-          nullable: true
+          description: The number of cards in the pack
         released_at:
           type: string
           format: date-time
@@ -836,7 +893,6 @@ components:
           type: string
         rotated:
           type: boolean
-          nullable: true
     PackExport:
       type: object
       required:
@@ -866,6 +922,7 @@ components:
         - name
         - position
         - size
+        - rotated
         - publisher
       properties:
         id:
@@ -898,8 +955,12 @@ components:
       required:
         - id
         - name
+        - legal_packs
         - supported
         - position
+        - maintainer
+        - description
+        - info_link
       properties:
         id:
           type: string
@@ -908,6 +969,7 @@ components:
           type: string
         legal_packs:
           type: array
+          nullable: true
           items:
             type: string
         supported:
@@ -934,6 +996,10 @@ components:
         forked_from:
           type: string
           nullable: true
+      required:
+        - id
+        - owner_id
+        - forked_from
     Decklist:
       type: object
       properties:
@@ -979,6 +1045,20 @@ components:
         owner_id:
           type: string
           description: Public id of the deck's owner
+      required:
+        - id
+        - deck_id
+        - format
+        - name
+        - primary_clan
+        - secondary_clan
+        - description
+        - version_number
+        - cards
+        - card_pack_ids
+        - published_date
+        - created_at
+        - owner_id
     DecklistWithUser:
       allOf:
         - $ref: '#/components/schemas/Decklist'
@@ -986,6 +1066,8 @@ components:
           properties:
             username:
               type: string
+          required:
+            - username
     DecklistWithExtraInfo:
       allOf:
         - $ref: '#/components/schemas/Decklist'
@@ -1006,6 +1088,8 @@ components:
                 $ref: '#/components/schemas/DecklistWithExtraInfo'
             forkedFrom:
               $ref: '#/components/schemas/Decklist'
+          required:
+            - versions
     PublishedDecklist:
       description: |
         A published decklist in the list of published decklists: a summary without its cards.
@@ -1035,6 +1119,15 @@ components:
           $ref: '#/components/schemas/CardReference'
         role:
           $ref: '#/components/schemas/CardReference'
+      required:
+        - id
+        - name
+        - version_number
+        - format
+        - primary_clan
+        - secondary_clan
+        - published_date
+        - username
     CardLegality:
       type: object
       required:
@@ -1055,7 +1148,9 @@ components:
             - role
         restricted:
           type: boolean
-          description: A deck may contain one restricted card
+          description: 'Present, and true, for a restricted card: a deck may contain one restricted card'
+          enum:
+            - true
         copies:
           type: integer
           description: How many copies a deck may contain
@@ -1068,6 +1163,10 @@ components:
           type: integer
         maximum:
           type: integer
+      required:
+        - size
+        - minimum
+        - maximum
     CardReference:
       type: object
       properties:
@@ -1075,6 +1174,9 @@ components:
           type: string
         name:
           type: string
+      required:
+        - id
+        - name
     DecklistComment:
       type: object
       properties:
@@ -1097,6 +1199,14 @@ components:
           type: string
           format: date-time
           nullable: true
+      required:
+        - id
+        - decklist_id
+        - parent_comment_id
+        - author_id
+        - comment
+        - created_at
+        - edited_at
     DecklistCommentWithUser:
       allOf:
         - $ref: '#/components/schemas/DecklistComment'
@@ -1104,6 +1214,8 @@ components:
           properties:
             username:
               type: string
+          required:
+            - username
     Error:
       type: object
       required:

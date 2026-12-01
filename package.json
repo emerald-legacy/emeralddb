@@ -20,6 +20,7 @@
     "start": "NODE_ENV=production yarn migrate:latest && node dist/index.js",
     "test": "yarn lint && yarn test:unit && yarn build && ava",
     "test:unit": "yarn build:clean && yarn build:test && ava",
+    "test:contract": "yarn build:test && ava --config ava.contract.config.mjs",
     "test:unit:watch": "yarn build:test && concurrently --raw \"tsc -p tsconfig.test.json --watch --preserveWatchOutput\" \"ava --watch\"",
     "import:prod": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/importFromProd.js"
   },
@@ -81,8 +82,11 @@
     "@ava/typescript": "7.0.0",
     "@redocly/cli": "2.85.0",
     "@types/compression": "1.8.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "ava": "8.4.0",
     "nodemon": "3.1.14",
-    "rimraf": "6.1.4"
+    "rimraf": "6.1.4",
+    "yaml": "2.9.1"
   }
 }
