@@ -1,6 +1,7 @@
 #!/bin/bash -e
 
 rm -rf dist
+yarn build:docs > /dev/null
 
 tsc --watch > /dev/null &
 TSC_PID=$!
