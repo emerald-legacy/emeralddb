@@ -123,7 +123,9 @@ export function ManageCyclesView(): JSX.Element {
       description: 'Do you really want to create this pack?',
       confirmationText: 'Create',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Pack.save({
       id: packId,
       body: {
@@ -146,7 +148,9 @@ export function ManageCyclesView(): JSX.Element {
       description: 'Do you really want to create this cycle?',
       confirmationText: 'Create',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Cycle.save({
       id: newCycleId,
       body: {
@@ -170,7 +174,9 @@ export function ManageCyclesView(): JSX.Element {
       description: 'Do you really want to rotate out this cycle?',
       confirmationText: 'Rotate Cycle',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     const cardIds = cardIdsForPacks(packsForCycle(cycleId).map((pack) => pack.id))
     try {
       await privateApi.Cycle.rotate({ id: cycleId })
@@ -187,7 +193,9 @@ export function ManageCyclesView(): JSX.Element {
       description: 'Do you really want to rotate out this pack?',
       confirmationText: 'Rotate Pack',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     const cardIds = cardIdsForPacks([packId])
     try {
       await privateApi.Pack.rotate({ id: packId })

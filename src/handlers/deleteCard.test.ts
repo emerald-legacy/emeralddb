@@ -133,7 +133,9 @@ test.serial('deleting a card with a replacement updates every decklist that had 
     const row = decklists.find((candidate) => candidate.id === id)
     if (row) {
       row.cards = cards
-      if (cardPackIds !== undefined) row.card_pack_ids = cardPackIds
+      if (cardPackIds !== undefined) {
+        row.card_pack_ids = cardPackIds
+      }
     }
     return row
   }

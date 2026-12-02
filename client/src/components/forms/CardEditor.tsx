@@ -248,7 +248,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
       // Update on existing card
       const changes = changedFields(originalCard, assembleCard())
       if (changes.length === 0) {
-        confirm({ description: 'No changes were made.', title: '' })
+        void confirm({ description: 'No changes were made.', title: '' })
       } else {
         const confirmationMessage = (
           <span>
@@ -268,7 +268,9 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
           description: confirmationMessage,
           confirmationText: 'Save',
         })
-        if (!confirmed) return
+        if (!confirmed) {
+          return
+        }
         const newCard = assembleCard()
         const { id: cardId, ...fields } = newCard
         privateApi.Card.update({ cardId, body: fields })
@@ -290,7 +292,9 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
         description: 'Do you want to create this card?',
         confirmationText: 'Create',
       })
-      if (!confirmed) return
+      if (!confirmed) {
+        return
+      }
       const newCard = assembleCard()
       privateApi.Card.create({ body: newCard })
         .then(() =>

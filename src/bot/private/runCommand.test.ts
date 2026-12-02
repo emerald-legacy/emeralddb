@@ -8,7 +8,9 @@ function fakeInteraction(state: { replied?: boolean; failingReply?: boolean } = 
     replied: state.replied ?? false,
     deferred: false,
     async reply(options) {
-      if (state.failingReply) throw new Error('Discord is down')
+      if (state.failingReply) {
+        throw new Error('Discord is down')
+      }
       sent.push({ via: 'reply', ...options })
     },
     async followUp(options) {

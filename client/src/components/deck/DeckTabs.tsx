@@ -76,7 +76,9 @@ export function DeckTabs(props: {
       description: 'Do you really want to delete this deck and all of its decklists?',
       confirmationText: 'Delete',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     const versionIds = (decks.find((deck) => deck.id === deckId)?.versions ?? []).map(
       (version) => version.id
     )
@@ -88,7 +90,7 @@ export function DeckTabs(props: {
         props.onDeckUpdated()
         setCurrentDeckId(undefined)
         enqueueSnackbar('The deck was deleted successfully!', { variant: 'success' })
-        queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+        void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
       })
       .catch((error) => {
         console.log(error)

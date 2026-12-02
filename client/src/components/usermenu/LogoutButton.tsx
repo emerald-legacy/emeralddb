@@ -11,7 +11,7 @@ export function LogoutButton(props: { onLogout: () => void }): JSX.Element {
       fullWidth
       onClick={() => {
         props.onLogout()
-        logout({
+        void logout({
           logoutParams: {
             returnTo: window.location.origin + '/cards',
           },

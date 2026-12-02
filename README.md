@@ -62,6 +62,8 @@ The public API is documented in `openapi.yml` and published at `/api/docs`. The 
 * request limits at their boundaries (cards per deck, copies, the 100 KB body limit), invalid bodies and the `429` of every operation
 * the nullability of the database columns matches the spec
 
+The same run checks `inTransaction` against the database (`src/gateways/storage/private/transaction.contract.ts`): a failed write rolls back the writes before it, also parallel and nested ones, and other connections only see them after the commit.
+
 They truncate every table of their database, so they need a database of their own. The database must be local, its name must contain "contract" or "test", and it must not be the one in `DATABASE_URL`:
 ```
 docker compose exec db createdb -U postgres emeralddb_contract

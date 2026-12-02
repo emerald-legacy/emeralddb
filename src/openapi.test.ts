@@ -48,12 +48,16 @@ function publicRoutes(): Map<string, RouteSchemas> {
     let schemas: RouteSchemas = {}
     for (const routeLayer of route.stack) {
       const handle: unknown = routeLayer.handle
-      if (hasSchemas(handle)) schemas = handle.schemas
+      if (hasSchemas(handle)) {
+        schemas = handle.schemas
+      }
     }
     for (const routeLayer of route.stack) {
       const routePath = String(route.path).replace(/:(\w+)/g, '{$1}')
       const name = `${routeLayer.method.toUpperCase()} ${routePath}`
-      if (!INTERNAL_ROUTES.includes(name)) routes.set(name, schemas)
+      if (!INTERNAL_ROUTES.includes(name)) {
+        routes.set(name, schemas)
+      }
     }
   }
   return routes
@@ -74,7 +78,9 @@ test('every operation documents the rate limit', (t) => {
 
 function joiKeys(schema: ObjectSchema<object> | undefined): [string, boolean][] {
   const keys: unknown = schema?.describe().keys
-  if (!isSchema(keys)) return []
+  if (!isSchema(keys)) {
+    return []
+  }
   return Object.entries(keys).map(([key, description]): [string, boolean] => [
     key,
     isSchema(description) &&
@@ -85,7 +91,9 @@ function joiKeys(schema: ObjectSchema<object> | undefined): [string, boolean][] 
 
 function documentedBody(operation: Operation): [string, boolean][] {
   const schema = requestBodySchema(operation)
-  if (!schema || !isSchema(schema.properties)) return []
+  if (!schema || !isSchema(schema.properties)) {
+    return []
+  }
   const required = Array.isArray(schema.required) ? schema.required : []
   return Object.keys(schema.properties).map((key): [string, boolean] => [
     key,
@@ -96,7 +104,9 @@ function documentedBody(operation: Operation): [string, boolean][] {
 for (const [name, schemas] of publicRoutes()) {
   test(`${name} validates the query and body that openapi.yml documents`, (t) => {
     const operation = operations.get(name)
-    if (!operation) return t.fail('not documented')
+    if (!operation) {
+      return t.fail('not documented')
+    }
     t.deepEqual(
       queryParameters(operation).sort(),
       joiKeys(schemas.query)
@@ -109,7 +119,9 @@ for (const [name, schemas] of publicRoutes()) {
     if (schemas.body || schemas.query) {
       t.truthy(operation.responses['400'], 'a validated request documents 400')
     }
-    if (name.includes('{')) t.truthy(operation.responses['404'], 'a path id documents 404')
+    if (name.includes('{')) {
+      t.truthy(operation.responses['404'], 'a path id documents 404')
+    }
   })
 }
 

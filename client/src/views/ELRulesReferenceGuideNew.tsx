@@ -24,20 +24,20 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
   async function reformatContent(asciiDoc: string) {
     const convertedHtml = (await convert(asciiDoc))
       .toString()
-      .replaceAll('[Air]', '<span class=\"icon icon-element-air\"></span>')
-      .replaceAll('[Earth]', '<span class=\"icon icon-element-earth\"></span>')
-      .replaceAll('[Fire]', '<span class=\"icon icon-element-fire\"></span>')
-      .replaceAll('[Void]', '<span class=\"icon icon-element-void\"></span>')
-      .replaceAll('[Water]', '<span class=\"icon icon-element-water\"></span>')
-      .replaceAll('class="emeralddbsm">&#59648;', 'class=\"icon icon-conflict-military\">')
-      .replaceAll('class="emeralddbsm">&#59649;', 'class=\"icon icon-conflict-political\">')
-      .replaceAll('class="emeralddb">&#59655;', 'class=\"icon icon-clan-crab\"')
-      .replaceAll('class="emeralddb">&#59656;', 'class=\"icon icon-clan-crane\"')
-      .replaceAll('class="emeralddb">&#59657;', 'class=\"icon icon-clan-dragon\"')
-      .replaceAll('class="emeralddb">&#59658;', 'class=\"icon icon-clan-lion\"')
-      .replaceAll('class="emeralddb">&#59659;', 'class=\"icon icon-clan-phoenix\"')
-      .replaceAll('class="emeralddb">&#59660;', 'class=\"icon icon-clan-scorpion\"')
-      .replaceAll('class="emeralddb">&#59661;', 'class=\"icon icon-clan-unicorn\"')
+      .replaceAll('[Air]', '<span class="icon icon-element-air"></span>')
+      .replaceAll('[Earth]', '<span class="icon icon-element-earth"></span>')
+      .replaceAll('[Fire]', '<span class="icon icon-element-fire"></span>')
+      .replaceAll('[Void]', '<span class="icon icon-element-void"></span>')
+      .replaceAll('[Water]', '<span class="icon icon-element-water"></span>')
+      .replaceAll('class="emeralddbsm">&#59648;', 'class="icon icon-conflict-military">')
+      .replaceAll('class="emeralddbsm">&#59649;', 'class="icon icon-conflict-political">')
+      .replaceAll('class="emeralddb">&#59655;', 'class="icon icon-clan-crab"')
+      .replaceAll('class="emeralddb">&#59656;', 'class="icon icon-clan-crane"')
+      .replaceAll('class="emeralddb">&#59657;', 'class="icon icon-clan-dragon"')
+      .replaceAll('class="emeralddb">&#59658;', 'class="icon icon-clan-lion"')
+      .replaceAll('class="emeralddb">&#59659;', 'class="icon icon-clan-phoenix"')
+      .replaceAll('class="emeralddb">&#59660;', 'class="icon icon-clan-scorpion"')
+      .replaceAll('class="emeralddb">&#59661;', 'class="icon icon-clan-unicorn"')
 
     const splitted = convertedHtml.split('<div id="preamble">')
     const tableOfContents = splitted[0]
@@ -49,8 +49,17 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
   useEffect(() => {
     const myRequest = new Request(asciiDocUrl)
     fetch(myRequest)
-      .then((resp) => resp.text())
+      .then((resp) => {
+        if (!resp.ok) {
+          throw new Error(`The rules answered ${resp.status}`)
+        }
+        return resp.text()
+      })
       .then((text) => reformatContent(text))
+      .catch(() => {
+        setToc('')
+        setContent("The rules couldn't be loaded. Please use the PDF version.")
+      })
   }, [])
 
   const TableOfContents = () => <div dangerouslySetInnerHTML={{ __html: toc }} />

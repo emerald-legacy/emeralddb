@@ -78,7 +78,9 @@ export function EditTraitsView(): JSX.Element {
   }
 
   async function confirmDeleteTrait() {
-    if (!traitToDelete) return
+    if (!traitToDelete) {
+      return
+    }
     try {
       await privateApi.Trait.delete({ id: traitToDelete.id })
       await invalidateData()

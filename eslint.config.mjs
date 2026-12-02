@@ -10,6 +10,15 @@ const typeAwareRules = {
   '@typescript-eslint/no-unsafe-call': 'error',
   '@typescript-eslint/no-unsafe-return': 'error',
   '@typescript-eslint/no-unsafe-argument': 'error',
+  // navigate only returns a Promise with React Router's data APIs, which the app doesn't use
+  '@typescript-eslint/no-floating-promises': [
+    'error',
+    {
+      allowForKnownSafeCalls: [
+        { from: 'package', package: 'react-router', name: 'NavigateFunction' },
+      ],
+    },
+  ],
 }
 
 const sharedRules = {
@@ -71,7 +80,8 @@ export default [
     files: ['src/**/*.ts'],
     ignores: [
       'src/gateways/storage/private/transaction.ts',
-      'src/gateways/storage/private/transaction.test.ts',
+      // Checks what other connections see, outside the transaction
+      'src/gateways/storage/private/transaction.contract.ts',
       // Its own transaction, outside the server
       'src/scripts/importFromProd.ts',
     ],
@@ -98,4 +108,9 @@ export default [
     rules: typeAwareRules,
   },
   prettier,
+  {
+    // After prettier, which turns curly off; with "all" it doesn't conflict with Prettier
+    files: ['src/**/*.ts', 'client/src/**/*.{ts,tsx}'],
+    rules: { curly: ['error', 'all'] },
+  },
 ]

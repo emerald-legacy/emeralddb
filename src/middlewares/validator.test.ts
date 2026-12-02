@@ -45,7 +45,9 @@ function post(body: string, contentType: string) {
   app.set('env', 'test')
   const server = app.listen(0)
   const address = server.address()
-  if (address === null || typeof address === 'string') throw new Error('no TCP address')
+  if (address === null || typeof address === 'string') {
+    throw new Error('no TCP address')
+  }
   return fetch(`http://localhost:${address.port}/items`, {
     method: 'POST',
     headers: { 'Content-Type': contentType },

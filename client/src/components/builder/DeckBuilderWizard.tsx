@@ -40,8 +40,12 @@ export function DeckBuilderWizard(props: {
   const strongholds = cards
     .filter((c) => c.faction === primaryClan && c.type === 'stronghold')
     .filter((c) => {
-      if (!chosenFormat) return true
-      if (!chosenFormat.legal_packs || chosenFormat.legal_packs.length === 0) return true
+      if (!chosenFormat) {
+        return true
+      }
+      if (!chosenFormat.legal_packs || chosenFormat.legal_packs.length === 0) {
+        return true
+      }
       return chosenFormat.legal_packs.some((packId) => c.versions.some((v) => v.pack_id === packId))
     })
   const roles = cards.filter((c) => c.type === 'role' && !c.text?.includes('Draft format only.'))

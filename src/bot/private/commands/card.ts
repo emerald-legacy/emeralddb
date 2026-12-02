@@ -19,7 +19,9 @@ export const command: Command = {
 
   async handler(interaction) {
     const query = interaction.options.getString('name')
-    if (!query) return
+    if (!query) {
+      return
+    }
 
     const result = await search(query)
     try {

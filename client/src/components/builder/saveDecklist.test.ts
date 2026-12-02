@@ -21,11 +21,15 @@ function fakeApi(options: { decklistFails?: Error; deleteFails?: boolean } = {})
     },
     async deleteDeck(deckId) {
       calls.push(`delete deck ${deckId}`)
-      if (options.deleteFails) throw new Error('delete failed')
+      if (options.deleteFails) {
+        throw new Error('delete failed')
+      }
     },
     async createDecklist(decklistId, body) {
       calls.push(`create decklist ${decklistId} in ${body.deck_id}`)
-      if (options.decklistFails) throw options.decklistFails
+      if (options.decklistFails) {
+        throw options.decklistFails
+      }
     },
   }
   return { api, calls }

@@ -52,7 +52,7 @@ export function UserMenu(): JSX.Element {
           setCurrentUser(response.data())
           setModalOpen(false)
           await refreshCache('/decklists')
-          queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+          void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
         })
         .catch((error) => {
           enqueueSnackbar(`The username couldn't be changed: ${errorMessage(error)}`, {

@@ -12,7 +12,9 @@ const player: User = { id: 'auth0|player', public_id: 'p-player', name: 'P', rol
 
 userStore.getOrInsertDBUser = async (id) => {
   const user = [admin, player].find((candidate) => candidate.id === id)
-  if (!user) throw new Error(`unexpected user ${id}`)
+  if (!user) {
+    throw new Error(`unexpected user ${id}`)
+  }
   return user
 }
 

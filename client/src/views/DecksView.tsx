@@ -33,7 +33,9 @@ function sortByTexts(
     sortComparator: (row1, row2) => {
       for (const text of texts) {
         const result = text(row1).localeCompare(text(row2))
-        if (result !== 0) return result
+        if (result !== 0) {
+          return result
+        }
       }
       return 0
     },
