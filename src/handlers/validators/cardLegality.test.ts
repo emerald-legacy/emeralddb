@@ -84,13 +84,6 @@ test('for a deck, the card must be allowed in its clan', (t) => {
   t.like(cardLegality(card({ allowed_clans: ['lion'] }), emerald), { legal: true })
 })
 
-test('splash banned cards are only legal in their own clan, in Emerald Legacy', (t) => {
-  const splashBanned = card({ faction: 'crane', splash_banned_in: ['emerald'] })
-  t.like(cardLegality(splashBanned, emerald, crabDeck), { legal: false, reason: 'splash_banned' })
-  t.like(cardLegality(splashBanned, emerald, { ...crabDeck, clan: 'crane' }), { legal: true })
-  t.like(cardLegality(splashBanned, obsidian, crabDeck), { legal: true })
-})
-
 test("role restricted cards need the deck's role", (t) => {
   const forWater = card({ role_restrictions: ['water'] })
   t.like(cardLegality(forWater, emerald, crabDeck), { legal: true })

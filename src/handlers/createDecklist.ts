@@ -22,10 +22,7 @@ export const schema = {
     version_number: Joi.string().required(),
     cards: Joi.object().pattern(Joi.string(), Joi.number().integer().min(1).max(3)).required(),
     card_pack_ids: Joi.object().pattern(Joi.string(), Joi.string()),
-  })
-    // Older clients still send the clans, which the server derives from the cards: accepted
-    // and removed here, so they never reach the handler
-    .pattern(/^(primary|secondary)_clan$/, Joi.string().allow('', null).strip()),
+  }),
 }
 
 export async function handler(req: ValidatedRequest<typeof schema>): Promise<Decklist> {

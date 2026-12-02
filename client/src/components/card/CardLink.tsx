@@ -6,7 +6,6 @@ import { CardInformation } from './CardInformation'
 import { CardTypeIcon } from './CardTypeIcon'
 import BlockIcon from '@mui/icons-material/Block'
 import WarningIcon from '@mui/icons-material/Warning'
-import LinkOffIcon from '@mui/icons-material/LinkOff'
 import Looks5Icon from '@mui/icons-material/Looks5'
 import CachedIcon from '@mui/icons-material/Cached'
 import { ElementSymbol } from './ElementSymbol'
@@ -119,17 +118,6 @@ export function RestrictedIcon(props: { formats: string[] }): JSX.Element {
   return <DeckbuildingRestrictionIcon label="Restricted in" inFormats={props.formats} icon={icon} />
 }
 
-export function SplashBannedIcon(props: { formats: string[] }): JSX.Element {
-  const icon = <LinkOffIcon style={{ color: 'blue', fontSize: 16 }} />
-  return (
-    <DeckbuildingRestrictionIcon
-      label="Influence Removed in"
-      inFormats={props.formats}
-      icon={icon}
-    />
-  )
-}
-
 export function CardLink(props: {
   cardId: string
   sameTab?: boolean
@@ -168,7 +156,6 @@ export function CardLink(props: {
     format && formats?.includes(format.id) ? [format.id] : []
   const bannedFormats = inChosenFormat(card.banned_in)
   const restrictedFormats = inChosenFormat(card.restricted_in)
-  const splashBannedFormats = inChosenFormat(card.splash_banned_in)
   let rallyFormats: string[] = []
 
   if (
@@ -226,7 +213,6 @@ export function CardLink(props: {
       </EmeraldDBLink>
       {bannedFormats.length > 0 && <BannedIcon formats={bannedFormats} />}
       {restrictedFormats.length > 0 && <RestrictedIcon formats={restrictedFormats} />}
-      {splashBannedFormats.length > 0 && <SplashBannedIcon formats={splashBannedFormats} />}
       {rallyFormats.length > 0 && <RallyIcon formats={rallyFormats} />}
       {format && !legalVersion && <RotatedIcon formats={[format.id]} />}
       <Popover

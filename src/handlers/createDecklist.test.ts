@@ -95,9 +95,9 @@ test.serial('an id that is not a UUID is rejected', async (t) => {
   t.is(decklists.size, 0)
 })
 
-test.serial('the server sets the clans from the cards, not from the body', async (t) => {
+test.serial('the server sets the clans from the cards', async (t) => {
   const decklists = stubStores()
-  const response = await save({ ...newVersion, primary_clan: 'lion', secondary_clan: 'scorpion' })
+  const response = await save(newVersion)
   t.is(response.status, 200)
   t.like(decklists.get(versionId), { primary_clan: 'crane', secondary_clan: '' })
 })

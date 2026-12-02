@@ -15,7 +15,6 @@ export const cardBodySchema = Joi.object<CardInput>({
   text: Joi.string().allow('', null),
   restricted_in: Joi.array().allow(null),
   banned_in: Joi.array().allow(null),
-  splash_banned_in: Joi.array().allow(null),
   allowed_clans: Joi.array().allow(null),
   traits: Joi.array().allow(null),
   cost: Joi.string().allow('', null),

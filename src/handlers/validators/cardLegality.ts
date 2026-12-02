@@ -54,7 +54,7 @@ export interface DeckContext {
 
 /**
  * Whether a card may be in a deck of the format and how many times. Without a deck, only
- * the format's rules apply; with one, also its clan, splash bans and role.
+ * the format's rules apply; with one, also its clan and role.
  */
 export function cardLegality(
   card: CardWithVersions,
@@ -75,13 +75,6 @@ export function cardLegality(
   if (deck) {
     if (deck.clan && !card.allowed_clans?.includes(deck.clan)) {
       return { legal: false, reason: 'clan', copies }
-    }
-    const isSplashBanned =
-      format.id === 'emerald' &&
-      (card.splash_banned_in?.length ?? 0) > 0 &&
-      card.faction !== deck.clan
-    if (isSplashBanned) {
-      return { legal: false, reason: 'splash_banned', copies }
     }
     const fitsRole =
       card.role_restrictions.length === 0 ||
