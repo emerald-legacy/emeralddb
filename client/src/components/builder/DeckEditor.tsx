@@ -1,4 +1,11 @@
-import { DecklistViewModel, Decklist as DecklistType, CardWithVersions, Format } from '@5rdb/api'
+import {
+  CardLegality,
+  CardLegalityReason,
+  CardWithVersions,
+  DecklistViewModel,
+  Decklist as DecklistType,
+  FormatLegality,
+} from '@5rdb/api'
 import { styled } from '@mui/material/styles'
 import {
   Box,
@@ -32,6 +39,7 @@ import { DeckStatistics } from './DeckStatistics'
 import { attemptFor, DeckApi, DecklistToSave, SaveAttempt, saveDecklist } from './saveDecklist'
 import { withCardQuantity } from './cardQuantities'
 import { useDeckValidation } from '../../hooks/useDeckValidation'
+import { useFormatLegality } from '../../hooks/useFormatLegality'
 
 const deckApi: DeckApi = {
   createDeck: (deckId) =>
@@ -83,53 +91,21 @@ function getNextVersionNumber(versionNumber: string): string {
   return versionParts.join('.')
 }
 
+// Out of the card pool only: the picker still offers them, the deck's validation reports them
+const PICKABLE_ANYWAY: (CardLegalityReason | undefined)[] = ['rotated', 'not_in_card_pool']
+
+// The cards the picker offers for the deck, by the server's legality for its clan and role
 function prefilterCards(
   cards: CardWithVersions[],
-  decklist: DecklistViewModel,
-  primaryClan: string,
-  formats: Format[],
-  showIllegal: boolean = false
-) {
-  const stats = createDeckStatistics(decklist.cards, decklist.format, cards)
-  let filteredCards = primaryClan
-    ? cards.filter((card) => card.allowed_clans?.includes(primaryClan))
-    : cards
-  filteredCards = filteredCards.filter((c) => c.faction !== 'shadowlands')
-  filteredCards = filteredCards.filter((c) => !c.text || !c.text.includes('Draft format only.'))
-  if (decklist.format === 'skirmish') {
-    filteredCards = filteredCards.filter(
-      (c) =>
-        c.type === 'character' ||
-        c.type === 'event' ||
-        c.type === 'attachment' ||
-        c.type === 'holding'
-    )
+  legality: FormatLegality['cards'] | undefined
+): CardWithVersions[] {
+  if (!legality) {
+    return []
   }
-  filteredCards = filteredCards.filter(
-    (c) =>
-      c.role_restrictions.length === 0 ||
-      stats.role?.traits?.some((trait) => c.role_restrictions.includes(trait))
-  )
-  if (decklist.format === 'emerald') {
-    filteredCards = filteredCards.filter(
-      (c) => !c.splash_banned_in || c.splash_banned_in.length === 0 || c.faction === primaryClan
-    )
-  }
-  filteredCards = filteredCards.filter((c) => !c.banned_in?.includes(decklist.format))
-
-  if (!showIllegal) {
-    const chosenFormat = formats.find((f) => f.id === decklist.format)
-    if (chosenFormat && chosenFormat.legal_packs) {
-      const legalPacksOfFormat = chosenFormat.legal_packs
-      filteredCards = filteredCards.filter((c) =>
-        c.versions.some(
-          (version) => legalPacksOfFormat.includes(version.pack_id) && !version.rotated
-        )
-      )
-    }
-  }
-
-  return filteredCards
+  return cards.filter((card) => {
+    const ofCard = legality[card.id] as CardLegality | undefined
+    return ofCard && (ofCard.legal || PICKABLE_ANYWAY.includes(ofCard.reason))
+  })
 }
 
 enum ViewTypes {
@@ -139,7 +115,7 @@ enum ViewTypes {
 }
 
 export function DeckEditor(props: { existingDecklist?: DecklistType | undefined }): JSX.Element {
-  const { cards, formats, relevantFormats, validCardVersionForFormat } = useUiStore()
+  const { cards, relevantFormats, validCardVersionForFormat } = useUiStore()
 
   const [decklist, setDecklist] = useState(props.existingDecklist || getEmptyDeckList())
   const { enqueueSnackbar } = useSnackbar()
@@ -158,6 +134,11 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   // answers, the clan chosen in the wizard or saved with the decklist
   const { validation } = useDeckValidation(decklist.cards, decklist.format)
   const primaryClan = validation?.primary_clan || decklist.primary_clan || ''
+  const role = createDeckStatistics(decklist.cards, decklist.format, cards ?? []).role
+  const deckLegality = useFormatLegality(decklist.format || undefined, {
+    clan: primaryClan,
+    role: role?.id ?? '',
+  })
 
   if (props.existingDecklist && decklist.version_number === props.existingDecklist.version_number) {
     const nextVersionNumber = getNextVersionNumber(props.existingDecklist.version_number)
@@ -200,9 +181,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     )
   }
 
-  const filteredCards = showAllCards
-    ? cards
-    : prefilterCards(cards, decklist, primaryClan, formats, true)
+  const filteredCards = showAllCards ? cards : prefilterCards(cards, deckLegality.data?.cards)
 
   async function saveDeck(decklist: DecklistViewModel) {
     setIsSaving(true)

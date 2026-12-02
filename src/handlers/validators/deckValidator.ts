@@ -1,6 +1,7 @@
 import { CardWithVersions, Decklist, DeckValidation, Format } from '@5rdb/api'
 import lodash from 'lodash'
 import { getValidationData } from './validationData'
+import { copyLimit, isAllowedInFormat, isInCardPool, roleElements } from './cardLegality'
 
 export type CardWithQuantity = CardWithVersions & {
   quantity: number
@@ -178,15 +179,7 @@ function countCopies(cards: CardWithQuantity[]): number {
   return cards.reduce((sum, card) => sum + card.quantity, 0)
 }
 
-// Every card on prod has a deck_limit; 3 is the general limit
-const DEFAULT_DECK_LIMIT = 3
-// These formats allow 2 copies of a card, or fewer if its deck_limit says so
-const TWO_COPY_FORMATS = ['skirmish', 'obsidian']
-
-function copyLimit(card: CardWithQuantity, format: string): number {
-  const deckLimit = card.deck_limit ?? DEFAULT_DECK_LIMIT
-  return TWO_COPY_FORMATS.includes(format) ? Math.min(deckLimit, 2) : deckLimit
-}
+const SKIRMISH_OWN_ERRORS = ['province', 'stronghold', 'role']
 
 function validateDecklist(
   stats: DeckStatistics,
@@ -200,6 +193,19 @@ function validateDecklist(
     validationErrors.push(
       `The deck contains more copies than allowed of: ${tooManyCopies
         .map((c) => `${c.name} (at most ${copyLimit(c, stats.format)})`)
+        .join(', ')}`
+    )
+  }
+  // Skirmish provinces, strongholds and roles have their own errors below
+  const notAllowed = allDeckCards.filter(
+    (c) =>
+      !isAllowedInFormat(c, stats.format) &&
+      !(stats.format === 'skirmish' && SKIRMISH_OWN_ERRORS.includes(c.type))
+  )
+  if (notAllowed.length > 0) {
+    validationErrors.push(
+      `The deck contains cards that aren't allowed in the format: ${notAllowed
+        .map((c) => c.name)
         .join(', ')}`
     )
   }
@@ -354,18 +360,6 @@ export const cardsThatModifyInfluence: { id: string; modifier: number }[] = [
   { id: 'yatakabune-port', modifier: 4 },
 ]
 
-/**
- * A card is in a format's pool if one of its printings is in a legal pack and, in Emerald
- * Legacy, not rotated. Rotation only applies to Emerald Legacy.
- */
-function isInCardPool(card: CardWithVersions, format: Format): boolean {
-  const legalPacks = format.legal_packs || []
-  return card.versions.some(
-    (version) =>
-      legalPacks.includes(version.pack_id) && (format.id !== 'emerald' || !version.rotated)
-  )
-}
-
 function createDeckStatistics(
   cards: Record<string, number>,
   format: Format,
@@ -391,10 +385,7 @@ function createDeckStatistics(
     .map((card) => card.modifier * cards[card.id])
     .reduce((a, b) => a + b, 0)
   const maxInfluence = baseInfluence + extraInfluenceFromRole + extraInfluenceFromCards
-  const roleElements =
-    role?.traits?.filter((trait) =>
-      ['air', 'earth', 'fire', 'water', 'void', 'seeker', 'keeper'].includes(trait)
-    ) || []
+  const roleElementsOfDeck = roleElements(role)
   const isSeeker = role?.traits?.some((trait) => trait === 'seeker') || false
   const numberOfRallyCards = dynastyCards
     .filter((c) => c.text?.includes('Rally.'))
@@ -433,7 +424,7 @@ function createDeckStatistics(
     dynastyCards: dynastyCardsWrapper,
     conflictCards: conflictCardsWrapper,
     isSeeker: isSeeker,
-    roleElements: roleElements,
+    roleElements: roleElementsOfDeck,
     deckMaximum: deckMaximum,
     conflictDeckMinimum: deckMinimum,
     dynastyDeckMinimum: dynastyDeckMinimum,

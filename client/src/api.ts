@@ -4,6 +4,7 @@ import type {
   Cards$create,
   Cards$delete,
   Cards$find,
+  Cards$legality,
   Cards$findAll,
   Cards$rename,
   Cards$update,
@@ -28,6 +29,7 @@ import type {
   Decks$find,
   Decks$findForUser,
   Formats$findAll,
+  Formats$legality,
   Formats$insertOrUpdate,
   Pack$import,
   Pack$rotate,
@@ -53,14 +55,18 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 // The shape of the endpoint contracts in @5rdb/api (Cards$find, Users$update, ...)
 interface EndpointContract {
-  request?: { params?: object; body?: unknown }
+  request?: { params?: object; query?: object; body?: unknown }
   response?: unknown
 }
 
-// The argument of an endpoint function: the path parameters by name, plus the body under `body`
+// The argument of an endpoint function: the path parameters by name, plus the query string
+// parameters under `query` and the body under `body`
 type RequestOf<RequestContract> = (RequestContract extends { params: infer Params }
   ? Params
   : object) &
+  ('query' extends keyof RequestContract
+    ? { query?: RequestContract['query' & keyof RequestContract] }
+    : object) &
   (RequestContract extends { body: infer Body } ? { body: Body } : object)
 // An endpoint without a request in its contract takes no argument
 type RequestArgs<Contract extends EndpointContract> = Contract extends {
@@ -98,22 +104,31 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
-// Splits the request into the path (with its parameters filled in) and the body
+// Splits the request into the path (with its parameters and query string filled in) and the body
 function buildRequest(path: string, request: unknown): { path: string; body: unknown } {
   if (typeof request !== 'object' || request === null) {
     return { path, body: undefined }
   }
   let result = path
   let body: unknown = undefined
+  const query = new URLSearchParams()
   const entries: [string, unknown][] = Object.entries(request)
   for (const [key, value] of entries) {
     if (key === 'body') {
       body = value
+    } else if (key === 'query') {
+      if (typeof value === 'object' && value !== null) {
+        const parameters: [string, unknown][] = Object.entries(value)
+        for (const [name, parameter] of parameters) {
+          if (parameter !== undefined) query.set(name, String(parameter))
+        }
+      }
     } else {
       result = result.replace(`{${key}}`, String(value))
     }
   }
-  return { path: result, body }
+  const queryString = query.toString()
+  return { path: queryString ? `${result}?${queryString}` : result, body }
 }
 
 // The bearer token for a request that needs one. Without a login the request isn't sent:
@@ -218,6 +233,7 @@ export const publicApi = {
   Card: {
     findAll: endpoint<Cards$findAll>('GET', '/cards'),
     find: endpoint<Cards$find>('GET', '/cards/{cardId}'),
+    legality: endpoint<Cards$legality>('GET', '/cards/{cardId}/legality'),
   },
   Pack: {
     findAll: endpoint<Packs$findAll>('GET', '/packs'),
@@ -227,6 +243,7 @@ export const publicApi = {
   },
   Format: {
     findAll: endpoint<Formats$findAll>('GET', '/formats'),
+    legality: endpoint<Formats$legality>('GET', '/formats/{formatId}/legality'),
   },
   Trait: {
     findAll: endpoint<Traits$findAll>('GET', '/traits'),

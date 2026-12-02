@@ -7,7 +7,7 @@ import { clans } from '../utils/enums'
 import { OrganizedPlayList } from '../components/OrganizedPlayList'
 import { useNavigate, useParams } from 'react-router'
 import { CardLink } from '../components/card/CardLink'
-import { getCardLegality } from '../utils/legalityUtils'
+import { useFormatLegality } from '../hooks/useFormatLegality'
 
 const emeraldEdict = {
   name: 'Emerald Legacy - Emerald Edict',
@@ -33,6 +33,7 @@ export function OpLists(): JSX.Element {
   const [format, setFormat] = useState(params.format || 'emerald')
   const [filterClan, setFilterClan] = useState('')
   const navigate = useNavigate()
+  const legality = useFormatLegality(params.format || format)
 
   if (!cards) {
     return <Loading />
@@ -47,10 +48,9 @@ export function OpLists(): JSX.Element {
   const allCards = !filterClan ? cards : cards.filter((c) => c.allowed_clans?.includes(filterClan))
 
   // Cards that are rotated out of or not part of the card pool are left out of the lists
-  const cardsWithLegality = (legality: 'banned' | 'restricted') =>
-    chosenFormat ? allCards.filter((c) => getCardLegality(c, chosenFormat) === legality) : []
-  const restrictedCards = cardsWithLegality('restricted')
-  const bannedCards = cardsWithLegality('banned')
+  const cardLegalities = chosenFormat ? legality.data?.cards : undefined
+  const restrictedCards = allCards.filter((c) => cardLegalities?.[c.id]?.restricted)
+  const bannedCards = allCards.filter((c) => cardLegalities?.[c.id]?.reason === 'banned')
   const rotatedCards =
     format === 'emerald'
       ? allCards

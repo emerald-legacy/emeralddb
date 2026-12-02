@@ -19,6 +19,7 @@ import { convertTraitList } from '../utils/cardTextUtils'
 import { capitalize } from '../utils/stringUtils'
 import { useState, useEffect, useMemo, useCallback, type JSX } from 'react'
 import { applyFilters, CardFilter, FilterState, initialState } from '../components/CardFilter'
+import { useFormatLegality } from '../hooks/useFormatLegality'
 import { CardWithVersions } from '@5rdb/api'
 import { createFilterFromUrlSearchParams } from './cardsUrlFilter'
 import { CardInformation } from '../components/card/CardInformation'
@@ -60,10 +61,11 @@ enum SortMode {
 export function CardsView(): JSX.Element {
   const PAGE_SIZE = 60
 
-  const { cards, packs, cycles, traits, formats, validCardVersionForFormat } = useUiStore()
+  const { cards, packs, cycles, traits, validCardVersionForFormat } = useUiStore()
   const navigate = useNavigate()
   const location = useLocation()
   const [filter, setFilter] = useState<FilterState | undefined>(undefined)
+  const formatLegality = useFormatLegality(filter?.format || undefined)
   const [modalCard, setModalCard] = useState<CardWithVersions | undefined>(undefined)
   const [urlParams, setUrlParams] = useState<string>('')
   const [cardModalOpen, setCardModalOpen] = useState(false)
@@ -97,7 +99,7 @@ export function CardsView(): JSX.Element {
         )
         setFilter(urlParamFilter)
 
-        const urlFilteredCards = applyFilters(cards, formats, urlParamFilter)
+        const urlFilteredCards = applyFilters(cards, formatLegality.data?.cards, urlParamFilter)
         if (urlFilteredCards.length === 1) {
           // Replaces the search in the history: Back would land on it and jump here again
           navigate(`/card/${urlFilteredCards[0].id}`, { replace: true })
@@ -117,7 +119,7 @@ export function CardsView(): JSX.Element {
 
       setUrlParams(location.search)
     }
-  }, [location.search, urlParams, packs, cards, formats, navigate])
+  }, [location.search, urlParams, packs, cards, formatLegality.data, navigate])
 
   // Create urlSearchParams for use in render
   const urlSearchParams = new URLSearchParams(location.search)
@@ -125,10 +127,10 @@ export function CardsView(): JSX.Element {
   // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const filteredCards = useMemo(() => {
     if (filter) {
-      return applyFilters(cards, formats, filter)
+      return applyFilters(cards, formatLegality.data?.cards, filter)
     }
     return cards
-  }, [cards, formats, filter])
+  }, [cards, formatLegality.data, filter])
 
   const findCardVersion = useCallback(
     (card: CardWithVersions) => {

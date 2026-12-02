@@ -3,6 +3,7 @@ import { createContext, ReactNode, useContext, useMemo, type JSX } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Box, Button, Typography } from '@mui/material'
 import { errorMessage, publicApi, refreshCache } from '../api'
+import { ResourceQueries } from '../hooks/resourceQueries'
 
 export interface UiStore {
   cards: CardWithVersions[]
@@ -91,6 +92,9 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
     queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
     queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
     queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
+    // Bans, printings and legal packs decide the legality
+    queryClient.invalidateQueries({ queryKey: ResourceQueries.allFormatLegalities })
+    queryClient.invalidateQueries({ queryKey: ResourceQueries.allCardLegalities })
 
     await Promise.all([
       queryClient.refetchQueries({ queryKey: UiStoreQueries.CARDS, exact: true }),

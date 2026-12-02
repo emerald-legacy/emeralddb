@@ -82,6 +82,20 @@ const reprintedPrintings: CardInPack[] = [
   { card_id: 'reprinted', pack_id: 'core', rotated: true },
   { card_id: 'reprinted', pack_id: 'old-pack', rotated: false },
 ]
+// Cards no deck of the format may contain, whatever the pool
+const shadowlandsCard = cardForCrabDeck({
+  id: 'shadowlands-card',
+  type: 'event',
+  side: 'conflict',
+  faction: 'shadowlands',
+})
+const draftCard = cardForCrabDeck({
+  id: 'draft-card',
+  type: 'event',
+  side: 'conflict',
+  text: 'Draft format only.',
+})
+const treaty = cardForCrabDeck({ id: 'some-treaty', type: 'treaty', side: 'treaty' })
 const allCards = [
   stronghold,
   role,
@@ -93,6 +107,9 @@ const allCards = [
   supportRole,
   lionConflictCard,
   rallyCard,
+  shadowlandsCard,
+  draftCard,
+  treaty,
 ]
 
 function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emerald, obsidian]) {
@@ -209,6 +226,27 @@ test.serial('in Obsidian, a card limited to one copy stays at one', async (t) =>
 test.serial('a deck with two copies of each card is valid in Obsidian', async (t) => {
   stubStores()
   t.like(await validateDeck(validDeck(2), 'obsidian'), { valid: true, errors: [] })
+})
+
+const notAllowed = "The deck contains cards that aren't allowed in the format"
+
+test.serial('Shadowlands and draft cards are not allowed in any format', async (t) => {
+  stubStores()
+  const deck = { ...validDeck(), [shadowlandsCard.id]: 1, [draftCard.id]: 1 }
+  for (const format of ['emerald', 'obsidian']) {
+    const { valid, errors } = await validateDeck(deck, format)
+    t.false(valid, format)
+    t.true(errors.includes(`${notAllowed}: shadowlands-card, draft-card`), format)
+  }
+})
+
+test.serial('Skirmish allows only characters, events, attachments and holdings', async (t) => {
+  stubStores([], [{ ...emerald, id: 'skirmish', name: 'Skirmish' }])
+  const { errors } = await validateDeck({ [treaty.id]: 1, 'air-province': 1 }, 'skirmish')
+  t.true(errors.includes(`${notAllowed}: some-treaty`))
+  // Provinces, strongholds and roles keep their own error, not a second one
+  t.true(errors.includes('Provinces are not allowed in Skirmish Format.'))
+  t.false(errors.some((error) => error.includes('air-province') && error.startsWith(notAllowed)))
 })
 
 // --- card pool ---------------------------------------------------------------------------

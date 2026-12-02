@@ -10,6 +10,8 @@ import {
   Trait,
   Format,
   DeckValidation,
+  FormatLegality,
+  CardFormatsLegality,
 } from './baseTypes'
 import {
   CardWithVersions,
@@ -55,6 +57,11 @@ export interface Cards$find {
   response: CardWithDetails
 }
 
+export interface Cards$legality {
+  request: { params: { cardId: string } }
+  response: CardFormatsLegality
+}
+
 export interface Cards$update {
   request: { params: { cardId: string }; body: CardInput }
   response: Card
@@ -84,6 +91,15 @@ export interface Formats$insertOrUpdate {
 
 export interface Formats$findAll {
   response: Format[]
+}
+
+/**
+ * The legality of every card in the format. With `clan` or `role` (a role card's id), also
+ * for a deck of that clan and role; then cards restricted to a role need the role.
+ */
+export interface Formats$legality {
+  request: { params: { formatId: string }; query?: { clan?: string; role?: string } }
+  response: FormatLegality
 }
 
 export interface Packs$findAll {

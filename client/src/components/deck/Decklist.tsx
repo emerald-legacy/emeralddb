@@ -9,6 +9,7 @@ import { InfluenceElement } from '../card/InfluenceElement'
 import { useSnackbar } from 'notistack'
 import { CardWithQuantity, createDeckStatistics } from './deckStatistics'
 import { useDeckValidation } from '../../hooks/useDeckValidation'
+import { useCopyLimits } from '../../hooks/useFormatLegality'
 import { CardQuantitySelector } from '../builder/CardQuantitySelector'
 import { Loading } from '../Loading'
 import { useRef, useState, type JSX } from 'react'
@@ -24,6 +25,8 @@ export function DeckCardSubList(props: {
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
   sortByName: boolean
 }): JSX.Element {
+  // Only the builder changes quantities
+  const copiesOf = useCopyLimits(props.onQuantityChange ? props.format : undefined)
   let list
   if (!props.sortByName) {
     list = props.cards.sort(
@@ -38,11 +41,7 @@ export function DeckCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange ? (
             <CardQuantitySelector
-              deckLimit={
-                props.format === 'skirmish' || props.format === 'obsidian'
-                  ? Math.min(2, card.deck_limit ?? 2) || 2
-                  : card.deck_limit
-              }
+              deckLimit={copiesOf(card)}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />

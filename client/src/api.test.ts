@@ -89,3 +89,13 @@ test.serial('public requests send no token and never ask Auth0', async (t) => {
   t.false(asked)
   t.is(sent[0].authorization, undefined)
 })
+
+test.serial('query parameters go into the query string, undefined ones are left out', async (t) => {
+  const sent = stubFetch()
+  await publicApi.Format.legality({ formatId: 'emerald', query: { clan: 'crab', role: undefined } })
+  await publicApi.Format.legality({ formatId: 'emerald' })
+  t.deepEqual(
+    sent.map((request) => request.url),
+    ['/api/formats/emerald/legality?clan=crab', '/api/formats/emerald/legality']
+  )
+})

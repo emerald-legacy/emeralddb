@@ -11,6 +11,13 @@ export const ResourceQueries = {
   deck: (deckId: string) => ['deck', deckId] as const,
   decklist: (decklistId: string) => ['decklist', decklistId] as const,
   decklistComments: (decklistId: string) => ['decklist-comments', decklistId] as const,
+  // For a deck: its clan and role; without them, the format's rules only
+  formatLegality: (formatId: string, deck?: { clan: string; role: string }) =>
+    ['format-legality', formatId, deck ?? null] as const,
+  cardLegality: (cardId: string) => ['card-legality', cardId] as const,
+  // Prefixes, for invalidating all of them after cards, packs or formats changed
+  allFormatLegalities: ['format-legality'] as const,
+  allCardLegalities: ['card-legality'] as const,
   auth0Config: ['auth0-config'] as const,
   betaUrl: ['beta-url'] as const,
 }
