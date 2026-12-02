@@ -3,7 +3,8 @@ import test from 'ava'
 import express from 'express'
 import type { Deck, Decklist, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { sendRequest } from '../testUtils'
+import { makeCard, sendRequest } from '../testUtils'
+import { stubCardData } from '../stubCardData'
 import { validate } from '../middlewares/validator'
 import * as createDecklist from './createDecklist'
 // `import = require` keeps the module objects assignable, so the tests can stub their exports
@@ -29,6 +30,10 @@ const newVersion = {
 // The decklists table, keyed by id like the primary key
 function stubStores(): Map<string, Decklist> {
   const decklists = new Map<string, Decklist>()
+  stubCardData(
+    [makeCard({ id: 'some-card', faction: 'crane', side: 'dynasty', type: 'character' })],
+    [{ id: 'emerald', name: 'Emerald Legacy', supported: true, position: 1 }]
+  )
   userStore.getOrInsertDBUser = async () => alice
   deckStore.getDeck = async (id) => [firstDeck, secondDeck].find((deck) => deck.id === id)
   decklistStore.insertDecklistOnce = async (decklist) => {
@@ -88,4 +93,11 @@ test.serial('an id that is not a UUID is rejected', async (t) => {
   const response = await save({ ...newVersion, id: 'my-own-id' })
   t.is(response.status, 400)
   t.is(decklists.size, 0)
+})
+
+test.serial('the server sets the clans from the cards, not from the body', async (t) => {
+  const decklists = stubStores()
+  const response = await save({ ...newVersion, primary_clan: 'lion', secondary_clan: 'scorpion' })
+  t.is(response.status, 200)
+  t.like(decklists.get(versionId), { primary_clan: 'crane', secondary_clan: '' })
 })

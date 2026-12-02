@@ -147,10 +147,14 @@ export interface Decks$delete {
 }
 
 export interface Decklists$create {
-  // The server sets created_at and the owner; publishing has its own endpoint. With an id
-  // (a UUID chosen by the client), saving again returns the version saved before.
+  // The server sets created_at, the owner and the clans (from the cards); publishing has its
+  // own endpoint. With an id (a UUID chosen by the client), saving again returns the version
+  // saved before.
   request: {
-    body: Omit<Decklist, 'id' | 'created_at' | 'owner_id' | 'published_date'> & {
+    body: Omit<
+      Decklist,
+      'id' | 'created_at' | 'owner_id' | 'published_date' | 'primary_clan' | 'secondary_clan'
+    > & {
       id?: string | undefined
     }
   }

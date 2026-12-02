@@ -1,4 +1,4 @@
-import { CardWithVersions, DeckValidation, Format } from '@5rdb/api'
+import { CardWithVersions, Decklist, DeckValidation, Format } from '@5rdb/api'
 import lodash from 'lodash'
 import { getValidationData } from './validationData'
 
@@ -54,11 +54,14 @@ type DeckCards = {
   allDeckCards: CardWithQuantity[]
 }
 
-function extractPrimaryClan(
+// The stronghold's clan (in Skirmish, which has none, the first clan of the dynasty cards)
+// and the first other clan of the conflict cards, the splash; '' for none
+function deriveClans(
   format: string,
   stronghold: CardWithQuantity | null,
-  dynastyCards: CardWithQuantity[]
-): string {
+  dynastyCards: CardWithQuantity[],
+  conflictCards: CardWithQuantity[]
+): { primaryClan: string; secondaryClan: string } {
   let primaryClan = ''
   if (format !== 'skirmish') {
     primaryClan = stronghold?.faction && stronghold.faction !== 'neutral' ? stronghold.faction : ''
@@ -66,7 +69,9 @@ function extractPrimaryClan(
   if (primaryClan === '') {
     primaryClan = dynastyCards.filter((c) => c.faction !== 'neutral')[0]?.faction || ''
   }
-  return primaryClan
+  const secondaryClan =
+    conflictCards.find((c) => c.faction !== primaryClan && c.faction !== 'neutral')?.faction || ''
+  return { primaryClan, secondaryClan }
 }
 
 function splitCardsToDecks(
@@ -175,6 +180,13 @@ function countCopies(cards: CardWithQuantity[]): number {
 
 // Every card on prod has a deck_limit; 3 is the general limit
 const DEFAULT_DECK_LIMIT = 3
+// These formats allow 2 copies of a card, or fewer if its deck_limit says so
+const TWO_COPY_FORMATS = ['skirmish', 'obsidian']
+
+function copyLimit(card: CardWithQuantity, format: string): number {
+  const deckLimit = card.deck_limit ?? DEFAULT_DECK_LIMIT
+  return TWO_COPY_FORMATS.includes(format) ? Math.min(deckLimit, 2) : deckLimit
+}
 
 function validateDecklist(
   stats: DeckStatistics,
@@ -183,13 +195,11 @@ function validateDecklist(
   conflictCards: CardWithQuantity[]
 ): string[] {
   const validationErrors: string[] = []
-  const tooManyCopies = allDeckCards.filter(
-    (c) => c.quantity > (c.deck_limit ?? DEFAULT_DECK_LIMIT)
-  )
+  const tooManyCopies = allDeckCards.filter((c) => c.quantity > copyLimit(c, stats.format))
   if (tooManyCopies.length > 0) {
     validationErrors.push(
       `The deck contains more copies than allowed of: ${tooManyCopies
-        .map((c) => `${c.name} (at most ${c.deck_limit ?? DEFAULT_DECK_LIMIT})`)
+        .map((c) => `${c.name} (at most ${copyLimit(c, stats.format)})`)
         .join(', ')}`
     )
   }
@@ -390,9 +400,12 @@ function createDeckStatistics(
     .filter((c) => c.text?.includes('Rally.'))
     .map((c) => c.quantity)
     .reduce((a, b) => a + b, 0)
-  const primaryClan = extractPrimaryClan(format.id, stronghold, dynastyCards)
-  const secondaryClan =
-    conflictCards.find((c) => c.faction !== primaryClan && c.faction !== 'neutral')?.faction || ''
+  const { primaryClan, secondaryClan } = deriveClans(
+    format.id,
+    stronghold,
+    dynastyCards,
+    conflictCards
+  )
   const usedInfluence = conflictCards
     .filter((c) => c.faction !== primaryClan)
     .map((c) => (c.influence_cost || 0) * c.quantity)
@@ -474,5 +487,30 @@ export async function validateDeck(
         maximum: stats.deckMaximum,
       },
     },
+    primary_clan: stats.primaryClan,
+    secondary_clan: stats.secondaryClan,
   }
+}
+
+/** The clans the cards make a deck of the format, as a decklist stores them */
+export async function deckClans(
+  cards: Record<string, number>,
+  formatId: string
+): Promise<Pick<Decklist, 'primary_clan' | 'secondary_clan'>> {
+  const { cards: allCardsWithVersions, formats } = await getValidationData()
+  // Like validateDeck: no clans for an unknown format
+  if (!formats.some((format) => format.id === formatId)) {
+    return {}
+  }
+  const { strongholds, dynastyCards, conflictCards } = splitCardsToDecks(
+    cards,
+    allCardsWithVersions
+  )
+  const { primaryClan, secondaryClan } = deriveClans(
+    formatId,
+    strongholds[0] ?? null,
+    dynastyCards,
+    conflictCards
+  )
+  return { primary_clan: primaryClan, secondary_clan: secondaryClan }
 }

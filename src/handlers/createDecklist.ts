@@ -6,6 +6,7 @@ import { Decklist, Decklists$create } from '@5rdb/api'
 import { resolveCardPackIds } from './resolveCardPackIds'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
 import { HttpError } from '../utils/HttpError'
+import { deckClans } from './validators/deckValidator'
 
 // The longest published description is 16 KB; the body limit (100 KB) would stop far longer
 // ones too, but without saying why
@@ -17,13 +18,14 @@ export const schema = {
     deck_id: Joi.string().required(),
     format: Joi.string().required(),
     name: Joi.string().required(),
-    primary_clan: Joi.string().allow('', null),
-    secondary_clan: Joi.string().allow('', null),
     description: Joi.string().max(MAX_DESCRIPTION_LENGTH).allow('', null),
     version_number: Joi.string().required(),
     cards: Joi.object().pattern(Joi.string(), Joi.number().integer().min(1).max(3)).required(),
     card_pack_ids: Joi.object().pattern(Joi.string(), Joi.string()),
-  }),
+  })
+    // Older clients still send the clans, which the server derives from the cards: accepted
+    // and removed here, so they never reach the handler
+    .pattern(/^(primary|secondary)_clan$/, Joi.string().allow('', null).strip()),
 }
 
 export async function handler(req: ValidatedRequest<typeof schema>): Promise<Decklist> {
@@ -46,8 +48,10 @@ export async function handler(req: ValidatedRequest<typeof schema>): Promise<Dec
   // Saving is idempotent with an id from the client: a retry or a second click returns the
   // version that was saved first instead of adding another one
   const { id = uuid(), ...decklist } = req.body
+  const clans = await deckClans(decklist.cards, decklist.format)
   const saved = await insertDecklistOnce({
     ...decklist,
+    ...clans,
     id,
     card_pack_ids: cardPackIds,
     owner_id: user.public_id,

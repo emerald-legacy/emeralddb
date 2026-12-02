@@ -53,12 +53,6 @@ test('cards are grouped by side and type, with their quantities', (t) => {
   t.is(stats.conflictCards.size, 4)
 })
 
-test('the primary clan is the stronghold’s, the secondary the splash’s', (t) => {
-  const stats = createDeckStatistics(deck, 'emerald', cards)
-  t.is(stats.primaryClan, 'lion')
-  t.is(stats.secondaryClan, 'crane')
-})
-
 test('the fate curve counts copies per cost, X for none', (t) => {
   const stats = createDeckStatistics(deck, 'emerald', cards)
   t.deepEqual(stats.dynastyFateCost, { '2': 3, X: 2 })

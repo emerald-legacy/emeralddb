@@ -42,11 +42,11 @@ const provinces = ['air', 'earth', 'fire', 'water', 'void'].map((element) =>
     elements: [element],
   })
 )
-// 14 x 3 = 42 cards in each deck, within 40 to 45
-const dynastyCharacters = Array.from({ length: 14 }, (_, index) =>
+// 20 per side: 14 with 3 copies or 20 with 2 copies make a deck of 42 or 40
+const dynastyCharacters = Array.from({ length: 20 }, (_, index) =>
   cardForCrabDeck({ id: `dynasty-${index}`, type: 'character', side: 'dynasty' })
 )
-const conflictCharacters = Array.from({ length: 14 }, (_, index) =>
+const conflictCharacters = Array.from({ length: 20 }, (_, index) =>
   cardForCrabDeck({ id: `conflict-${index}`, type: 'character', side: 'conflict' })
 )
 const supportRole = cardForCrabDeck({
@@ -109,21 +109,24 @@ function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emer
   clearValidationData()
 }
 
-function validDeck(): Record<string, number> {
+// Skirmish and Obsidian allow 2 copies, the other formats 3
+function validDeck(copies: 2 | 3 = 3): Record<string, number> {
+  const characters = (cards: Card[]) =>
+    (copies === 3 ? cards.slice(0, 14) : cards).map((card): [string, number] => [card.id, copies])
   return {
     [stronghold.id]: 1,
     [role.id]: 1,
     ...Object.fromEntries(provinces.map((province) => [province.id, 1])),
-    ...Object.fromEntries(dynastyCharacters.map((card) => [card.id, 3])),
-    ...Object.fromEntries(conflictCharacters.map((card) => [card.id, 3])),
+    ...Object.fromEntries(characters(dynastyCharacters)),
+    ...Object.fromEntries(characters(conflictCharacters)),
   }
 }
 
 // The base deck with one conflict character swapped for the reprinted card
-function deckWithReprintedCard(): Record<string, number> {
-  const deck = validDeck()
+function deckWithReprintedCard(copies: 2 | 3 = 3): Record<string, number> {
+  const deck = validDeck(copies)
   delete deck['conflict-0']
-  return { ...deck, [reprinted.id]: 3 }
+  return { ...deck, [reprinted.id]: copies }
 }
 
 test.serial('the base deck is valid', async (t) => {
@@ -186,6 +189,28 @@ test.serial('other cards may appear three times, not four', async (t) => {
   t.true(errors.some((error) => error.includes('conflict-0 (at most 3)')))
 })
 
+test.serial('Skirmish and Obsidian allow two copies, not three', async (t) => {
+  stubStores([], [emerald, obsidian, { ...obsidian, id: 'skirmish', name: 'Skirmish' }])
+  for (const format of ['skirmish', 'obsidian']) {
+    const { errors } = await validateDeck(validDeck(), format)
+    t.true(
+      errors.some((error) => error.includes('conflict-0 (at most 2)')),
+      format
+    )
+  }
+})
+
+test.serial('in Obsidian, a card limited to one copy stays at one', async (t) => {
+  stubStores()
+  const { errors } = await validateDeck({ ...validDeck(), [holdingLimitedToOne.id]: 2 }, 'obsidian')
+  t.true(errors.some((error) => error.includes('limited-holding (at most 1)')))
+})
+
+test.serial('a deck with two copies of each card is valid in Obsidian', async (t) => {
+  stubStores()
+  t.like(await validateDeck(validDeck(2), 'obsidian'), { valid: true, errors: [] })
+})
+
 // --- card pool ---------------------------------------------------------------------------
 
 const outOfPool = "The deck contains cards from packs that aren't legal in the format: reprinted"
@@ -204,7 +229,7 @@ test.serial(
 
 test.serial('rotation only applies to Emerald Legacy', async (t) => {
   stubStores()
-  t.like(await validateDeck(deckWithReprintedCard(), 'obsidian'), { valid: true, errors: [] })
+  t.like(await validateDeck(deckWithReprintedCard(2), 'obsidian'), { valid: true, errors: [] })
 })
 
 test.serial('a card is in the pool if one printing is legal and not rotated', async (t) => {
@@ -214,7 +239,7 @@ test.serial('a card is in the pool if one printing is legal and not rotated', as
 
 test.serial('a card without a printing in a legal pack is out of the pool', async (t) => {
   stubStores([], [{ ...obsidian, legal_packs: ['expansion'] }])
-  const { valid, errors } = await validateDeck(deckWithReprintedCard(), 'obsidian')
+  const { valid, errors } = await validateDeck(deckWithReprintedCard(2), 'obsidian')
   t.false(valid)
   t.true(errors.some((error) => error.includes('reprinted')))
 })
@@ -236,6 +261,15 @@ test.serial('splash cards use influence', async (t) => {
   const { statistics } = await validateDeck({ ...validDeck(), [lionConflictCard.id]: 2 }, 'emerald')
   t.deepEqual(statistics?.influence, { used: 4, maximum: 10 })
   t.is(statistics?.conflictDeck.size, 44)
+})
+
+test.serial('the clans come from the stronghold and the splash cards', async (t) => {
+  stubStores()
+  t.like(await validateDeck(validDeck(), 'emerald'), { primary_clan: 'crab', secondary_clan: '' })
+  t.like(await validateDeck({ ...validDeck(), [lionConflictCard.id]: 2 }, 'emerald'), {
+    primary_clan: 'crab',
+    secondary_clan: 'lion',
+  })
 })
 
 test.serial('a support role adds 8 influence', async (t) => {

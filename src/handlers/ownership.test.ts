@@ -3,8 +3,9 @@ import test from 'ava'
 import express from 'express'
 import type { Deck, Decklist, DecklistComment, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { sendRequest } from '../testUtils'
+import { makeCard, sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
+import { stubCardData } from '../stubCardData'
 import { errorHandler } from '../middlewares/errorHandler'
 import * as createDeck from './createDeck'
 import * as createDecklist from './createDecklist'
@@ -57,6 +58,11 @@ interface Writes {
 
 function stubStores(): Writes {
   const writes: Writes = { decks: [], decklists: [], comments: [], deleted: [], changed: [] }
+  // Saving a version derives its clans from the cards
+  stubCardData(
+    [makeCard({ id: 'some-card' })],
+    [{ id: 'emerald', name: 'Emerald Legacy', supported: true, position: 1 }]
+  )
   userStore.getOrInsertDBUser = async (id) => {
     const user = [alice, bob].find((candidate) => candidate.id === id)
     if (!user) throw new Error(`unexpected user ${id}`)

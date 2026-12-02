@@ -2,8 +2,8 @@ import { CardWithVersions } from '@5rdb/api'
 
 /**
  * What a deck consists of, for showing it: its cards grouped by type, stronghold, role,
- * provinces, fate curve and clans. The rules (validity, influence, deck size limits) are
- * checked by the server: see useDeckValidation and POST /decklists/validate.
+ * provinces and fate curve. The rules (validity, influence, deck size limits, clans) come
+ * from the server: see useDeckValidation and POST /decklists/validate.
  */
 
 export type CardWithQuantity = CardWithVersions & {
@@ -34,8 +34,6 @@ export type DeckStatistics = {
   dynastyFateCost: { [cost: string]: number }
   conflictFateCost: { [cost: string]: number }
   format: string
-  primaryClan: string
-  secondaryClan: string
 }
 
 type DeckCards = {
@@ -44,21 +42,6 @@ type DeckCards = {
   provinces: CardWithQuantity[]
   conflictCards: CardWithQuantity[]
   dynastyCards: CardWithQuantity[]
-}
-
-function extractPrimaryClan(
-  format: string,
-  stronghold: CardWithQuantity | null,
-  dynastyCards: CardWithQuantity[]
-): string {
-  let primaryClan = ''
-  if (format !== 'skirmish') {
-    primaryClan = stronghold?.faction && stronghold.faction !== 'neutral' ? stronghold.faction : ''
-  }
-  if (primaryClan === '') {
-    primaryClan = dynastyCards.filter((c) => c.faction !== 'neutral')[0]?.faction || ''
-  }
-  return primaryClan
 }
 
 function splitCardsToDecks(cards: Record<string, number>, allCards: CardWithVersions[]): DeckCards {
@@ -172,9 +155,6 @@ export function createDeckStatistics(
     cards || {},
     allCardsWithVersions
   )
-  const primaryClan = extractPrimaryClan(formatId, stronghold, dynastyCards)
-  const secondaryClan =
-    conflictCards.find((c) => c.faction !== primaryClan && c.faction !== 'neutral')?.faction || ''
 
   return {
     stronghold: stronghold,
@@ -185,7 +165,5 @@ export function createDeckStatistics(
     dynastyFateCost: fateCurve(dynastyCards),
     conflictFateCost: fateCurve(conflictCards),
     format: formatId,
-    primaryClan: primaryClan,
-    secondaryClan: secondaryClan,
   }
 }
