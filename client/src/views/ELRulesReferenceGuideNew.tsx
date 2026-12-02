@@ -50,7 +50,9 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
     const myRequest = new Request(asciiDocUrl)
     fetch(myRequest)
       .then((resp) => {
-        if (!resp.ok) throw new Error(`The rules answered ${resp.status}`)
+        if (!resp.ok) {
+          throw new Error(`The rules answered ${resp.status}`)
+        }
         return resp.text()
       })
       .then((text) => reformatContent(text))

@@ -75,7 +75,9 @@ test('malformed JSON in the body is a JSON 400', async (t) => {
   const listener = server.listen(0)
   try {
     const address = listener.address()
-    if (address === null || typeof address === 'string') throw new Error('no TCP address')
+    if (address === null || typeof address === 'string') {
+      throw new Error('no TCP address')
+    }
     const response = await fetch(`http://localhost:${address.port}/echo`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

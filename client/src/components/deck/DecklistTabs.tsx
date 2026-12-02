@@ -133,7 +133,9 @@ export function DecklistTabs(props: {
       description: 'Do you really want to delete this version of the deck?',
       confirmationText: 'Delete',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Decklist.delete({ decklistId: decklistId })
       .then(() => refreshDecklistCaches(decklistId))
       .then(() => {
@@ -154,7 +156,9 @@ export function DecklistTabs(props: {
       description: 'Do you really want to publish this version of the deck?',
       confirmationText: 'Publish',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     publishMutation.mutate(decklistId)
   }
 
@@ -164,7 +168,9 @@ export function DecklistTabs(props: {
       description: 'Do you really want to unpublish this version of the deck?',
       confirmationText: 'Unpublish',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Decklist.unpublish({ decklistId: decklistId })
       .then(() => refreshDecklistCaches(decklistId))
       .then(() => {

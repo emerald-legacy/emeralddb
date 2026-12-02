@@ -69,7 +69,9 @@ function stubStores(): Writes {
   )
   userStore.getOrInsertDBUser = async (id) => {
     const user = [alice, bob].find((candidate) => candidate.id === id)
-    if (!user) throw new Error(`unexpected user ${id}`)
+    if (!user) {
+      throw new Error(`unexpected user ${id}`)
+    }
     return user
   }
   deckStore.getDeck = async (id) => (id === alicesDeck.id ? alicesDeck : undefined)

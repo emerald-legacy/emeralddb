@@ -25,7 +25,9 @@ export async function createBot(config: Config): Promise<Service> {
   client.on('error', (error) => console.error('BOT: client error', error))
 
   client.on('interactionCreate', async (interaction) => {
-    if (!interaction.isChatInputCommand()) return
+    if (!interaction.isChatInputCommand()) {
+      return
+    }
 
     const command = commands.find((candidate) => candidate.name === interaction.commandName)
     if (command) {

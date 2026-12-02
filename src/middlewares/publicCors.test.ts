@@ -19,7 +19,9 @@ async function request(method: string, path: string, headers: Record<string, str
   const server = app.listen(0)
   try {
     const address = server.address()
-    if (address === null || typeof address === 'string') throw new Error('no TCP address')
+    if (address === null || typeof address === 'string') {
+      throw new Error('no TCP address')
+    }
     const response = await fetch(`http://localhost:${address.port}${path}`, {
       method,
       headers: { Origin: OTHER_ORIGIN, ...headers },

@@ -206,7 +206,9 @@ export function EditPackCardsView(): JSX.Element {
   }
 
   async function confirmDelete() {
-    if (!cardToDelete) return
+    if (!cardToDelete) {
+      return
+    }
 
     try {
       await privateApi.CardInPack.delete({

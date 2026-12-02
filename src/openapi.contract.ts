@@ -33,7 +33,9 @@ const LOOKUP_TABLES = [
 
 async function rowsOf(query: PromiseLike<unknown>): Promise<Record<string, string>[]> {
   const rows = await query
-  if (!Array.isArray(rows)) throw new Error('the query returned no rows')
+  if (!Array.isArray(rows)) {
+    throw new Error('the query returned no rows')
+  }
   return rows
     .filter(isSchema)
     .map((row) =>
@@ -740,7 +742,9 @@ test.serial('nullable in openapi.yml where the database allows null', async (t) 
   for (const [schemaName, table] of Object.entries(TABLE_OF_SCHEMA)) {
     for (const [property, nullable] of documentedNullability(schemaName)) {
       const column = columns.find((c) => c.table_name === table && c.column_name === property)
-      if (!column || NOT_NULL_BY_VALIDATION.includes(`${table}.${property}`)) continue
+      if (!column || NOT_NULL_BY_VALIDATION.includes(`${table}.${property}`)) {
+        continue
+      }
       if ((column.is_nullable === 'YES') !== nullable) {
         mismatches.push(`${schemaName}.${property} (${table}.${property} ${column.is_nullable})`)
       }

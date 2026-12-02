@@ -19,7 +19,9 @@ import { privateApi } from '../api'
 import type { Cycle, Pack } from '@5rdb/api'
 
 function toDateInputValue(released_at: unknown): string {
-  if (!released_at) return ''
+  if (!released_at) {
+    return ''
+  }
   // The Pack type says `Date | undefined`, but at runtime this is either an
   // ISO-8601 string (from the JSON fetch) or a real Date (if something ever
   // hands us one locally). Normalize both through Date so slice(0, 10)

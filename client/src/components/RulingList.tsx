@@ -85,7 +85,9 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
       description: 'Do you really want to delete this ruling?',
       confirmationText: 'Delete',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Ruling.delete({ rulingId: String(ruling.id) })
       .then(() => refreshCards(queryClient, [props.cardId]))
       .catch((error) => {
@@ -101,7 +103,9 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
         description: 'Do you really want to create this ruling?',
         confirmationText: 'Create',
       })
-      if (!confirmed) return
+      if (!confirmed) {
+        return
+      }
       privateApi.Ruling.create({
         body: {
           card_id: props.cardId,
@@ -122,7 +126,9 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
         description: 'Do you really want to update this ruling?',
         confirmationText: 'Update',
       })
-      if (!confirmed) return
+      if (!confirmed) {
+        return
+      }
       privateApi.Ruling.update({
         rulingId: String(rulingId),
         body: {

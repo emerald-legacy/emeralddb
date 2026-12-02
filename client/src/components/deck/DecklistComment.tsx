@@ -68,7 +68,9 @@ export function DecklistComment(props: {
       description: 'Do you really want to delete this comment?',
       confirmationText: 'Delete',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Comment.delete({ id: props.comment.id })
       .then(() => {
         props.onCommentsChange()

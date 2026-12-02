@@ -76,7 +76,9 @@ export function DeckTabs(props: {
       description: 'Do you really want to delete this deck and all of its decklists?',
       confirmationText: 'Delete',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     const versionIds = (decks.find((deck) => deck.id === deckId)?.versions ?? []).map(
       (version) => version.id
     )

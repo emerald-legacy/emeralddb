@@ -40,7 +40,9 @@ test('the 404 is not cached', async (t) => {
   const server = app().listen(0)
   try {
     const address = server.address()
-    if (address === null || typeof address === 'string') throw new Error('no TCP address')
+    if (address === null || typeof address === 'string') {
+      throw new Error('no TCP address')
+    }
     const response = await fetch(`http://localhost:${address.port}/api/no-such-endpoint`)
     t.is(response.headers.get('cache-control'), 'no-store')
   } finally {

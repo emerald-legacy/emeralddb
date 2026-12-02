@@ -33,7 +33,9 @@ function stubStores(): Tables {
   const tables: Tables = { decks: new Map(), copies: [] }
   userStore.getOrInsertDBUser = async (id) => {
     const user = [alice, bob].find((candidate) => candidate.id === id)
-    if (!user) throw new Error(`unexpected user ${id}`)
+    if (!user) {
+      throw new Error(`unexpected user ${id}`)
+    }
     return user
   }
   deckStore.insertDeckOnce = async (deck) => {

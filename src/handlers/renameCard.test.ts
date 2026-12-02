@@ -63,8 +63,12 @@ test.serial('renaming onto a different existing card is rejected with 400', asyn
   const inserted: CardInput[] = []
   const deleted: string[] = []
   cardStore.getCard = async (id) => {
-    if (id === 'card-a') return { ...existing }
-    if (id === 'card-b') return { ...existing, id: 'card-b' }
+    if (id === 'card-a') {
+      return { ...existing }
+    }
+    if (id === 'card-b') {
+      return { ...existing, id: 'card-b' }
+    }
     return undefined
   }
   cardStore.insertOrUpdateCard = async (card) => {

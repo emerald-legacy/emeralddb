@@ -93,7 +93,9 @@ export function OpLists(): JSX.Element {
             value={chosenFormat ?? null}
             renderInput={(params) => <TextField {...params} label="Format" variant="outlined" />}
             onChange={(_, value) => {
-              if (!value) return
+              if (!value) {
+                return
+              }
               setFormat(value.id)
               navigate(`/rules/organized-play/${value.id}`)
             }}

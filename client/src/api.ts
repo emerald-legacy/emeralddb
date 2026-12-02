@@ -113,7 +113,9 @@ function buildRequest(path: string, request: unknown): { path: string; body: unk
       if (typeof value === 'object' && value !== null) {
         const parameters: [string, unknown][] = Object.entries(value)
         for (const [name, parameter] of parameters) {
-          if (parameter !== undefined) query.set(name, String(parameter))
+          if (parameter !== undefined) {
+            query.set(name, String(parameter))
+          }
         }
       }
     } else {

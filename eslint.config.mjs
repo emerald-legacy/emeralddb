@@ -108,4 +108,9 @@ export default [
     rules: typeAwareRules,
   },
   prettier,
+  {
+    // After prettier, which turns curly off; with "all" it doesn't conflict with Prettier
+    files: ['src/**/*.ts', 'client/src/**/*.{ts,tsx}'],
+    rules: { curly: ['error', 'all'] },
+  },
 ]

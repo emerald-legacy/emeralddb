@@ -111,7 +111,9 @@ export function CardDetailView(): JSX.Element {
       description: 'Do you really want to delete this card?',
       confirmationText: 'Delete',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Card.delete({
       cardId: card.id,
       query: { replacement: deletionReplacementCardId || undefined },
@@ -142,7 +144,9 @@ export function CardDetailView(): JSX.Element {
       description: 'Do you really want to rename this card?',
       confirmationText: 'Rename',
     })
-    if (!confirmed) return
+    if (!confirmed) {
+      return
+    }
     privateApi.Card.rename({
       cardId: card.id,
       body: {

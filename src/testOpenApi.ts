@@ -29,7 +29,9 @@ function isSpec(value: unknown): value is Spec {
 }
 
 const parsedSpec: unknown = parse(readFile(path.resolve(__dirname, '..', '..', 'openapi.yml')))
-if (!isSpec(parsedSpec)) throw new Error('openapi.yml has no info, paths or components')
+if (!isSpec(parsedSpec)) {
+  throw new Error('openapi.yml has no info, paths or components')
+}
 export const spec = parsedSpec
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']
@@ -64,9 +66,13 @@ function refName(schema: Schema): string | undefined {
 
 function resolve(schema: Schema): Schema {
   const name = refName(schema)
-  if (!name) return schema
+  if (!name) {
+    return schema
+  }
   const target = spec.components.schemas[name]
-  if (!target) throw new Error(`unknown schema ${String(schema.$ref)}`)
+  if (!target) {
+    throw new Error(`unknown schema ${String(schema.$ref)}`)
+  }
   return resolve(target)
 }
 
@@ -85,17 +91,23 @@ const ALL_OF_PART_KEYS = ['type', 'properties', 'required', 'description', '$ref
 function strict(schema: Schema, closed: boolean): Schema {
   const resolved = resolve(schema)
   const unsupported = UNSUPPORTED.filter((keyword) => keyword in resolved)
-  if (unsupported.length > 0) throw new Error(`strict() can't handle ${unsupported.join(', ')}`)
+  if (unsupported.length > 0) {
+    throw new Error(`strict() can't handle ${unsupported.join(', ')}`)
+  }
   if (Array.isArray(resolved.allOf)) {
     const parts = resolved.allOf.filter(isSchema).map((part) => {
       const extra = Object.keys(resolve(part)).filter((key) => !ALL_OF_PART_KEYS.includes(key))
-      if (extra.length > 0) throw new Error(`strict() can't merge ${extra.join(', ')} in allOf`)
+      if (extra.length > 0) {
+        throw new Error(`strict() can't merge ${extra.join(', ')} in allOf`)
+      }
       return strict(part, closed)
     })
     const properties: Schema = {}
     for (const part of parts) {
       for (const [key, value] of Object.entries(isSchema(part.properties) ? part.properties : {})) {
-        if (key in properties) throw new Error(`allOf defines ${key} twice`)
+        if (key in properties) {
+          throw new Error(`allOf defines ${key} twice`)
+        }
         properties[key] = value
       }
     }
@@ -115,14 +127,19 @@ function strict(schema: Schema, closed: boolean): Schema {
         isSchema(value) ? strict(value, closed) : value,
       ])
     )
-    if (closed) result.additionalProperties ??= false
+    if (closed) {
+      result.additionalProperties ??= false
+    }
   }
-  if (isSchema(resolved.items)) result.items = strict(resolved.items, closed)
+  if (isSchema(resolved.items)) {
+    result.items = strict(resolved.items, closed)
+  }
   if (isSchema(resolved.additionalProperties)) {
     result.additionalProperties = strict(resolved.additionalProperties, closed)
   }
-  if (Array.isArray(resolved.oneOf))
+  if (Array.isArray(resolved.oneOf)) {
     result.oneOf = resolved.oneOf.filter(isSchema).map((branch) => strict(branch, closed))
+  }
   return result
 }
 
@@ -136,7 +153,9 @@ function jsonContent(holder: Schema | undefined): Schema | undefined {
 
 export function responseSchema(operation: Operation, status: number | string): Schema {
   const json = jsonContent(operation.responses[String(status)])
-  if (!json || !isSchema(json.schema)) throw new Error(`status ${status} has no JSON schema`)
+  if (!json || !isSchema(json.schema)) {
+    throw new Error(`status ${status} has no JSON schema`)
+  }
   return json.schema
 }
 
@@ -146,7 +165,9 @@ export function requestBodySchema(operation: Operation): Schema | undefined {
 }
 
 function examplesOf(json: Schema | undefined): unknown[] {
-  if (!json) return []
+  if (!json) {
+    return []
+  }
   const examples = isSchema(json.examples) ? Object.values(json.examples) : []
   return [
     ...(json.example === undefined ? [] : [json.example]),
@@ -162,7 +183,9 @@ export function requestExamples(operation: Operation): unknown[] {
 export function responseExamples(operation: Operation): [string, Schema, unknown][] {
   return Object.entries(operation.responses).flatMap(([status, response]) => {
     const json = jsonContent(response)
-    if (!json || !isSchema(json.schema)) return []
+    if (!json || !isSchema(json.schema)) {
+      return []
+    }
     const schema = json.schema
     return examplesOf(json).map((example): [string, Schema, unknown] => [status, schema, example])
   })
@@ -171,7 +194,9 @@ export function responseExamples(operation: Operation): [string, Schema, unknown
 /** The properties of a component schema and whether each is nullable */
 export function documentedNullability(schemaName: string): [string, boolean][] {
   const schema = spec.components.schemas[schemaName]
-  if (!schema || !isSchema(schema.properties)) throw new Error(`no object schema ${schemaName}`)
+  if (!schema || !isSchema(schema.properties)) {
+    throw new Error(`no object schema ${schemaName}`)
+  }
   return Object.entries(schema.properties).map(([property, value]): [string, boolean] => [
     property,
     isSchema(value) && resolve(value).nullable === true,
@@ -240,13 +265,17 @@ export class PropertyCoverage {
   declare(schema: Schema, name: string): void {
     const target = refName(schema)
     if (target) {
-      if (this.declared.has(target)) return
+      if (this.declared.has(target)) {
+        return
+      }
       this.declared.add(target)
       this.declare(resolve(schema), target)
       return
     }
     if (Array.isArray(schema.allOf)) {
-      for (const part of schema.allOf.filter(isSchema)) this.declare(part, name)
+      for (const part of schema.allOf.filter(isSchema)) {
+        this.declare(part, name)
+      }
       return
     }
     if (Array.isArray(schema.oneOf)) {
@@ -257,12 +286,16 @@ export class PropertyCoverage {
     }
     if (isSchema(schema.properties)) {
       for (const [property, propertySchema] of Object.entries(schema.properties)) {
-        if (!isSchema(propertySchema)) continue
+        if (!isSchema(propertySchema)) {
+          continue
+        }
         this.use(schema, property, propertySchema, name)
         this.declare(propertySchema, `${name}.${property}`)
       }
     }
-    if (isSchema(schema.items)) this.declare(schema.items, `${name}[]`)
+    if (isSchema(schema.items)) {
+      this.declare(schema.items, `${name}[]`)
+    }
     if (isSchema(schema.additionalProperties)) {
       this.declare(schema.additionalProperties, `${name}{}`)
     }
@@ -271,7 +304,9 @@ export class PropertyCoverage {
   private use(parent: Schema, property: string, schema: Schema, name: string): PropertyUse {
     const key = `${name}.${property}`
     const existing = this.uses.get(key)
-    if (existing) return existing
+    if (existing) {
+      return existing
+    }
     const resolved = resolve(schema)
     const created: PropertyUse = {
       required: requiredOf(parent).includes(property),
@@ -295,10 +330,14 @@ export class PropertyCoverage {
       return
     }
     if (Array.isArray(schema.allOf)) {
-      for (const part of schema.allOf.filter(isSchema)) this.record(part, data, name)
+      for (const part of schema.allOf.filter(isSchema)) {
+        this.record(part, data, name)
+      }
       return
     }
-    if (data === null) return
+    if (data === null) {
+      return
+    }
     if (Array.isArray(schema.oneOf)) {
       const index = schema.oneOf.findIndex(
         (branch) => isSchema(branch) && schemaErrors(branch, data) === ''
@@ -310,7 +349,9 @@ export class PropertyCoverage {
     }
     if (isSchema(schema.properties) && isSchema(data)) {
       for (const [property, propertySchema] of Object.entries(schema.properties)) {
-        if (!isSchema(propertySchema)) continue
+        if (!isSchema(propertySchema)) {
+          continue
+        }
         const use = this.use(schema, property, propertySchema, name)
         const value = data[property]
         if (!(property in data)) {
@@ -319,17 +360,23 @@ export class PropertyCoverage {
           use.null = true
         } else {
           use.present = true
-          if (typeof value !== 'object') use.values.add(value)
+          if (typeof value !== 'object') {
+            use.values.add(value)
+          }
           const isEmpty = Array.isArray(value)
             ? value.length === 0
             : isSchema(value) && Object.keys(value).length === 0
-          if (!isEmpty) use.nonEmpty = true
+          if (!isEmpty) {
+            use.nonEmpty = true
+          }
           this.record(propertySchema, value, `${name}.${property}`)
         }
       }
     }
     if (isSchema(schema.items) && Array.isArray(data)) {
-      for (const item of data) this.record(schema.items, item, `${name}[]`)
+      for (const item of data) {
+        this.record(schema.items, item, `${name}[]`)
+      }
     }
     if (isSchema(schema.additionalProperties) && isSchema(data)) {
       for (const value of Object.values(data)) {
@@ -341,20 +388,31 @@ export class PropertyCoverage {
   gaps(): string[] {
     const gaps: string[] = []
     for (const [key, use] of this.uses) {
-      if (!use.present) gaps.push(`${key} never has a value`)
-      else if (!use.nonEmpty) gaps.push(`${key} is never a non-empty list or object`)
+      if (!use.present) {
+        gaps.push(`${key} never has a value`)
+      } else if (!use.nonEmpty) {
+        gaps.push(`${key} is never a non-empty list or object`)
+      }
       if (use.type === 'boolean' && !use.enum && use.values.size < 2) {
         gaps.push(`${key} is never ${use.values.has(true) ? 'false' : 'true'}`)
       }
       for (const value of use.enum ?? []) {
-        if (!use.values.has(value)) gaps.push(`${key} is never ${String(value)}`)
+        if (!use.values.has(value)) {
+          gaps.push(`${key} is never ${String(value)}`)
+        }
       }
-      if (use.nullable && !use.null) gaps.push(`${key} is nullable but never null`)
-      if (!use.required && !use.absent) gaps.push(`${key} is always present: mark it required`)
+      if (use.nullable && !use.null) {
+        gaps.push(`${key} is nullable but never null`)
+      }
+      if (!use.required && !use.absent) {
+        gaps.push(`${key} is always present: mark it required`)
+      }
     }
     for (const [name, branches] of this.branches) {
       for (let index = 0; index < branches.count; index++) {
-        if (!branches.used.has(index)) gaps.push(`${name} never matches oneOf branch ${index + 1}`)
+        if (!branches.used.has(index)) {
+          gaps.push(`${name} never matches oneOf branch ${index + 1}`)
+        }
       }
     }
     return gaps.sort()
