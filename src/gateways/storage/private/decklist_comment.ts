@@ -1,5 +1,5 @@
 import { db } from './transaction'
-import { DecklistComment } from '@5rdb/api'
+import { Clearable, DecklistComment } from '@5rdb/api'
 import { v4 as uuid } from 'uuid'
 
 export const TABLE = 'decklist_comments'
@@ -9,12 +9,11 @@ export async function getAllCommentsForDecklist(decklistId: string): Promise<Dec
 }
 
 export async function insertComment(
-  comment: Omit<DecklistComment, 'id' | 'created_at' | 'edited_at'>
+  comment: Omit<Clearable<DecklistComment>, 'id' | 'created_at' | 'edited_at'>
 ): Promise<DecklistComment> {
   const id = uuid()
-  const now = new Date()
   return db()(TABLE)
-    .insert({ ...comment, id: id, created_at: now }, '*')
+    .insert({ ...comment, id: id, created_at: new Date().toISOString() }, '*')
     .then(([row]) => row)
 }
 
@@ -26,10 +25,9 @@ export async function editComment(
   commentId: string,
   newText: string
 ): Promise<DecklistComment | undefined> {
-  const now = new Date()
   const result = await db()(TABLE)
     .where('id', commentId)
-    .update({ comment: newText, edited_at: now })
+    .update({ comment: newText, edited_at: new Date().toISOString() })
     .returning('*')
   return result[0]
 }

@@ -31,5 +31,10 @@ export async function handler(
       throw new HttpError(400, 'The comment to reply to is not a comment on this decklist')
     }
   }
-  return insertComment({ comment, decklist_id, parent_comment_id, author_id: user.public_id })
+  return insertComment({
+    comment,
+    decklist_id,
+    parent_comment_id: parent_comment_id ?? null,
+    author_id: user.public_id,
+  })
 }

@@ -5,14 +5,14 @@ import type { Card, Format } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { errorHandler } from '../middlewares/errorHandler'
 import { validate } from '../middlewares/validator'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeFormat, sendRequest } from '../testUtils'
 import { stubCardData } from '../stubCardData'
 import { handler as getCardLegality } from './getCardLegality'
 import { handler as getFormatLegality, schema as formatLegalitySchema } from './getFormatLegality'
 
 const formats: Format[] = [
-  { id: 'emerald', name: 'Emerald Legacy', supported: true, position: 1 },
-  { id: 'obsidian', name: 'Obsidian Heresy', supported: true, position: 2 },
+  makeFormat({ id: 'emerald', name: 'Emerald Legacy', supported: true, position: 1 }),
+  makeFormat({ id: 'obsidian', name: 'Obsidian Heresy', supported: true, position: 2 }),
 ]
 const cards: Card[] = [
   makeCard({ id: 'crab-card', allowed_clans: ['crab'] }),

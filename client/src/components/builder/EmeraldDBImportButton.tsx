@@ -52,6 +52,7 @@ export function EmeraldDBImportButton(props: {
             version_number: '0.1',
             description: importedDeck.description,
             cards: importedDeck.cards,
+            card_pack_ids: null,
           })
         })
         .catch((error: unknown) => {

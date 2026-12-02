@@ -1,9 +1,16 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Deck, Decklist, DecklistComment, User } from '@5rdb/api'
+import type { Clearable, Deck, Decklist, DecklistComment, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import {
+  makeCard,
+  makeComment,
+  makeDeck,
+  makeDecklist,
+  makeFormat,
+  sendRequest,
+} from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { stubCardData } from '../stubCardData'
 import { errorHandler } from '../middlewares/errorHandler'
@@ -26,29 +33,29 @@ import userStore = require('../gateways/storage/private/user')
 const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
 const bob: User = { id: 'auth0|bob', public_id: 'public-bob', name: 'Bob', roles: [] }
 
-const alicesDeck: Deck = { id: 'deck-a', owner_id: alice.public_id }
-const alicesDecklist: Decklist = {
+const alicesDeck = makeDeck({ id: 'deck-a', owner_id: alice.public_id })
+const alicesDecklist = makeDecklist({
   id: 'decklist-a',
   deck_id: alicesDeck.id,
   format: 'emerald',
   name: 'A deck',
   version_number: '1.0',
   cards: {},
-  created_at: new Date('2026-01-01'),
+  created_at: '2026-01-01T00:00:00.000Z',
   owner_id: alice.public_id,
-}
-const alicesComment: DecklistComment = {
+})
+const alicesComment = makeComment({
   id: 'comment-a',
   decklist_id: alicesDecklist.id,
   author_id: alice.public_id,
   comment: 'Hello',
-  created_at: new Date('2026-01-02'),
-}
+  created_at: '2026-01-02T00:00:00.000Z',
+})
 
 interface Writes {
   decks: Omit<Deck, 'id'>[]
-  decklists: Omit<Decklist, 'id' | 'created_at'>[]
-  comments: Omit<DecklistComment, 'id' | 'created_at' | 'edited_at'>[]
+  decklists: Omit<Clearable<Decklist>, 'id' | 'created_at'>[]
+  comments: Omit<Clearable<DecklistComment>, 'id' | 'created_at' | 'edited_at'>[]
   deleted: string[]
   changed: string[]
 }
@@ -58,7 +65,7 @@ function stubStores(): Writes {
   // Saving a version derives its clans from the cards
   stubCardData(
     [makeCard({ id: 'some-card' })],
-    [{ id: 'emerald', name: 'Emerald Legacy', supported: true, position: 1 }]
+    [makeFormat({ id: 'emerald', name: 'Emerald Legacy' })]
   )
   userStore.getOrInsertDBUser = async (id) => {
     const user = [alice, bob].find((candidate) => candidate.id === id)
@@ -79,11 +86,11 @@ function stubStores(): Writes {
   decklistStore.getAllDecklistsForDeck = async () => []
   decklistStore.insertDecklist = async (decklist) => {
     writes.decklists.push(decklist)
-    return { ...decklist, id: 'decklist-new', created_at: new Date() }
+    return makeDecklist({ ...decklist, id: 'decklist-new' })
   }
   decklistStore.insertDecklistOnce = async (decklist) => {
     writes.decklists.push(decklist)
-    return { decklist: { ...decklist, created_at: new Date() }, inserted: true }
+    return { decklist: makeDecklist(decklist), inserted: true }
   }
   decklistStore.deleteDecklist = async (id) => {
     writes.deleted.push(id)
@@ -99,7 +106,7 @@ function stubStores(): Writes {
   commentStore.getComment = async (id) => (id === alicesComment.id ? alicesComment : undefined)
   commentStore.insertComment = async (comment) => {
     writes.comments.push(comment)
-    return { ...comment, id: 'comment-new', created_at: new Date() }
+    return makeComment({ ...comment, id: 'comment-new' })
   }
   commentStore.editComment = async (id) => {
     writes.changed.push(id)

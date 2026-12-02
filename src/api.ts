@@ -48,6 +48,7 @@ import * as updateDecklistComment from './handlers/updateDecklistComment'
 import * as deleteDecklistComment from './handlers/deleteDecklistComment'
 import * as getAllCommentsForDecklist from './handlers/getAllCommentsForDecklist'
 import * as imageProxy from './handlers/imageProxy'
+import { docsPage, openApiJson, openApiYaml } from './handlers/apiDocs'
 import {
   AUTH0_AUDIENCE,
   authorizedOnly,
@@ -62,6 +63,10 @@ export default (): Router => {
   const api = Router()
   const w = asyncHandler // shorthand for wrapping handlers
 
+  api.get('/', (_req, res) => res.redirect('/api/docs'))
+  api.get('/docs', docsPage)
+  api.get('/openapi.yml', openApiYaml)
+  api.get('/openapi.json', openApiJson)
   api.get('/image-proxy', imageProxy.handler)
   api.get('/cards', w(getAllCards.handler))
   api.get('/cards/:cardId', w(getCardDetails.handler))

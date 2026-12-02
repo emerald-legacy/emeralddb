@@ -1,7 +1,7 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Ruling } from '@5rdb/api'
+import type { Clearable, Ruling } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
@@ -18,11 +18,11 @@ function update(rulingId: string, body: unknown) {
 }
 
 function stubStore() {
-  const written: Ruling[] = []
+  const written: Clearable<Ruling>[] = []
   rulingStore.getRuling = async (id) => (id === existing.id ? { ...existing } : undefined)
   rulingStore.insertOrUpdateRulingWithExistingId = async (ruling) => {
     written.push(ruling)
-    return ruling
+    return { source: null, link: null, ...ruling }
   }
   return written
 }

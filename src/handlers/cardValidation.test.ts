@@ -216,3 +216,12 @@ test('update: an id in the body is rejected, it is in the path', (t) => {
   t.is(nextCalls, 0)
   t.deepEqual(statusCalls, [400])
 })
+
+test('update: null role_restrictions are rejected, the legality checks need a list', (t) => {
+  const { statusCalls, nextCalls } = runValidation(updateSchema, {
+    ...cardEditorFields,
+    role_restrictions: null,
+  })
+  t.is(nextCalls, 0)
+  t.deepEqual(statusCalls, [400])
+})

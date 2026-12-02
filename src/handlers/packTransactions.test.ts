@@ -1,9 +1,9 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { CardInPack, Cycle, Format, Pack } from '@5rdb/api'
+import type { Cycle } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeFormat, makePack, makePrinting, sendRequest } from '../testUtils'
 import { fakeTransactions } from '../fakeTransactions'
 import { validate } from '../middlewares/validator'
 import * as importPack from './importPack'
@@ -18,14 +18,14 @@ import traitStore = require('../gateways/storage/private/trait')
 
 const isInTransaction = fakeTransactions()
 
-const pack: Pack = {
+const pack = makePack({
   id: 'core',
   name: 'Core Set',
   cycle_id: 'cycle',
   position: 1,
   size: 1,
   rotated: false,
-}
+})
 const cycle: Cycle = {
   id: 'cycle',
   name: 'Cycle',
@@ -34,14 +34,14 @@ const cycle: Cycle = {
   rotated: false,
   publisher: 'emerald-legacy',
 }
-const emerald: Format = {
+const emerald = makeFormat({
   id: 'emerald',
   name: 'Emerald',
   legal_packs: ['core'],
   supported: true,
   position: 1,
-}
-const printing: CardInPack = { card_id: 'card-a', pack_id: 'core', quantity: 3, rotated: false }
+})
+const printing = makePrinting({ card_id: 'card-a', pack_id: 'core', quantity: 3, rotated: false })
 
 function recordWrites(): Record<string, boolean> {
   const writes: Record<string, boolean> = {}
@@ -58,7 +58,7 @@ function recordWrites(): Record<string, boolean> {
   }
   cardInPackStore.insertOrUpdateCardInPack = async (cardInPack) => {
     record('printing')
-    return cardInPack
+    return makePrinting(cardInPack)
   }
   packStore.insertOrUpdatePack = async () => {
     record('pack')

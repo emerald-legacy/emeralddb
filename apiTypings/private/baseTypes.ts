@@ -1,44 +1,44 @@
 export interface Card {
   id: string
   name: string
-  name_extra?: string | undefined
+  name_extra: string | null
   faction: string
   side: string
   type: string
   is_unique: boolean
   role_restrictions: string[]
-  text?: string | undefined
-  restricted_in?: string[] | undefined
-  banned_in?: string[] | undefined
-  allowed_clans?: string[] | undefined
-  traits?: string[] | undefined
-  cost?: string | undefined
-  deck_limit: number
-  influence_cost?: number | undefined
+  text: string | null
+  restricted_in: string[] | null
+  banned_in: string[] | null
+  allowed_clans: string[] | null
+  traits: string[] | null
+  cost: string | null
+  deck_limit: number | null
+  influence_cost: number | null
   // Province Card Info
-  elements?: string[] | undefined
-  strength?: string | undefined
+  elements: string[] | null
+  strength: string | null
   // Stronghold Card Info
-  glory?: number | undefined
-  fate?: number | undefined
-  honor?: number | undefined
-  influence_pool?: number | undefined
+  glory: number | null
+  fate: number | null
+  honor: number | null
+  influence_pool: number | null
   // Holding Card Info
-  strength_bonus?: string | undefined
+  strength_bonus: string | null
   // Character Card Info
-  military?: string | undefined
-  political?: string | undefined
+  military: string | null
+  political: string | null
   // Attachment Card Info
-  military_bonus?: string | undefined
-  political_bonus?: string | undefined
+  military_bonus: string | null
+  political_bonus: string | null
 }
 
 export interface Ruling {
   id: number
   card_id: string
   text: string
-  source: string
-  link: string
+  source: string | null
+  link: string | null
 }
 
 export interface Pack {
@@ -46,8 +46,8 @@ export interface Pack {
   name: string
   position: number
   size: number
-  released_at?: Date | undefined
-  publisher_id?: string | undefined
+  released_at: string | null
+  publisher_id: string | null
   cycle_id: string
   rotated: boolean
 }
@@ -55,11 +55,11 @@ export interface Pack {
 export interface CardInPack {
   card_id: string
   pack_id: string
-  flavor?: string | undefined
-  illustrator?: string | undefined
-  image_url?: string | undefined
-  position?: string | undefined
-  quantity?: number | undefined
+  flavor: string | null
+  illustrator: string | null
+  image_url: string | null
+  position: string | null
+  quantity: number | null
   rotated: boolean
 }
 
@@ -85,12 +85,12 @@ export interface RoleRestriction {
 export interface Format {
   id: string
   name: string
-  legal_packs?: string[]
+  legal_packs: string[] | null
   supported: boolean
   position: number
-  maintainer?: string
-  description?: string
-  info_link?: string
+  maintainer: string | null
+  description: string | null
+  info_link: string | null
 }
 
 export type UserRole = 'data_admin' | 'rules_admin'
@@ -108,7 +108,7 @@ export interface Deck {
   id: string
   // The owner's public_id
   owner_id: string
-  forked_from?: string | undefined
+  forked_from: string | null
 }
 
 export interface Decklist {
@@ -116,14 +116,14 @@ export interface Decklist {
   deck_id: string
   format: string
   name: string
-  primary_clan?: string | undefined
-  secondary_clan?: string | undefined
-  description?: string | undefined
+  primary_clan: string | null
+  secondary_clan: string | null
+  description: string | null
   version_number: string
   cards: Record<string, number>
-  card_pack_ids?: Record<string, string> | undefined
-  published_date?: Date | undefined
-  created_at: Date
+  card_pack_ids: Record<string, string> | null
+  published_date: string | null
+  created_at: string
   // The owner's public_id
   owner_id: string
 }
@@ -131,12 +131,12 @@ export interface Decklist {
 export interface DecklistComment {
   id: string
   decklist_id: string
-  parent_comment_id?: string
+  parent_comment_id: string | null
   // The author's public_id
   author_id: string
   comment: string
-  created_at: Date
-  edited_at?: Date
+  created_at: string
+  edited_at: string | null
 }
 
 export interface DeckSize {

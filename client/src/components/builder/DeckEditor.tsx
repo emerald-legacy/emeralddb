@@ -72,11 +72,12 @@ function getEmptyDeckList(): DecklistViewModel {
     id: '',
     format: '',
     name: 'New Deck',
-    primary_clan: undefined,
-    secondary_clan: undefined,
+    primary_clan: null,
+    secondary_clan: null,
     description: '',
     version_number: '0.1',
     cards: {},
+    card_pack_ids: null,
   }
 }
 

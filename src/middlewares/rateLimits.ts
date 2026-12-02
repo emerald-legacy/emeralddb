@@ -10,7 +10,7 @@ export interface Limits {
 
 // Far above normal use, also for several players behind one address (a tournament venue):
 // the limits stop floods, not users. Jigoku validates on every deck change.
-const DEFAULT_LIMITS: Limits = { reads: 1000, validations: 300, writes: 100 }
+export const DEFAULT_LIMITS: Limits = { reads: 1000, validations: 300, writes: 100 }
 
 function tooManyRequests(_req: Request, _res: Response, next: NextFunction): void {
   next(new HttpError(429, 'Too many requests, please try again in a minute'))

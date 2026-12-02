@@ -54,7 +54,6 @@ export function auth0Settings(): { domain: string; clientId: string } {
 
 export default {
   databaseUrl: String(process.env.DATABASE_URL),
-  host: String(process.env.HOST),
   nodeEnv: String(process.env.NODE_ENV).trim(),
   serverPort: parseInt(String(process.env.PORT), 10),
   betaUrl: String(process.env.BETA_URL),

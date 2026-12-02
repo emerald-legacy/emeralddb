@@ -1,9 +1,9 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Decklist, DecklistComment, User } from '@5rdb/api'
+import type { Clearable, Decklist, DecklistComment, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { sendRequest } from '../testUtils'
+import { makeComment, makeDecklist, sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { errorHandler } from '../middlewares/errorHandler'
 import * as createDecklistComment from './createDecklistComment'
@@ -14,35 +14,35 @@ import userStore = require('../gateways/storage/private/user')
 const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
 
 function decklist(id: string): Decklist {
-  return {
+  return makeDecklist({
     id,
     deck_id: 'deck',
     format: 'emerald',
     name: 'A deck',
     version_number: '1.0',
     cards: {},
-    created_at: new Date('2026-01-01'),
     owner_id: alice.public_id,
-  }
+  })
 }
 
-const commentOnFirst: DecklistComment = {
+const commentOnFirst = makeComment({
   id: 'comment-on-first',
   decklist_id: 'first',
   author_id: alice.public_id,
   comment: 'Hello',
-  created_at: new Date('2026-01-02'),
-}
+})
 
-function stubStores(): Omit<DecklistComment, 'id' | 'created_at' | 'edited_at'>[] {
-  const inserted: Omit<DecklistComment, 'id' | 'created_at' | 'edited_at'>[] = []
+type NewComment = Omit<Clearable<DecklistComment>, 'id' | 'created_at' | 'edited_at'>
+
+function stubStores(): NewComment[] {
+  const inserted: NewComment[] = []
   userStore.getOrInsertDBUser = async () => alice
   decklistStore.getDecklist = async (id) =>
     ['first', 'second'].includes(id) ? decklist(id) : undefined
   commentStore.getComment = async (id) => (id === commentOnFirst.id ? commentOnFirst : undefined)
   commentStore.insertComment = async (comment) => {
     inserted.push(comment)
-    return { ...comment, id: 'new-comment', created_at: new Date() }
+    return makeComment({ ...comment, id: 'new-comment' })
   }
   return inserted
 }

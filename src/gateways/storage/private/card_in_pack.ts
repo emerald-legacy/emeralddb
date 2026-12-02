@@ -1,5 +1,5 @@
 import { db } from './transaction'
-import { CardInPack } from '@5rdb/api'
+import { CardInPack, Clearable } from '@5rdb/api'
 
 export const TABLE = 'cards_in_packs'
 
@@ -19,7 +19,9 @@ export async function deleteCardInPack(cardId: string, packId: string): Promise<
   await db()(TABLE).where({ card_id: cardId, pack_id: packId }).delete()
 }
 
-export async function insertOrUpdateCardInPack(cardInPack: CardInPack): Promise<CardInPack> {
+export async function insertOrUpdateCardInPack(
+  cardInPack: Clearable<CardInPack>
+): Promise<CardInPack> {
   const result = await db()(TABLE)
     .insert(cardInPack)
     .onConflict(['card_id', 'pack_id'])

@@ -468,7 +468,7 @@ export async function validateDeck(
 export async function deckClans(
   cards: Record<string, number>,
   formatId: string
-): Promise<Pick<Decklist, 'primary_clan' | 'secondary_clan'>> {
+): Promise<Partial<Pick<Decklist, 'primary_clan' | 'secondary_clan'>>> {
   const { cards: allCardsWithVersions, formats } = await getValidationData()
   if (!formats.some((format) => format.id === formatId)) {
     return {}

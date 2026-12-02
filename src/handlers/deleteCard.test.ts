@@ -3,7 +3,7 @@ import test from 'ava'
 import express from 'express'
 import type { Decklist } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeDecklist, makeFormat, makePrinting, sendRequest } from '../testUtils'
 import { fakeTransactions } from '../fakeTransactions'
 import { validate } from '../middlewares/validator'
 import * as deleteCard from './deleteCard'
@@ -18,7 +18,7 @@ function decklist(id: string, format: string, cards: Record<string, number>): De
   const cardPackIds = Object.fromEntries(
     Object.keys(cards).map((cardId) => [cardId, `${cardId}-pack`])
   )
-  return {
+  return makeDecklist({
     id,
     deck_id: id,
     format,
@@ -26,9 +26,8 @@ function decklist(id: string, format: string, cards: Record<string, number>): De
     version_number: '1.0',
     cards,
     card_pack_ids: cardPackIds,
-    created_at: new Date('2026-01-01'),
     owner_id: 'owner',
-  }
+  })
 }
 
 const isInTransaction = fakeTransactions()
@@ -37,7 +36,7 @@ const replacement = { id: 'new-card', deck_limit: 3 }
 
 test('the copies of the deleted card are added to the replacement (regression)', (t) => {
   const { cards } = replaceCard(
-    { cards: { 'old-card': 1, 'new-card': 1, other: 2 } },
+    { cards: { 'old-card': 1, 'new-card': 1, other: 2 }, card_pack_ids: null },
     'old-card',
     replacement,
     undefined
@@ -47,14 +46,14 @@ test('the copies of the deleted card are added to the replacement (regression)',
 
 test('the replacement gets at most its deck limit', (t) => {
   const { cards } = replaceCard(
-    { cards: { 'old-card': 2, 'new-card': 3 } },
+    { cards: { 'old-card': 2, 'new-card': 3 }, card_pack_ids: null },
     'old-card',
     replacement,
     undefined
   )
   t.deepEqual(cards, { 'new-card': 3 })
   const unique = replaceCard(
-    { cards: { 'old-card': 2 } },
+    { cards: { 'old-card': 2 }, card_pack_ids: null },
     'old-card',
     { id: 'u', deck_limit: 1 },
     undefined
@@ -113,19 +112,13 @@ test.serial('deleting a card with a replacement updates every decklist that had 
   rulingStore.getAllRulingsForCard = async () => []
   cardInPackStore.getAllCardVersions = async () => []
   cardInPackStore.getAllCardsInPacks = async () => [
-    { card_id: 'new-card', pack_id: 'rotated-pack', rotated: true },
-    { card_id: 'new-card', pack_id: 'emerald-pack', rotated: false },
-    { card_id: 'new-card', pack_id: 'obsidian-pack', rotated: false },
+    makePrinting({ card_id: 'new-card', pack_id: 'rotated-pack', rotated: true }),
+    makePrinting({ card_id: 'new-card', pack_id: 'emerald-pack', rotated: false }),
+    makePrinting({ card_id: 'new-card', pack_id: 'obsidian-pack', rotated: false }),
   ]
   formatStore.getAllFormats = async () => [
-    { id: 'emerald', name: 'Emerald', legal_packs: ['emerald-pack'], supported: true, position: 1 },
-    {
-      id: 'obsidian',
-      name: 'Obsidian',
-      legal_packs: ['obsidian-pack'],
-      supported: true,
-      position: 2,
-    },
+    makeFormat({ id: 'emerald', name: 'Emerald', legal_packs: ['emerald-pack'] }),
+    makeFormat({ id: 'obsidian', name: 'Obsidian', legal_packs: ['obsidian-pack'], position: 2 }),
   ]
   // Like the table: later reads see the updates
   const decklists = [
@@ -140,7 +133,7 @@ test.serial('deleting a card with a replacement updates every decklist that had 
     const row = decklists.find((candidate) => candidate.id === id)
     if (row) {
       row.cards = cards
-      row.card_pack_ids = cardPackIds
+      if (cardPackIds !== undefined) row.card_pack_ids = cardPackIds
     }
     return row
   }

@@ -1,22 +1,22 @@
 import test from 'ava'
-import type { CardWithVersions, Format } from '@5rdb/api'
-import { makeCard } from '../../testUtils'
+import type { CardWithVersions } from '@5rdb/api'
+import { makeCard, makeFormat, makePrinting } from '../../testUtils'
 import { cardLegality, copyLimit } from './cardLegality'
 
-const emerald: Format = {
+const emerald = makeFormat({
   id: 'emerald',
   name: 'Emerald Legacy',
   legal_packs: ['core'],
   supported: true,
   position: 1,
-}
-const skirmish: Format = { ...emerald, id: 'skirmish', name: 'Skirmish' }
-const obsidian: Format = { ...emerald, id: 'obsidian', name: 'Obsidian Heresy' }
+})
+const skirmish = makeFormat({ ...emerald, id: 'skirmish', name: 'Skirmish' })
+const obsidian = makeFormat({ ...emerald, id: 'obsidian', name: 'Obsidian Heresy' })
 
 function card(overrides: Partial<CardWithVersions> = {}): CardWithVersions {
   return {
     ...makeCard({ allowed_clans: ['crab', 'crane'] }),
-    versions: [{ pack_id: 'core', rotated: false }],
+    versions: [makePrinting({ card_id: 'card-id', pack_id: 'core', rotated: false })],
     ...overrides,
   }
 }
@@ -51,12 +51,16 @@ test('banned cards are not legal', (t) => {
 })
 
 test('a card without a printing in a legal pack is not in the card pool', (t) => {
-  const outside = card({ versions: [{ pack_id: 'other', rotated: false }] })
+  const outside = card({
+    versions: [makePrinting({ card_id: 'card-id', pack_id: 'other', rotated: false })],
+  })
   t.like(cardLegality(outside, emerald), { legal: false, reason: 'not_in_card_pool' })
 })
 
 test('rotated cards are out of Emerald Legacy only', (t) => {
-  const rotated = card({ versions: [{ pack_id: 'core', rotated: true }] })
+  const rotated = card({
+    versions: [makePrinting({ card_id: 'card-id', pack_id: 'core', rotated: true })],
+  })
   t.like(cardLegality(rotated, emerald), { legal: false, reason: 'rotated' })
   t.like(cardLegality(rotated, obsidian), { legal: true })
 })

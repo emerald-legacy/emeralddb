@@ -53,11 +53,11 @@ const StyledBox = styled(Box)(() => ({
 }))
 
 export function FormattedValueOrCrossedOut(props: {
-  value: string | undefined
+  value: string | number | null
   label: string
   icon?: string
 }): JSX.Element {
-  if (props.value === undefined || props.value === null || props.value.trim() === '') {
+  if (props.value === null || String(props.value).trim() === '') {
     return (
       <Typography className={classes.crossedOutStats}>
         <b>{props.label}</b>
@@ -73,17 +73,17 @@ export function FormattedValueOrCrossedOut(props: {
   }
 }
 
-const CostElement = (props: { cost: string | undefined }) => {
+const CostElement = (props: { cost: string | null }) => {
   return <FormattedValueOrCrossedOut value={props.cost} label="Cost" />
 }
 
-const MilitaryElement = (props: { military: string | undefined }) => {
+const MilitaryElement = (props: { military: string | null }) => {
   return (
     <FormattedValueOrCrossedOut value={props.military} label="Military" icon="conflict-military" />
   )
 }
 
-const PoliticalElement = (props: { political: string | undefined }) => {
+const PoliticalElement = (props: { political: string | null }) => {
   return (
     <FormattedValueOrCrossedOut
       value={props.political}
@@ -93,7 +93,7 @@ const PoliticalElement = (props: { political: string | undefined }) => {
   )
 }
 
-const MilitaryBonusElement = (props: { militaryBonus: string | undefined }) => {
+const MilitaryBonusElement = (props: { militaryBonus: string | null }) => {
   return (
     <FormattedValueOrCrossedOut
       value={props.militaryBonus}
@@ -103,7 +103,7 @@ const MilitaryBonusElement = (props: { militaryBonus: string | undefined }) => {
   )
 }
 
-const PoliticalBonusElement = (props: { politicalBonus: string | undefined }) => {
+const PoliticalBonusElement = (props: { politicalBonus: string | null }) => {
   return (
     <FormattedValueOrCrossedOut
       value={props.politicalBonus}
@@ -113,28 +113,28 @@ const PoliticalBonusElement = (props: { politicalBonus: string | undefined }) =>
   )
 }
 
-const GloryElement = (props: { glory: number | undefined }) => {
-  return <FormattedValueOrCrossedOut value={props.glory?.toString()} label="Glory" />
+const GloryElement = (props: { glory: number | null }) => {
+  return <FormattedValueOrCrossedOut value={props.glory} label="Glory" />
 }
 
-const StrengthBonusElement = (props: { strengthBonus: string | undefined }) => {
+const StrengthBonusElement = (props: { strengthBonus: string | null }) => {
   return <FormattedValueOrCrossedOut value={props.strengthBonus} label="Strength Bonus" />
 }
 
-const StrengthElement = (props: { strength: string | undefined }) => {
+const StrengthElement = (props: { strength: string | null }) => {
   return <FormattedValueOrCrossedOut value={props.strength} label="Strength" />
 }
 
-const HonorElement = (props: { honor: number | undefined }) => {
-  return <FormattedValueOrCrossedOut value={props.honor?.toString()} label="Honor" />
+const HonorElement = (props: { honor: number | null }) => {
+  return <FormattedValueOrCrossedOut value={props.honor} label="Honor" />
 }
 
-const FateElement = (props: { fate: string | undefined }) => {
-  return <FormattedValueOrCrossedOut value={'+' + props.fate?.toString()} label="Fate" />
+const FateElement = (props: { fate: string | null }) => {
+  return <FormattedValueOrCrossedOut value={props.fate && `+${props.fate}`} label="Fate" />
 }
 
-const InfluenceElement = (props: { influence: number | undefined }) => {
-  return <FormattedValueOrCrossedOut value={props.influence?.toString()} label="Influence" />
+const InfluenceElement = (props: { influence: number | null }) => {
+  return <FormattedValueOrCrossedOut value={props.influence} label="Influence" />
 }
 
 const ElementsElement = (props: { elements: string[] }) => {
@@ -184,7 +184,7 @@ export function CardInformation(props: {
     if (card.type === 'warlord') {
       return (
         <span>
-          <FateElement fate={card.fate + ' / Player'} />
+          <FateElement fate={card.fate === null ? null : `${card.fate} / Player`} />
           <MilitaryElement military={card.military} />
           <PoliticalElement political={card.political} />
           <GloryElement glory={card.glory} />
@@ -213,7 +213,7 @@ export function CardInformation(props: {
         <span>
           <StrengthBonusElement strengthBonus={card.strength_bonus} />
           <HonorElement honor={card.honor} />
-          <FateElement fate={card.fate?.toString()} />
+          <FateElement fate={card.fate === null ? null : String(card.fate)} />
           <InfluenceElement influence={card.influence_pool} />
         </span>
       )

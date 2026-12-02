@@ -37,39 +37,39 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
 
   const [id, setId] = useState(existingCard?.id || '')
   const [name, setName] = useState(existingCard?.name || '')
-  const [name_extra, setNameExtra] = useState(existingCard?.name_extra)
+  const [name_extra, setNameExtra] = useState(existingCard?.name_extra ?? null)
   const [faction, setFaction] = useState(existingCard?.faction || '')
   const [side, setSide] = useState(existingCard?.side || '')
   const [type, setType] = useState(existingCard?.type || '')
   const [is_unique, setIsUnique] = useState(existingCard?.is_unique || false)
   const [role_restrictions, setRoleRestictions] = useState(existingCard?.role_restrictions || [])
-  const [text, setText] = useState(existingCard?.text)
+  const [text, setText] = useState(existingCard?.text ?? null)
   const [restricted_in, setRestrictedIn] = useState(existingCard?.restricted_in || [])
   const [banned_in, setBannedIn] = useState(existingCard?.banned_in || [])
   const [allowed_clans, setAllowedClans] = useState(existingCard?.allowed_clans || [])
   const [deck_limit, setDeckLimit] = useState(existingCard?.deck_limit || 3)
-  const [traits, setTraits] = useState(existingCard?.traits)
-  const [cost, setCost] = useState(existingCard?.cost)
-  const [influence_cost, setInfluenceCost] = useState(existingCard?.influence_cost)
+  const [traits, setTraits] = useState(existingCard?.traits ?? null)
+  const [cost, setCost] = useState(existingCard?.cost ?? null)
+  const [influence_cost, setInfluenceCost] = useState(existingCard?.influence_cost ?? null)
   const [elements, setElements] = useState(existingCard?.elements || [])
-  const [strength, setStrength] = useState(existingCard?.strength)
-  const [glory, setGlory] = useState(existingCard?.glory)
-  const [fate, setFate] = useState(existingCard?.fate)
-  const [honor, setHonor] = useState(existingCard?.honor)
-  const [influence_pool, setInfluencePool] = useState(existingCard?.influence_pool)
-  const [strength_bonus, setStrengthBonus] = useState(existingCard?.strength_bonus)
-  const [military, setMilitary] = useState(existingCard?.military)
-  const [political, setPolitical] = useState(existingCard?.political)
-  const [military_bonus, setMilitaryBonus] = useState(existingCard?.military_bonus)
-  const [political_bonus, setPoliticalBonus] = useState(existingCard?.political_bonus)
+  const [strength, setStrength] = useState(existingCard?.strength ?? null)
+  const [glory, setGlory] = useState(existingCard?.glory ?? null)
+  const [fate, setFate] = useState(existingCard?.fate ?? null)
+  const [honor, setHonor] = useState(existingCard?.honor ?? null)
+  const [influence_pool, setInfluencePool] = useState(existingCard?.influence_pool ?? null)
+  const [strength_bonus, setStrengthBonus] = useState(existingCard?.strength_bonus ?? null)
+  const [military, setMilitary] = useState(existingCard?.military ?? null)
+  const [political, setPolitical] = useState(existingCard?.political ?? null)
+  const [military_bonus, setMilitaryBonus] = useState(existingCard?.military_bonus ?? null)
+  const [political_bonus, setPoliticalBonus] = useState(existingCard?.political_bonus ?? null)
 
-  const [isSplashable, setIsSplashable] = useState(influence_cost !== null)
+  const [isSplashable, setIsSplashable] = useState(!existingCard || influence_cost !== null)
   const [influenceRequired, setInfluenceRequired] = useState(isSplashable)
 
   const confirm = useConfirm()
   const { enqueueSnackbar } = useSnackbar()
 
-  const setIdFromNameAndExtra = (name: string | undefined, name_extra: string | undefined) => {
+  const setIdFromNameAndExtra = (name: string, name_extra: string | null) => {
     const baseName = name || ''
     const extra = name_extra || ''
     const newId = baseName + (extra.length > 0 ? ' ' + extra : '')
@@ -86,15 +86,15 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     setIdFromNameAndExtra(name, newNameExtra)
   }
 
-  const isDeckLimitInvalid = (deckLimit?: number) => {
+  const isDeckLimitInvalid = (deckLimit: number) => {
     if (!deckLimit || deckLimit > 3 || deckLimit < 1) {
       return true
     }
     return false
   }
 
-  const isInfluenceCostInvalid = (influenceCost?: number) => {
-    if (influenceCost === undefined || influenceCost === null) {
+  const isInfluenceCostInvalid = (influenceCost: number | null) => {
+    if (influenceCost === null) {
       if (side !== 'conflict') {
         return false
       }
@@ -135,8 +135,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return true
   }
 
-  const isCostInvalid = (cost?: string) => {
-    if (cost === undefined || cost === null) {
+  const isCostInvalid = (cost: string | null) => {
+    if (cost === null) {
       // Daimyo's Gunbai
       return false
     }
@@ -146,8 +146,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return !isXOrNumberGreater0(cost)
   }
 
-  const isValidNumberBonus = (bonus?: string) => {
-    if (bonus === undefined || bonus === null) {
+  const isValidNumberBonus = (bonus: string | null) => {
+    if (bonus === null) {
       return false
     }
     if (!bonus.startsWith('-') && !bonus.startsWith('+')) {
@@ -157,8 +157,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return isXOrNumberGreater0(bonusNumber)
   }
 
-  const isAttachmentBonusInvalid = (attachmentBonus?: string) => {
-    if (attachmentBonus === undefined || attachmentBonus === null) {
+  const isAttachmentBonusInvalid = (attachmentBonus: string | null) => {
+    if (attachmentBonus === null) {
       return true
     }
     if (attachmentBonus === '-') {
@@ -167,15 +167,15 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return !isValidNumberBonus(attachmentBonus)
   }
 
-  const isSkillInvalid = (skill?: string) => {
-    if (skill === undefined || skill === null) {
+  const isSkillInvalid = (skill: string | null) => {
+    if (skill === null) {
       // Dash
       return false
     }
     return !isXOrNumberGreater0(skill)
   }
 
-  const findTraits = (stringTraits?: string[]) => {
+  const findTraits = (stringTraits: string[] | null) => {
     const result: Trait[] = []
     if (stringTraits) {
       stringTraits.forEach((stringTrait) => {
@@ -190,7 +190,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
 
   const toggleSplashable = (checked: boolean) => {
     if (!checked) {
-      setInfluenceCost(undefined)
+      setInfluenceCost(null)
       setAllowedClans(faction ? [faction] : [])
       setIsSplashable(false)
       setInfluenceRequired(false)
@@ -204,11 +204,10 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
   // An empty stat means "no value" and is rendered as a crossed-out label on the card, so it has to
   // be stored as NULL. An empty text field yields '' and a cleared number field yields NaN; both
   // are sent as explicit null, because a field left out of the body would keep its old DB value.
-  const emptyToNull = (value: string | undefined | null) =>
-    value === null || value === undefined || value.trim() === '' ? null : value
+  const emptyToNull = (value: string | null) =>
+    value === null || value.trim() === '' ? null : value
 
-  const nanToNull = (value: number | undefined | null) =>
-    value === null || value === undefined || Number.isNaN(value) ? null : value
+  const nanToNull = (value: number | null) => (value === null || Number.isNaN(value) ? null : value)
 
   function assembleCard(): CardInput {
     const card: CardInput = {
@@ -582,7 +581,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                           setInfluenceCost(
                             !Number.isNaN(Number.parseInt(e.target.value))
                               ? Number.parseInt(e.target.value)
-                              : undefined
+                              : null
                           )
                         }
                       />

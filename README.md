@@ -51,3 +51,21 @@ Packs are imported from the beta instance configured in `BETA_URL`, one pack at 
 5. Enter the pack ID under "Import A Pack From BETA". This imports the pack, its cards, their pack entries and the cards' traits. Formats aren't part of the import and are maintained on the Admin page
 
 
+## Tests
+```yarn test:unit``` runs the unit tests, ```yarn test``` also runs the linter and the build.
+
+### API contract tests
+The public API is documented in `openapi.yml` and published at `/api/docs`. The contract tests (`src/openapi.contract.ts`) check that the server keeps that promise: they fill a PostgreSQL database with test data, run the real app against it and check every documented response:
+* status, JSON body, CORS, rate limit and `Cache-Control` headers
+* the response matches its schema, and fields the spec doesn't document fail
+* every documented property occurs: with a value, as `null` if it is nullable, missing if it is optional
+* request limits at their boundaries (cards per deck, copies, the 100 KB body limit), invalid bodies and the `429` of every operation
+* the nullability of the database columns matches the spec
+
+They truncate every table of their database, so they need a database of their own. The database must be local, its name must contain "contract" or "test", and it must not be the one in `DATABASE_URL`:
+```
+docker compose exec db createdb -U postgres emeralddb_contract
+CONTRACT_TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/emeralddb_contract yarn test:contract
+```
+
+CI runs them for pull requests and pushes to `main` and `release`, and the deployment waits for them. If you change a public route or response, change `openapi.yml` and the test data in `src/openapi.contract.ts` too.

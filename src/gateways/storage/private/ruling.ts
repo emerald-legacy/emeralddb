@@ -1,5 +1,5 @@
 import { db } from './transaction'
-import { Ruling } from '@5rdb/api'
+import { Clearable, Ruling } from '@5rdb/api'
 
 export const TABLE = 'rulings'
 
@@ -15,7 +15,9 @@ export async function getRuling(rulingId: number): Promise<Ruling | undefined> {
   return db()(TABLE).where('id', rulingId).first()
 }
 
-export async function insertOrUpdateRulingWithExistingId(ruling: Ruling): Promise<Ruling> {
+export async function insertOrUpdateRulingWithExistingId(
+  ruling: Clearable<Ruling>
+): Promise<Ruling> {
   const [row] = await db()(TABLE)
     .insert({ ...ruling })
     .onConflict('id')
@@ -24,7 +26,7 @@ export async function insertOrUpdateRulingWithExistingId(ruling: Ruling): Promis
   return row
 }
 
-export async function insertNewRuling(ruling: Omit<Ruling, 'id'>): Promise<Ruling> {
+export async function insertNewRuling(ruling: Omit<Clearable<Ruling>, 'id'>): Promise<Ruling> {
   // TODO: Ugly, but Auto increment doesn't seem to work
   const result = await db()(TABLE).max('id', { as: 'max' }).first()
   const firstNewId = (result?.max ?? 0) + 1

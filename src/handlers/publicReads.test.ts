@@ -1,10 +1,10 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Decklist, DecklistComment, User } from '@5rdb/api'
+import type { Decklist, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { errorHandler } from '../middlewares/errorHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeComment, makeDecklist, sendRequest } from '../testUtils'
 import * as getDecklist from './getDecklist'
 import * as getAllPublishedDecklists from './getAllPublishedDecklists'
 import * as getAllCommentsForDecklist from './getAllCommentsForDecklist'
@@ -19,25 +19,25 @@ const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice
 const bob: User = { id: 'auth0|bob', public_id: 'public-bob', name: 'Bob', roles: [] }
 
 function decklist(id: string, owner: User): Decklist {
-  return {
+  return makeDecklist({
     id,
     deck_id: `deck-of-${id}`,
     format: 'emerald',
     name: id,
     version_number: '1.0',
     cards: { 'some-stronghold': 1 },
-    created_at: new Date('2026-01-01'),
-    published_date: new Date('2026-01-02'),
+    created_at: '2026-01-01T00:00:00.000Z',
+    published_date: '2026-01-02T00:00:00.000Z',
     owner_id: owner.public_id,
-  }
+  })
 }
-const comment: DecklistComment = {
+const comment = makeComment({
   id: 'comment-1',
   decklist_id: 'list-a',
   author_id: bob.public_id,
   comment: 'Nice',
-  created_at: new Date('2026-01-03'),
-}
+  created_at: '2026-01-03T00:00:00.000Z',
+})
 
 function stubStores() {
   const users = [alice, bob]
@@ -104,6 +104,8 @@ test.serial('GET /decklists is a summary per decklist, without its cards', async
       name: 'list-a',
       version_number: '1.0',
       format: 'emerald',
+      primary_clan: null,
+      secondary_clan: null,
       published_date: '2026-01-02T00:00:00.000Z',
       username: 'Alice',
       stronghold: { id: 'some-stronghold', name: 'Some Stronghold' },
@@ -114,6 +116,8 @@ test.serial('GET /decklists is a summary per decklist, without its cards', async
       name: 'list-b',
       version_number: '1.0',
       format: 'emerald',
+      primary_clan: null,
+      secondary_clan: null,
       published_date: '2026-01-02T00:00:00.000Z',
       username: 'Bob',
     },

@@ -4,13 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "yarn build:clean && yarn build:server && yarn build:client",
+    "build": "yarn build:clean && yarn build:server && yarn build:docs && yarn build:client",
     "build:clean": "rimraf dist",
     "build:client": "cd client && yarn install && yarn build && cd .. && cp -r client/build dist/public",
     "build:server": "tsc",
+    "build:docs": "REDOCLY_TELEMETRY=off redocly build-docs openapi.yml --output dist/api-docs/index.html --title 'EmeraldDB API' --inlineBundle --openapi.disableTelemetry=true && REDOCLY_TELEMETRY=off redocly bundle openapi.yml --output dist/api-docs/openapi.json && cp openapi.yml dist/api-docs/openapi.yml",
     "build:test": "rimraf .ava-build && tsc -p tsconfig.test.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:openapi": "REDOCLY_TELEMETRY=off redocly lint openapi.yml",
     "migrate:latest": "knex migrate:latest",
     "migrate:make": "knex migrate:make",
     "start:all:dev": "concurrently \"yarn start:server:dev\" \"node bin/wait-for-port.mjs 8080 && cd client && yarn start\"",
@@ -18,6 +20,7 @@
     "start": "NODE_ENV=production yarn migrate:latest && node dist/index.js",
     "test": "yarn lint && yarn test:unit && yarn build && ava",
     "test:unit": "yarn build:clean && yarn build:test && ava",
+    "test:contract": "yarn build:test && ava --config ava.contract.config.mjs",
     "test:unit:watch": "yarn build:test && concurrently --raw \"tsc -p tsconfig.test.json --watch --preserveWatchOutput\" \"ava --watch\"",
     "import:prod": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/importFromProd.js"
   },
@@ -57,6 +60,8 @@
     "jwks-rsa": "4.1.0",
     "knex": "3.3.0",
     "pg": "8.23.1",
+    "pg-types": "2.2.0",
+    "postgres-date": "1.0.7",
     "prettier": "3.10.1",
     "source-map-support": "0.5.21",
     "typescript": "6.0.3",
@@ -77,9 +82,13 @@
   },
   "devDependencies": {
     "@ava/typescript": "7.0.0",
+    "@redocly/cli": "2.85.0",
     "@types/compression": "1.8.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "ava": "8.4.0",
     "nodemon": "3.1.14",
-    "rimraf": "6.1.4"
+    "rimraf": "6.1.4",
+    "yaml": "2.9.1"
   }
 }

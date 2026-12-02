@@ -1,9 +1,9 @@
 import '../testEnv'
 import test from 'ava'
 import express, { Express } from 'express'
-import type { CardInPack, Cycle, FormatInput, PackInput, Trait } from '@5rdb/api'
+import type { CardInPack, Clearable, Cycle, FormatInput, PackInput, Trait } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, sendRequest } from '../testUtils'
+import { makeCard, makeFormat, makePack, makePrinting, sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { errorHandler } from '../middlewares/errorHandler'
 import { handler as updateCardInPack, schema as updateCardInPackSchema } from './updateCardInPack'
@@ -29,24 +29,17 @@ function appWith(register: (app: Express) => void): Express {
 }
 
 test.serial('a printing is saved and deleted by the ids in the path', async (t) => {
-  const saved: CardInPack[] = []
+  const saved: Clearable<CardInPack>[] = []
   const deleted: string[][] = []
   cardInPackStore.insertOrUpdateCardInPack = async (cardInPack) => {
     saved.push(cardInPack)
-    return cardInPack
+    return makePrinting(cardInPack)
   }
   cardInPackStore.deleteCardInPack = async (cardId, packId) => {
     deleted.push([cardId, packId])
   }
   cardStore.getCard = async (id) => makeCard({ id })
-  packStore.getPack = async (id) => ({
-    id,
-    name: 'Core',
-    position: 1,
-    cycle_id: 'cycle',
-    size: 0,
-    rotated: false,
-  })
+  packStore.getPack = async (id) => makePack({ id })
   const app = appWith((app) => {
     app.put(
       '/cards/:cardId/printings/:packId',
@@ -81,22 +74,14 @@ test.serial('packs, cycles, formats and traits take their id from the path', asy
   const packs: PackInput[] = []
   packStore.insertOrUpdatePack = async (pack) => {
     packs.push(pack)
-    return {
+    return makePack({
       id: pack.id,
       name: pack.name,
       position: pack.position,
       cycle_id: pack.cycle_id,
-      rotated: false,
-    }
+    })
   }
-  packStore.getPack = async (id) => ({
-    id,
-    name: 'Core',
-    position: 1,
-    cycle_id: 'cycle',
-    size: 0,
-    rotated: false,
-  })
+  packStore.getPack = async (id) => makePack({ id })
   const cycles: Cycle[] = []
   cycleStore.insertOrUpdateCycle = async (cycle) => {
     const row = { ...cycle, rotated: false }
@@ -106,7 +91,12 @@ test.serial('packs, cycles, formats and traits take their id from the path', asy
   const formats: FormatInput[] = []
   formatStore.insertOrUpdateFormat = async (format) => {
     formats.push(format)
-    return { id: format.id, name: format.name, supported: format.supported, position: 0 }
+    return makeFormat({
+      id: format.id,
+      name: format.name,
+      supported: format.supported,
+      position: 0,
+    })
   }
   const traits: Trait[] = []
   traitStore.insertOrUpdateTrait = async (trait) => {
