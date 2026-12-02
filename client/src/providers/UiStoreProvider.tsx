@@ -84,13 +84,13 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   const invalidateData = async () => {
     await refreshCache('/cards', '/packs', '/cycles', '/traits', '/formats')
 
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.CARDS })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.PACKS })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
-    queryClient.invalidateQueries({ queryKey: ResourceQueries.allFormatLegalities })
-    queryClient.invalidateQueries({ queryKey: ResourceQueries.allCardLegalities })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.CARDS })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PACKS })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allFormatLegalities })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allCardLegalities })
 
     await Promise.all([
       queryClient.refetchQueries({ queryKey: UiStoreQueries.CARDS, exact: true }),

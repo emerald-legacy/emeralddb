@@ -102,7 +102,7 @@ export function DecklistTabs(props: {
       await refreshDecklistCaches(decklistId)
       props.onDecklistUpdated()
       enqueueSnackbar('The decklist was published successfully!', { variant: 'success' })
-      queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+      void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
     },
     onError: (error) => {
       enqueueSnackbar(`The decklist couldn't be published: ${errorMessage(error)}!`, {
@@ -139,7 +139,7 @@ export function DecklistTabs(props: {
       .then(() => {
         props.onDecklistUpdated()
         enqueueSnackbar('The decklist was deleted successfully!', { variant: 'success' })
-        queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+        void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
       })
       .catch((error) => {
         enqueueSnackbar(`The decklist couldn't be deleted: ${errorMessage(error)}!`, {
@@ -170,7 +170,7 @@ export function DecklistTabs(props: {
       .then(() => {
         props.onDecklistUpdated()
         enqueueSnackbar('The decklist was unpublished successfully!', { variant: 'success' })
-        queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+        void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
       })
       .catch((error) => {
         enqueueSnackbar(`The decklist couldn't be unpublished: ${errorMessage(error)}!`, {

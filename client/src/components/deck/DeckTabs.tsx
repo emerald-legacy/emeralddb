@@ -88,7 +88,7 @@ export function DeckTabs(props: {
         props.onDeckUpdated()
         setCurrentDeckId(undefined)
         enqueueSnackbar('The deck was deleted successfully!', { variant: 'success' })
-        queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+        void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
       })
       .catch((error) => {
         console.log(error)

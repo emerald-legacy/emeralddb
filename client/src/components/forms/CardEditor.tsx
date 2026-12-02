@@ -248,7 +248,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
       // Update on existing card
       const changes = changedFields(originalCard, assembleCard())
       if (changes.length === 0) {
-        confirm({ description: 'No changes were made.', title: '' })
+        void confirm({ description: 'No changes were made.', title: '' })
       } else {
         const confirmationMessage = (
           <span>

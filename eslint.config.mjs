@@ -10,6 +10,15 @@ const typeAwareRules = {
   '@typescript-eslint/no-unsafe-call': 'error',
   '@typescript-eslint/no-unsafe-return': 'error',
   '@typescript-eslint/no-unsafe-argument': 'error',
+  // navigate only returns a Promise with React Router's data APIs, which the app doesn't use
+  '@typescript-eslint/no-floating-promises': [
+    'error',
+    {
+      allowForKnownSafeCalls: [
+        { from: 'package', package: 'react-router', name: 'NavigateFunction' },
+      ],
+    },
+  ],
 }
 
 const sharedRules = {
