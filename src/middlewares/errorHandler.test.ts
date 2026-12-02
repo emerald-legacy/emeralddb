@@ -31,6 +31,13 @@ test('an HttpError is sent as JSON with its status and message', async (t) => {
   t.deepEqual(response.body, { message: 'No' })
 })
 
+test('an HttpError with a list of messages sends the list', async (t) => {
+  const error = new HttpError(400, ['Glory is missing', 'Cost is missing'])
+  const response = await sendRequest(appThrowing(error), 'POST', '/async')
+  t.is(response.status, 400)
+  t.deepEqual(response.body, { message: ['Glory is missing', 'Cost is missing'] })
+})
+
 test('an HttpError without a message gets the status text', async (t) => {
   const response = await sendRequest(appThrowing(new HttpError(401)), 'POST', '/fail')
   t.is(response.status, 401)

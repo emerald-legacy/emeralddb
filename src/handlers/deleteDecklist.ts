@@ -6,22 +6,17 @@ import {
 } from '../gateways/storage/index'
 import { Request, Response } from 'express'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
+import { HttpError } from '../utils/HttpError'
 
-export async function handler(req: Request, res: Response): Promise<void> {
+export async function handler(req: Request<{ decklistId: string }>, res: Response): Promise<void> {
   const decklistId = req.params.decklistId
-  if (!decklistId) {
-    res.status(400).send()
-    return
-  }
   const decklist = await getDecklist(decklistId)
   if (!decklist) {
-    res.status(404).send()
-    return
+    throw new HttpError(404, 'The decklist does not exist')
   }
   const user = await requireCurrentUser(req)
   if (decklist.owner_id !== user.public_id) {
-    res.status(403).send()
-    return
+    throw new HttpError(403, 'Only the owner can delete a decklist')
   }
   await deleteDecklist(decklistId)
   if ((await getAllDecklistsForDeck(decklist.deck_id)).length === 0) {

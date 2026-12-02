@@ -35,7 +35,6 @@ export type {
   Cards$delete,
   Cards$create,
   Cards$rename,
-  CardInPacks$updateAll,
   CardInPacks$insertOrUpdate,
   CardInPacks$delete,
   Users$me,

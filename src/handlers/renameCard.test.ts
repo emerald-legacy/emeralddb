@@ -3,7 +3,9 @@ import test from 'ava'
 import express from 'express'
 import type { CardInput } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
+import { errorHandler } from '../middlewares/errorHandler'
 import { makeCard, sendRequest } from '../testUtils'
+import { fakeTransactions } from '../fakeTransactions'
 import { handler } from './renameCard'
 // `import = require` keeps the module objects assignable, so the tests can stub their
 // exports. The handler sees the stubs through the re-exports in gateways/storage.
@@ -21,10 +23,13 @@ const existing = makeCard({
   type: 'character',
 })
 
+const isInTransaction = fakeTransactions()
+
 function rename(body: Record<string, string>) {
   const app = express()
   app.use(express.json())
   app.post('/rename', asyncHandler(handler))
+  app.use(errorHandler)
   return sendRequest(app, 'POST', '/rename', body)
 }
 
@@ -80,7 +85,7 @@ test.serial('renaming onto a different existing card is rejected with 400', asyn
   })
 
   t.is(response.status, 400)
-  t.is(response.body, 'Card with id card-b already exists.')
+  t.deepEqual(response.body, { message: 'Card with id card-b already exists.' })
   t.is(inserted.length, 0, 'must not write when the target id belongs to another card')
   t.deepEqual(deleted, [])
 })
@@ -111,10 +116,12 @@ test.serial(
     const deleted: string[] = []
     cardStore.getCard = async (id) => (id === 'card-a' ? { ...existing } : undefined)
     cardStore.insertOrUpdateCard = async (card) => {
+      t.true(isInTransaction(), 'the new card is inserted in the transaction')
       inserted.push(card)
       return makeCard({ id: card.id, name: card.name })
     }
     cardStore.deleteCard = async (id) => {
+      t.true(isInTransaction(), 'the old card is deleted in the transaction')
       deleted.push(id)
     }
     rulingStore.getAllRulingsForCard = async () => []

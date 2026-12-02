@@ -1,4 +1,5 @@
 import {
+  inTransaction,
   insertOrUpdateCard,
   insertOrUpdateCardInPack,
   insertOrUpdatePack,
@@ -7,7 +8,7 @@ import {
 import { Pack, Pack$import, Trait } from '@5rdb/api'
 import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
-import * as Express from 'express'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Pack$import['request']['body']>({
@@ -20,22 +21,20 @@ export const schema = {
   }),
 }
 
-export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Express.Response
-): Promise<Pack | undefined> {
-  if (!req.body?.pack?.name) {
-    res.status(400).send()
-    return
+export async function handler(req: ValidatedRequest<typeof schema>): Promise<Pack> {
+  if (!req.body.pack.name) {
+    throw new HttpError(400, 'The pack has no name')
   }
   console.log(`Import pack ${req.body.pack.name}...`)
-  // Traits first: the cards refer to them
-  await Promise.all((req.body.traits ?? []).map(async (trait) => await insertOrUpdateTrait(trait)))
-  await insertOrUpdatePack(req.body.pack)
-  await Promise.all(req.body.cards.map(async (card) => await insertOrUpdateCard(card)))
-  await Promise.all(
-    req.body.cardsInPack.map(async (cardInPack) => await insertOrUpdateCardInPack(cardInPack))
-  )
+  const { pack, cards, cardsInPack, traits = [] } = req.body
+  // All or nothing, so a failed import doesn't leave half a pack
+  await inTransaction(async () => {
+    // Traits first: the cards refer to them
+    await Promise.all(traits.map((trait) => insertOrUpdateTrait(trait)))
+    await insertOrUpdatePack(pack)
+    await Promise.all(cards.map((card) => insertOrUpdateCard(card)))
+    await Promise.all(cardsInPack.map((cardInPack) => insertOrUpdateCardInPack(cardInPack)))
+  })
   console.log(`Successfully imported pack ${req.body.pack.name}`)
   return req.body.pack
 }

@@ -1,11 +1,11 @@
-import { pg } from './pg'
+import { db } from './transaction'
 import { DecklistComment } from '@5rdb/api'
 import { v4 as uuid } from 'uuid'
 
 export const TABLE = 'decklist_comments'
 
 export async function getAllCommentsForDecklist(decklistId: string): Promise<DecklistComment[]> {
-  return pg(TABLE).where('decklist_id', decklistId)
+  return db()(TABLE).where('decklist_id', decklistId)
 }
 
 export async function insertComment(
@@ -13,13 +13,13 @@ export async function insertComment(
 ): Promise<DecklistComment> {
   const id = uuid()
   const now = new Date()
-  return pg(TABLE)
+  return db()(TABLE)
     .insert({ ...comment, id: id, created_at: now }, '*')
     .then(([row]) => row)
 }
 
 export async function getComment(commentId: string): Promise<DecklistComment | undefined> {
-  return pg(TABLE).where('id', commentId).first()
+  return db()(TABLE).where('id', commentId).first()
 }
 
 export async function editComment(
@@ -27,7 +27,7 @@ export async function editComment(
   newText: string
 ): Promise<DecklistComment | undefined> {
   const now = new Date()
-  const result = await pg(TABLE)
+  const result = await db()(TABLE)
     .where('id', commentId)
     .update({ comment: newText, edited_at: now })
     .returning('*')
@@ -35,9 +35,9 @@ export async function editComment(
 }
 
 export async function deleteComment(commentId: string): Promise<void> {
-  const childComments = await pg(TABLE).where('parent_comment_id', commentId)
+  const childComments = await db()(TABLE).where('parent_comment_id', commentId)
   for (const comment of childComments) {
     await deleteComment(comment.id)
   }
-  await pg(TABLE).where('id', commentId).delete()
+  await db()(TABLE).where('id', commentId).delete()
 }

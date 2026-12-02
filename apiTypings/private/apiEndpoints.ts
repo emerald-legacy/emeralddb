@@ -124,11 +124,6 @@ export interface Decks$create {
   response: Deck
 }
 
-export interface CardInPacks$updateAll {
-  request: { body: { cardsInPacks: CardInPack[] } }
-  response: CardInPack[]
-}
-
 export interface CardInPacks$insertOrUpdate {
   request: { body: { cardInPack: CardInPack } }
 }

@@ -36,7 +36,6 @@ import * as deleteDecklist from './handlers/deleteDecklist'
 import * as deleteRuling from './handlers/deleteRuling'
 import * as getCurrentUser from './handlers/getCurrentUser'
 import * as updateUser from './handlers/updateUser'
-import * as updateCardsInPack from './handlers/updateCardsInPack'
 import * as updateCardInPack from './handlers/updateCardInPack'
 import * as deleteCardInPack from './handlers/deleteCardInPack'
 import * as createDecklistComment from './handlers/createDecklistComment'
@@ -106,13 +105,6 @@ export default (): Router => {
   )
   api.put('/packs/rotate/:id', authorizedOnly, w(dataAdminOnly), w(rotatePack.handler))
   api.get('/packs/export/:id', w(exportPack.handler))
-  api.post(
-    '/cards-in-packs',
-    authorizedOnly,
-    w(dataAdminOnly),
-    validate(updateCardsInPack.schema),
-    w(updateCardsInPack.handler)
-  )
   api.put(
     '/cards-in-packs',
     authorizedOnly,

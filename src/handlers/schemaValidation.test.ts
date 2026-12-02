@@ -4,7 +4,6 @@ import { validate } from '../middlewares/validator'
 import { schema as createCycleSchema } from './createCycle'
 import { schema as createPackSchema } from './createPack'
 import { schema as importPackSchema } from './importPack'
-import { schema as updateCardsInPackSchema } from './updateCardsInPack'
 import { schema as updateCardInPackSchema } from './updateCardInPack'
 import { schema as deleteCardInPackSchema } from './deleteCardInPack'
 import { schema as insertOrUpdateFormatSchema } from './insertOrUpdateFormat'
@@ -133,18 +132,6 @@ test('importPack rejects a missing required array', (t) => {
 
 // --- cards-in-packs --------------------------------------------------------
 
-test('updateCardsInPack accepts a cardsInPacks array', (t) => {
-  assertAccepted(t, updateCardsInPackSchema, { cardsInPacks: [] })
-  assertAccepted(t, updateCardsInPackSchema, {
-    cardsInPacks: [{ card_id: 'c', pack_id: 'p', quantity: 3, position: '1' }],
-  })
-})
-
-test('updateCardsInPack rejects a missing array and entries without ids', (t) => {
-  assertRejected(t, updateCardsInPackSchema, {}, 'missing cardsInPacks')
-  assertRejected(t, updateCardsInPackSchema, { cardsInPacks: [{ card_id: 'c' }] }, 'no pack_id')
-})
-
 test('updateCardInPack accepts a wrapped cardInPack with empty strings', (t) => {
   assertAccepted(t, updateCardInPackSchema, {
     cardInPack: {
@@ -223,6 +210,18 @@ test('createDecklist rejects an empty format (required, non-empty)', (t) => {
     version_number: '0.1',
     cards: {},
   })
+})
+
+test('createDecklist accepts a description of 50,000 characters, not more', (t) => {
+  const decklist = {
+    deck_id: 'deck-1',
+    format: 'emerald',
+    name: 'Deck',
+    version_number: '1.0',
+    cards: {},
+  }
+  assertAccepted(t, createDecklistSchema, { ...decklist, description: 'x'.repeat(50_000) })
+  assertRejected(t, createDecklistSchema, { ...decklist, description: 'x'.repeat(50_001) })
 })
 
 test('createDecklist rejects an empty name (required, non-empty)', (t) => {
@@ -365,6 +364,15 @@ test('createDecklistComment accepts a reply (with parent_comment_id)', (t) => {
 
 test('updateDecklistComment accepts { comment }', (t) => {
   assertAccepted(t, updateCommentSchema, { comment: 'edited' })
+})
+
+test('comments may have 10,000 characters, not more', (t) => {
+  const longest = 'x'.repeat(10_000)
+  const tooLong = 'x'.repeat(10_001)
+  assertAccepted(t, createCommentSchema, { comment: longest, decklist_id: 'd1' })
+  assertRejected(t, createCommentSchema, { comment: tooLong, decklist_id: 'd1' })
+  assertAccepted(t, updateCommentSchema, { comment: longest })
+  assertRejected(t, updateCommentSchema, { comment: tooLong })
 })
 
 // --- null-valued optional fields -------------------------------------------

@@ -1,10 +1,10 @@
 import { insertDeckOnce, getDecklist, insertDecklist } from '../gateways/storage'
-import { Response } from 'express'
 import Joi from 'joi'
 import { v4 as uuid } from 'uuid'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Deck, Decks$create } from '@5rdb/api'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Decks$create['request']['body']>({
@@ -13,10 +13,7 @@ export const schema = {
   }),
 }
 
-export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Response
-): Promise<Deck | undefined> {
+export async function handler(req: ValidatedRequest<typeof schema>): Promise<Deck> {
   const user = await requireCurrentUser(req)
   // Creating is idempotent with an id from the client: a retry returns the deck created
   // first, without a second copy of the forked version
@@ -24,8 +21,7 @@ export async function handler(
   const saved = await insertDeckOnce({ id, owner_id: user.public_id, forked_from: forkedFrom })
   if (!saved.inserted) {
     if (saved.deck.owner_id !== user.public_id) {
-      res.status(409).send('A deck with this id exists already')
-      return
+      throw new HttpError(409, 'A deck with this id exists already')
     }
     return saved.deck
   }
