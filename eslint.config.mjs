@@ -71,7 +71,8 @@ export default [
     files: ['src/**/*.ts'],
     ignores: [
       'src/gateways/storage/private/transaction.ts',
-      'src/gateways/storage/private/transaction.test.ts',
+      // Checks what other connections see, outside the transaction
+      'src/gateways/storage/private/transaction.contract.ts',
       // Its own transaction, outside the server
       'src/scripts/importFromProd.ts',
     ],
