@@ -114,7 +114,7 @@ export function CardDetailView(): JSX.Element {
     if (!confirmed) return
     privateApi.Card.delete({
       cardId: card.id,
-      body: { replacementCardId: deletionReplacementCardId },
+      query: { replacement: deletionReplacementCardId || undefined },
     })
       .then(() => Promise.all([invalidateData(), refreshCache(`/cards/${card.id}`, '/decklists')]))
       .then(() => {

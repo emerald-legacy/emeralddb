@@ -76,9 +76,9 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   function createComment() {
     setIsSaving(true)
     privateApi.Comment.create({
+      decklistId: props.decklistId,
       body: {
         comment: newComment,
-        decklist_id: props.decklistId,
       },
     })
       .then(() => {

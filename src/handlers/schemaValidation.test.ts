@@ -5,10 +5,8 @@ import { schema as createCycleSchema } from './createCycle'
 import { schema as createPackSchema } from './createPack'
 import { schema as importPackSchema } from './importPack'
 import { schema as updateCardInPackSchema } from './updateCardInPack'
-import { schema as deleteCardInPackSchema } from './deleteCardInPack'
 import { schema as insertOrUpdateFormatSchema } from './insertOrUpdateFormat'
 import { schema as updateTraitSchema } from './updateTrait'
-import { schema as deleteTraitSchema } from './deleteTrait'
 import { schema as createDeckSchema } from './createDeck'
 import { schema as createDecklistSchema } from './createDecklist'
 import { schema as validateDecklistSchema } from './validateDecklist'
@@ -61,7 +59,6 @@ function assertRejected(
 
 test('createCycle accepts the real client payload', (t) => {
   assertAccepted(t, createCycleSchema, {
-    id: 'core',
     name: 'Core Set',
     size: 100,
     position: 1,
@@ -70,12 +67,11 @@ test('createCycle accepts the real client payload', (t) => {
 })
 
 test('createCycle rejects a missing required field', (t) => {
-  assertRejected(t, createCycleSchema, { id: 'core', size: 100, position: 1, publisher: 'x' })
+  assertRejected(t, createCycleSchema, { size: 100, position: 1, publisher: 'x' })
 })
 
 test('createCycle rejects an unknown key', (t) => {
   assertRejected(t, createCycleSchema, {
-    id: 'core',
     name: 'Core',
     size: 100,
     position: 1,
@@ -84,15 +80,24 @@ test('createCycle rejects an unknown key', (t) => {
   })
 })
 
+test('createCycle rejects an id in the body, it is in the path', (t) => {
+  assertRejected(t, createCycleSchema, {
+    id: 'core',
+    name: 'Core',
+    size: 100,
+    position: 1,
+    publisher: 'x',
+  })
+})
+
 // --- createPack ------------------------------------------------------------
 
 test('createPack accepts the minimal (ManageCyclesView) payload', (t) => {
-  assertAccepted(t, createPackSchema, { cycle_id: 'core', name: 'Pack', id: 'pack1', position: 1 })
+  assertAccepted(t, createPackSchema, { cycle_id: 'core', name: 'Pack', position: 1 })
 })
 
 test('createPack accepts the full (EditPackView) payload', (t) => {
   assertAccepted(t, createPackSchema, {
-    id: 'pack1',
     name: 'Pack',
     position: 1,
     cycle_id: 'core',
@@ -132,48 +137,48 @@ test('importPack rejects a missing required array', (t) => {
 
 // --- cards-in-packs --------------------------------------------------------
 
-test('updateCardInPack accepts a wrapped cardInPack with empty strings', (t) => {
+test('updateCardInPack accepts a printing with empty strings', (t) => {
   assertAccepted(t, updateCardInPackSchema, {
-    cardInPack: {
-      card_id: 'c',
-      pack_id: 'p',
-      flavor: '',
-      illustrator: '',
-      image_url: '',
-      position: '',
-      quantity: 0,
-      rotated: false,
-    },
+    flavor: '',
+    illustrator: '',
+    image_url: '',
+    position: '',
+    quantity: 0,
+    rotated: false,
   })
 })
 
-test('deleteCardInPack accepts a wrapped cardInPack', (t) => {
-  assertAccepted(t, deleteCardInPackSchema, { cardInPack: { card_id: 'c', pack_id: 'p' } })
+test('updateCardInPack rejects the ids in the body, they are in the path', (t) => {
+  assertRejected(t, updateCardInPackSchema, { card_id: 'c', pack_id: 'p', rotated: false })
 })
 
 // --- formats / traits ------------------------------------------------------
 
-test('insertOrUpdateFormat accepts a wrapped format with null optionals', (t) => {
+test('insertOrUpdateFormat accepts a format with null optionals', (t) => {
   assertAccepted(t, insertOrUpdateFormatSchema, {
-    format: {
-      id: 'std',
-      name: 'Standard',
-      legal_packs: [],
-      supported: true,
-      position: 0,
-      maintainer: null,
-      description: null,
-      info_link: null,
-    },
+    name: 'Standard',
+    legal_packs: [],
+    supported: true,
+    position: 0,
+    maintainer: null,
+    description: null,
+    info_link: null,
   })
 })
 
-test('updateTrait accepts a wrapped trait', (t) => {
-  assertAccepted(t, updateTraitSchema, { trait: { id: 'water', name: 'Water' } })
+test('insertOrUpdateFormat rejects a missing name or an id in the body', (t) => {
+  assertRejected(t, insertOrUpdateFormatSchema, { supported: true, position: 0 })
+  assertRejected(t, insertOrUpdateFormatSchema, {
+    id: 'std',
+    name: 'Standard',
+    supported: true,
+    position: 0,
+  })
 })
 
-test('deleteTrait accepts a wrapped trait', (t) => {
-  assertAccepted(t, deleteTraitSchema, { trait: { id: 'water', name: 'Water' } })
+test('updateTrait accepts a name and rejects an id in the body', (t) => {
+  assertAccepted(t, updateTraitSchema, { name: 'Water' })
+  assertRejected(t, updateTraitSchema, { id: 'water', name: 'Water' })
 })
 
 // --- createDeck ------------------------------------------------------------
@@ -326,8 +331,12 @@ test('createRuling rejects an empty text (required, non-empty)', (t) => {
   assertRejected(t, createRulingSchema, { card_id: 'c', text: '', source: '', link: '' })
 })
 
-test('updateRuling accepts a numeric id (regression)', (t) => {
-  assertAccepted(t, updateRulingSchema, {
+test('updateRuling accepts a ruling without id', (t) => {
+  assertAccepted(t, updateRulingSchema, { card_id: 'c', text: 'ruling', source: '', link: '' })
+})
+
+test('updateRuling rejects an id in the body, it is in the path', (t) => {
+  assertRejected(t, updateRulingSchema, {
     id: 5,
     card_id: 'c',
     text: 'ruling',
@@ -336,26 +345,19 @@ test('updateRuling accepts a numeric id (regression)', (t) => {
   })
 })
 
-test('updateRuling rejects a non-numeric id', (t) => {
-  assertRejected(t, updateRulingSchema, {
-    id: 'not-a-number',
-    card_id: 'c',
-    text: 'x',
-    source: 'x',
-    link: 'x',
-  })
-})
-
 // --- comments --------------------------------------------------------------
 
 test('createDecklistComment accepts a top-level comment (no parent_comment_id)', (t) => {
-  assertAccepted(t, createCommentSchema, { comment: 'nice', decklist_id: 'd1' })
+  assertAccepted(t, createCommentSchema, { comment: 'nice' })
+})
+
+test('createDecklistComment rejects a decklist id in the body, it is in the path', (t) => {
+  assertRejected(t, createCommentSchema, { comment: 'nice', decklist_id: 'd1' })
 })
 
 test('createDecklistComment accepts a reply (with parent_comment_id)', (t) => {
   assertAccepted(t, createCommentSchema, {
     comment: 'reply',
-    decklist_id: 'd1',
     parent_comment_id: 'c1',
   })
 })
@@ -367,8 +369,8 @@ test('updateDecklistComment accepts { comment }', (t) => {
 test('comments may have 10,000 characters, not more', (t) => {
   const longest = 'x'.repeat(10_000)
   const tooLong = 'x'.repeat(10_001)
-  assertAccepted(t, createCommentSchema, { comment: longest, decklist_id: 'd1' })
-  assertRejected(t, createCommentSchema, { comment: tooLong, decklist_id: 'd1' })
+  assertAccepted(t, createCommentSchema, { comment: longest })
+  assertRejected(t, createCommentSchema, { comment: tooLong })
   assertAccepted(t, updateCommentSchema, { comment: longest })
   assertRejected(t, updateCommentSchema, { comment: tooLong })
 })
@@ -414,13 +416,7 @@ test('createDecklist rejects server-owned fields', (t) => {
 })
 
 test('updateRuling accepts null source and link', (t) => {
-  assertAccepted(t, updateRulingSchema, {
-    id: 5,
-    card_id: 'c',
-    text: 'ruling',
-    source: null,
-    link: null,
-  })
+  assertAccepted(t, updateRulingSchema, { card_id: 'c', text: 'ruling', source: null, link: null })
 })
 
 test('createRuling accepts null source and link', (t) => {
@@ -429,13 +425,16 @@ test('createRuling accepts null source and link', (t) => {
 
 test('createPack accepts null optional fields', (t) => {
   assertAccepted(t, createPackSchema, {
-    id: 'pack1',
     name: 'Pack',
     position: 1,
     cycle_id: 'core',
     publisher_id: null,
     released_at: null,
     rotated: null,
-    size: null,
   })
+})
+
+test('createPack rejects an id or a size in the body', (t) => {
+  assertRejected(t, createPackSchema, { id: 'p', name: 'Pack', position: 1, cycle_id: 'core' })
+  assertRejected(t, createPackSchema, { size: 1, name: 'Pack', position: 1, cycle_id: 'core' })
 })

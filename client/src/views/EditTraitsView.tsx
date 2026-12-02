@@ -55,11 +55,7 @@ export function EditTraitsView(): JSX.Element {
   }
 
   function saveTrait() {
-    privateApi.Trait.update({
-      body: {
-        trait: { id: traitId, name: traitName },
-      },
-    })
+    privateApi.Trait.update({ id: traitId, body: { name: traitName } })
       .then(() => invalidateData())
       .then(() => {
         setModalOpen(false)
@@ -84,11 +80,7 @@ export function EditTraitsView(): JSX.Element {
   async function confirmDeleteTrait() {
     if (!traitToDelete) return
     try {
-      await privateApi.Trait.delete({
-        body: {
-          trait: traitToDelete,
-        },
-      })
+      await privateApi.Trait.delete({ id: traitToDelete.id })
       await invalidateData()
       enqueueSnackbar('Successfully deleted trait!', { variant: 'success' })
       closeDeleteDialog()

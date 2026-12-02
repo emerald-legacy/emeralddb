@@ -17,8 +17,8 @@ import { resolveCardPackIds } from './resolveCardPackIds'
 import { HttpError } from '../utils/HttpError'
 
 export const schema = {
-  body: Joi.object<Cards$delete['request']['body']>({
-    replacementCardId: Joi.string().allow('', null),
+  query: Joi.object<NonNullable<Cards$delete['request']['query']>>({
+    replacement: Joi.string().allow(''),
   }),
 }
 
@@ -74,16 +74,16 @@ export async function deleteCardReferences(existingCard: Card): Promise<void> {
 }
 
 export async function handler(
-  req: ValidatedRequest<typeof schema>,
+  req: ValidatedRequest<typeof schema, Cards$delete['request']['params']>,
   res: Express.Response
 ): Promise<void> {
   const cardId = req.params.cardId
   console.log('delete card ' + cardId)
   const existingCard = await getCard(cardId)
   if (!existingCard) {
-    throw new HttpError(400, `Card with id ${cardId} doesn't exist.`)
+    throw new HttpError(404, `Card with id ${cardId} doesn't exist.`)
   }
-  const replacementCardId = req.body.replacementCardId
+  const replacementCardId = req.query.replacement
   const replacementCard = replacementCardId ? await getCard(replacementCardId) : undefined
   if (replacementCardId && !replacementCard) {
     throw new HttpError(400, `Replacement Card with id ${replacementCardId} doesn't exist.`)
@@ -112,5 +112,5 @@ export async function handler(
     await deleteCardReferences(existingCard)
     await deleteCard(existingCard.id)
   })
-  res.status(200).send()
+  res.status(204).end()
 }

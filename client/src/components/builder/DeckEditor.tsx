@@ -43,9 +43,9 @@ import { useFormatLegality } from '../../hooks/useFormatLegality'
 
 const deckApi: DeckApi = {
   createDeck: (deckId) =>
-    privateApi.Deck.create({ body: { id: deckId } }).then((response) => response.data()),
+    privateApi.Deck.create({ deckId, body: {} }).then((response) => response.data()),
   deleteDeck: (deckId) => privateApi.Deck.delete({ deckId }),
-  createDecklist: (body) => privateApi.Decklist.create({ body }),
+  createDecklist: (decklistId, body) => privateApi.Decklist.create({ decklistId, body }),
 }
 
 const PREFIX = 'DeckEditor'

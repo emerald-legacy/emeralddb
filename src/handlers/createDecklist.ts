@@ -1,6 +1,6 @@
 import { getDeck, insertDecklistOnce } from '../gateways/storage/index'
 import Joi from 'joi'
-import { v4 as uuid } from 'uuid'
+import { validate as isUuid } from 'uuid'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Decklist, Decklists$create } from '@5rdb/api'
 import { resolveCardPackIds } from './resolveCardPackIds'
@@ -14,7 +14,6 @@ const MAX_DESCRIPTION_LENGTH = 50_000
 
 export const schema = {
   body: Joi.object<Decklists$create['request']['body']>({
-    id: Joi.string().uuid(),
     deck_id: Joi.string().required(),
     format: Joi.string().required(),
     name: Joi.string().required(),
@@ -25,9 +24,17 @@ export const schema = {
   }),
 }
 
-export async function handler(req: ValidatedRequest<typeof schema>): Promise<Decklist> {
+// Idempotent with the client's id: a retry or a second click adds no second version
+export async function handler(
+  req: ValidatedRequest<typeof schema, Decklists$create['request']['params']>
+): Promise<Decklist> {
+  const id = req.params.decklistId
+  if (!isUuid(id)) {
+    throw new HttpError(400, 'The decklist id must be a UUID')
+  }
   const user = await requireCurrentUser(req)
-  const deck = await getDeck(req.body.deck_id)
+  const decklist = req.body
+  const deck = await getDeck(decklist.deck_id)
   if (!deck) {
     throw new HttpError(404, 'The deck does not exist')
   }
@@ -36,13 +43,11 @@ export async function handler(req: ValidatedRequest<typeof schema>): Promise<Dec
   }
   console.log('Create decklist for user ' + user.public_id)
 
-  let cardPackIds = req.body.card_pack_ids
+  let cardPackIds = decklist.card_pack_ids
   if (!cardPackIds) {
-    cardPackIds = await resolveCardPackIds(Object.keys(req.body.cards), req.body.format)
+    cardPackIds = await resolveCardPackIds(Object.keys(decklist.cards), decklist.format)
   }
 
-  // Idempotent with an id from the client: a retry or a second click adds no second version
-  const { id = uuid(), ...decklist } = req.body
   const clans = await deckClans(decklist.cards, decklist.format)
   const saved = await insertDecklistOnce({
     ...decklist,

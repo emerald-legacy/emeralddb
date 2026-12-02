@@ -46,15 +46,19 @@ function stubStores(): Map<string, Decklist> {
   return decklists
 }
 
-function save(body: unknown) {
+function save({ id, ...body }: { id: string; [key: string]: unknown }) {
   const app = express()
   app.use(express.json())
   app.use((req, _res, next) => {
     req.auth = { iss: '', sub: alice.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()
   })
-  app.put('/decklists', validate(createDecklist.schema), asyncHandler(createDecklist.handler))
-  return sendRequest(app, 'PUT', '/decklists', body)
+  app.put(
+    '/decklists/:decklistId',
+    validate(createDecklist.schema),
+    asyncHandler(createDecklist.handler)
+  )
+  return sendRequest(app, 'PUT', `/decklists/${id}`, body)
 }
 
 test.serial('saving the same version twice adds it once and returns it both times', async (t) => {
@@ -75,14 +79,6 @@ test.serial('an id that is already a version of another deck is a 409', async (t
   t.is(response.status, 409)
   t.is(decklists.size, 1)
   t.is(decklists.get(versionId)?.deck_id, firstDeck.id)
-})
-
-test.serial('without an id, the server picks one and every save adds a version', async (t) => {
-  const decklists = stubStores()
-  const { id: _id, ...withoutId } = newVersion
-  await save(withoutId)
-  await save(withoutId)
-  t.is(decklists.size, 2)
 })
 
 test.serial('an id that is not a UUID is rejected', async (t) => {

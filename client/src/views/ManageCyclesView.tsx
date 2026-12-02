@@ -124,11 +124,11 @@ export function ManageCyclesView(): JSX.Element {
       confirmationText: 'Create',
     })
     if (!confirmed) return
-    privateApi.Pack.create({
+    privateApi.Pack.save({
+      id: packId,
       body: {
         cycle_id: editedCycleId,
         name: packName,
-        id: packId,
         position: packPosition,
       },
     })
@@ -147,9 +147,9 @@ export function ManageCyclesView(): JSX.Element {
       confirmationText: 'Create',
     })
     if (!confirmed) return
-    privateApi.Cycle.create({
+    privateApi.Cycle.save({
+      id: newCycleId,
       body: {
-        id: newCycleId,
         name: cycleName,
         size: cycleSize,
         position: cyclePosition,

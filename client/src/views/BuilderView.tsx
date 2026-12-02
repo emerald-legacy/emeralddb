@@ -1,23 +1,18 @@
-import { DeckWithVersions } from '@5rdb/api'
 import { Box, Grid, Typography } from '@mui/material'
-import { useEffect, useState, type JSX } from 'react'
-import { privateApi } from '../api'
+import { useQueryClient } from '@tanstack/react-query'
+import type { JSX } from 'react'
 import { DeckTabs } from '../components/deck/DeckTabs'
+import { ResourceQueries } from '../hooks/resourceQueries'
+import { useUserDecks } from '../hooks/useUserDecks'
 import { useCurrentUser } from '../providers/UserProvider'
 
 export function BuilderView(): JSX.Element {
   const { currentUser } = useCurrentUser()
-  const [decks, setDecks] = useState<DeckWithVersions[]>([])
-
-  useEffect(() => {
-    // Wait for the user, so the request carries the token
-    if (currentUser) {
-      privateApi.Deck.findForUser().then((response) => setDecks(response.data()))
-    }
-  }, [currentUser])
+  const queryClient = useQueryClient()
+  const { data: decks = [] } = useUserDecks(currentUser?.public_id)
 
   function updateDecks() {
-    privateApi.Deck.findForUser().then((response) => setDecks(response.data()))
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks })
   }
 
   return (

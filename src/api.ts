@@ -66,7 +66,7 @@ export default (): Router => {
   api.get('/cards', w(getAllCards.handler))
   api.get('/cards/:cardId', w(getCardDetails.handler))
   api.get('/cards/:cardId/legality', w(getCardLegality))
-  api.post(
+  api.put(
     '/cards/:cardId',
     authorizedOnly,
     w(dataAdminOnly),
@@ -87,48 +87,47 @@ export default (): Router => {
     validate(renameCard.schema),
     w(renameCard.handler)
   )
-  api.put(
+  api.post(
     '/cards',
     authorizedOnly,
     w(dataAdminOnly),
     validate(createCard.schema),
     w(createCard.handler)
   )
-  api.get('/packs', w(getAllPacks.handler))
   api.put(
-    '/packs',
-    authorizedOnly,
-    w(dataAdminOnly),
-    validate(createPack.schema),
-    w(createPack.handler)
-  )
-  api.put(
-    '/packs/import',
-    authorizedOnly,
-    w(dataAdminOnly),
-    validate(importPack.schema),
-    w(importPack.handler)
-  )
-  api.put('/packs/rotate/:id', authorizedOnly, w(dataAdminOnly), w(rotatePack.handler))
-  api.get('/packs/export/:id', w(exportPack.handler))
-  api.put(
-    '/cards-in-packs',
+    '/cards/:cardId/printings/:packId',
     authorizedOnly,
     w(dataAdminOnly),
     validate(updateCardInPack.schema),
     w(updateCardInPack.handler)
   )
   api.delete(
-    '/cards-in-packs',
+    '/cards/:cardId/printings/:packId',
     authorizedOnly,
     w(dataAdminOnly),
-    validate(deleteCardInPack.schema),
     w(deleteCardInPack.handler)
   )
+  api.get('/packs', w(getAllPacks.handler))
+  api.post(
+    '/packs/import',
+    authorizedOnly,
+    w(dataAdminOnly),
+    validate(importPack.schema),
+    w(importPack.handler)
+  )
+  api.put(
+    '/packs/:id',
+    authorizedOnly,
+    w(dataAdminOnly),
+    validate(createPack.schema),
+    w(createPack.handler)
+  )
+  api.post('/packs/:id/rotate', authorizedOnly, w(dataAdminOnly), w(rotatePack.handler))
+  api.get('/packs/export/:id', w(exportPack.handler))
   api.get('/formats', w(getAllFormats.handler))
   api.get('/formats/:formatId/legality', validate(formatLegalitySchema), w(getFormatLegality))
   api.put(
-    '/formats',
+    '/formats/:id',
     authorizedOnly,
     w(dataAdminOnly),
     validate(insertOrUpdateFormat.schema),
@@ -136,33 +135,27 @@ export default (): Router => {
   )
   api.get('/cycles', w(getAllCycles.handler))
   api.put(
-    '/cycles',
+    '/cycles/:id',
     authorizedOnly,
     w(dataAdminOnly),
     validate(createCycle.schema),
     w(createCycle.handler)
   )
-  api.put('/cycles/rotate/:id', authorizedOnly, w(dataAdminOnly), w(rotateCycle.handler))
+  api.post('/cycles/:id/rotate', authorizedOnly, w(dataAdminOnly), w(rotateCycle.handler))
   api.get('/traits', w(getAllTraits.handler))
   api.put(
-    '/traits',
+    '/traits/:id',
     authorizedOnly,
     w(dataAdminOnly),
     validate(updateTrait.schema),
     w(updateTrait.handler)
   )
-  api.delete(
-    '/traits',
-    authorizedOnly,
-    w(dataAdminOnly),
-    validate(deleteTrait.schema),
-    w(deleteTrait.handler)
-  )
+  api.delete('/traits/:id', authorizedOnly, w(dataAdminOnly), w(deleteTrait.handler))
   api.get('/users/me', authorizedOnly, w(getCurrentUser.handler))
   api.put('/users/me', authorizedOnly, validate(updateUser.schema), w(updateUser.handler))
   api.get('/decks/:deckId', w(getDeck.handler))
-  api.post('/decks', authorizedOnly, w(getAllDecksForUser.handler))
-  api.put('/decks', authorizedOnly, validate(createDeck.schema), w(createDeck.handler))
+  api.get('/users/me/decks', authorizedOnly, w(getAllDecksForUser.handler))
+  api.put('/decks/:deckId', authorizedOnly, validate(createDeck.schema), w(createDeck.handler))
   api.delete('/decks/:deckId', authorizedOnly, w(deleteDeck.handler))
   api.get('/decklists', w(getAllPublishedDecklists.handler))
   api.get('/decklists/:decklistId', w(getDecklist.handler))
@@ -170,16 +163,21 @@ export default (): Router => {
   api.post('/decklists/:decklistId/unpublish', authorizedOnly, w(unpublishDecklist.handler))
   api.post('/decklists/validate', validate(validateDecklist.schema), w(validateDecklist.handler))
   api.delete('/decklists/:decklistId', authorizedOnly, w(deleteDecklist.handler))
-  api.put('/decklists', authorizedOnly, validate(createDecklist.schema), w(createDecklist.handler))
-  api.get('/rulings', w(getAllRulings.handler))
   api.put(
+    '/decklists/:decklistId',
+    authorizedOnly,
+    validate(createDecklist.schema),
+    w(createDecklist.handler)
+  )
+  api.get('/rulings', w(getAllRulings.handler))
+  api.post(
     '/rulings',
     authorizedOnly,
     w(rulesAdminOnly),
     validate(createRuling.schema),
     w(createRuling.handler)
   )
-  api.post(
+  api.put(
     '/rulings/:rulingId',
     authorizedOnly,
     w(rulesAdminOnly),
@@ -188,13 +186,13 @@ export default (): Router => {
   )
   api.delete('/rulings/:rulingId', authorizedOnly, w(rulesAdminOnly), w(deleteRuling.handler))
   api.get('/decklists/:decklistId/comments', w(getAllCommentsForDecklist.handler))
-  api.put(
-    '/comments',
+  api.post(
+    '/decklists/:decklistId/comments',
     authorizedOnly,
     validate(createDecklistComment.schema),
     w(createDecklistComment.handler)
   )
-  api.post(
+  api.put(
     '/comments/:id',
     authorizedOnly,
     validate(updateDecklistComment.schema),

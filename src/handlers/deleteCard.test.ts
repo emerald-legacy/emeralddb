@@ -148,11 +148,9 @@ test.serial('deleting a card with a replacement updates every decklist that had 
   const app = express()
   app.use(express.json())
   app.delete('/cards/:cardId', validate(deleteCard.schema), asyncHandler(deleteCard.handler))
-  const response = await sendRequest(app, 'DELETE', '/cards/old-card', {
-    replacementCardId: 'new-card',
-  })
+  const response = await sendRequest(app, 'DELETE', '/cards/old-card?replacement=new-card')
 
-  t.is(response.status, 200)
+  t.is(response.status, 204)
   t.deepEqual(updates, {
     // Didn't have the replacement: a printing that is legal in Emerald
     'emerald-deck': { cards: { 'new-card': 2 }, cardPackIds: { 'new-card': 'emerald-pack' } },

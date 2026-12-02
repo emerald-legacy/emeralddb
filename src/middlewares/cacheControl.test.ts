@@ -17,6 +17,9 @@ async function withServer(
   app.get('/api/users/me', (_req, res) => {
     res.json({})
   })
+  app.get('/api/users/me/decks', (_req, res) => {
+    res.json([])
+  })
   app.get('/api/auth0', (_req, res) => {
     res.json({})
   })
@@ -67,6 +70,8 @@ test('the current user is never cached', async (t) => {
   await withServer(async (get) => {
     const response = await get('/api/users/me')
     t.is(response.headers.get('cache-control'), 'no-store')
+    const decks = await get('/api/users/me/decks')
+    t.is(decks.headers.get('cache-control'), 'no-store')
   })
 })
 

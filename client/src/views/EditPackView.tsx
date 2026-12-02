@@ -51,9 +51,9 @@ function EditPackForm(props: { pack: Pack; cycles: Cycle[] }): JSX.Element {
   async function save() {
     setSaving(true)
     try {
-      await privateApi.Pack.create({
+      await privateApi.Pack.save({
+        id: pack.id,
         body: {
-          id: pack.id,
           name,
           position,
           cycle_id: cycleId,

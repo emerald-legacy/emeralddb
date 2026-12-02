@@ -7,7 +7,7 @@ import { jsonBody } from './jsonBody'
 function app() {
   const server = express()
   server.use(jsonBody)
-  server.put('/api/packs/import', (_req, res) => {
+  server.post('/api/packs/import', (_req, res) => {
     res.json({ parsed: true })
   })
   server.put('/api/decks', (req, res) => {
@@ -34,7 +34,7 @@ test('a large body is a JSON 413', async (t) => {
 })
 
 test('the pack import takes a large body', async (t) => {
-  const response = await sendRequest(app(), 'PUT', '/api/packs/import', largeBody)
+  const response = await sendRequest(app(), 'POST', '/api/packs/import', largeBody)
   t.is(response.status, 200)
   t.deepEqual(response.body, { parsed: true })
 })

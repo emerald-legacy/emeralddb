@@ -39,11 +39,7 @@ declare module 'knex/types/tables' {
       Partial<Pick<DecklistComment, 'comment' | 'edited_at'>>
     >
     formats: Knex.CompositeTableType<Format, FormatInput, Partial<FormatInput>>
-    packs: Knex.CompositeTableType<
-      Omit<Pack, 'size'>,
-      Omit<PackInput, 'size'>,
-      Partial<Omit<PackInput, 'size'>>
-    >
+    packs: Knex.CompositeTableType<Omit<Pack, 'size'>, PackInput, Partial<PackInput>>
     rulings: Ruling
     traits: Trait
     // public_id has a database default. Known mismatch: name and roles are nullable.

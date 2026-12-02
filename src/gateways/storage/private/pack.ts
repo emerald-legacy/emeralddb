@@ -33,7 +33,9 @@ export async function getPack(packId: string): Promise<Pack | undefined> {
 }
 
 // size isn't a column, but callers often pass a Pack from the API
-export async function insertOrUpdatePack(pack: PackInput): Promise<Omit<Pack, 'size'>> {
+export async function insertOrUpdatePack(
+  pack: PackInput & { size?: number }
+): Promise<Omit<Pack, 'size'>> {
   const { size: _size, ...packWithoutSize } = pack
   const [row] = await db()(TABLE)
     .insert({ ...packWithoutSize })

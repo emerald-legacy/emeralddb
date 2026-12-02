@@ -54,15 +54,15 @@ function stubStores(): Tables {
   return tables
 }
 
-function create(user: User, body: unknown) {
+function create(user: User, { id, ...body }: { id: string; [key: string]: unknown }) {
   const app = express()
   app.use(express.json())
   app.use((req, _res, next) => {
     req.auth = { iss: '', sub: user.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
     next()
   })
-  app.put('/decks', validate(createDeck.schema), asyncHandler(createDeck.handler))
-  return sendRequest(app, 'PUT', '/decks', body)
+  app.put('/decks/:deckId', validate(createDeck.schema), asyncHandler(createDeck.handler))
+  return sendRequest(app, 'PUT', `/decks/${id}`, body)
 }
 
 test.serial('creating the same deck twice creates it once and returns it both times', async (t) => {
@@ -94,11 +94,14 @@ test.serial("the id of someone else's deck is a 409 and copies nothing", async (
   t.deepEqual(tables.copies, [])
 })
 
-test.serial('without an id, the server picks one and every request creates a deck', async (t) => {
+test.serial('an id in the body is rejected, it is in the path', async (t) => {
   const tables = stubStores()
-  await create(alice, {})
-  await create(alice, {})
-  t.is(tables.decks.size, 2)
+  const app = express()
+  app.use(express.json())
+  app.put('/decks/:deckId', validate(createDeck.schema), asyncHandler(createDeck.handler))
+  const response = await sendRequest(app, 'PUT', `/decks/${deckId}`, { id: deckId })
+  t.is(response.status, 400)
+  t.is(tables.decks.size, 0)
 })
 
 test.serial('an id that is not a UUID is rejected', async (t) => {

@@ -10,6 +10,7 @@ import {
   Trait,
   Format,
   DeckValidation,
+  DecklistComment,
   FormatLegality,
   CardFormatsLegality,
 } from './baseTypes'
@@ -34,8 +35,6 @@ export type PackInput = Clearable<
     rotated?: boolean
     // A string in JSON, which the server converts to a Date
     released_at?: Date | string
-    // Ignored (the server computes it); accepted so a whole Pack can be sent
-    size?: number
   }
 >
 
@@ -58,7 +57,7 @@ export interface Cards$legality {
 }
 
 export interface Cards$update {
-  request: { params: { cardId: string }; body: CardInput }
+  request: { params: { cardId: string }; body: Omit<CardInput, 'id'> }
   response: Card
 }
 
@@ -76,11 +75,11 @@ export interface Cards$create {
 }
 
 export interface Cards$delete {
-  request: { params: { cardId: string }; body: { replacementCardId?: string } }
+  request: { params: { cardId: string }; query?: { replacement?: string } }
 }
 
 export interface Formats$insertOrUpdate {
-  request: { body: { format: FormatInput } }
+  request: { params: { id: string }; body: Omit<FormatInput, 'id'> }
   response: Format
 }
 
@@ -99,7 +98,7 @@ export interface Packs$findAll {
 }
 
 export interface Packs$create {
-  request: { body: PackInput }
+  request: { params: { id: string }; body: Omit<PackInput, 'id'> }
   response: Pack
 }
 
@@ -108,7 +107,7 @@ export interface Cycles$findAll {
 }
 
 export interface Cycles$create {
-  request: { body: CycleInput }
+  request: { params: { id: string }; body: Omit<CycleInput, 'id'> }
   response: Cycle
 }
 
@@ -126,17 +125,21 @@ export interface Users$update {
 }
 
 export interface Decks$create {
-  // id: a UUID chosen by the client; creating again with it returns the same deck
-  request: { body: { id?: string | undefined; forkedFrom?: string | undefined } }
+  // deckId: a UUID chosen by the client; creating again with it returns the same deck
+  request: { params: { deckId: string }; body: { forkedFrom?: string | undefined } }
   response: Deck
 }
 
 export interface CardInPacks$insertOrUpdate {
-  request: { body: { cardInPack: CardInPack } }
+  request: {
+    params: { cardId: string; packId: string }
+    body: Omit<CardInPack, 'card_id' | 'pack_id'>
+  }
+  response: CardInPack
 }
 
 export interface CardInPacks$delete {
-  request: { body: { cardInPack: CardInPack } }
+  request: { params: { cardId: string; packId: string } }
 }
 
 export interface Decks$find {
@@ -153,14 +156,13 @@ export interface Decks$delete {
 }
 
 export interface Decklists$create {
-  // id: a UUID chosen by the client; saving again with it returns the version saved before
+  // decklistId: a UUID chosen by the client; saving again with it returns the version saved before
   request: {
+    params: { decklistId: string }
     body: Omit<
       Decklist,
       'id' | 'created_at' | 'owner_id' | 'published_date' | 'primary_clan' | 'secondary_clan'
-    > & {
-      id?: string | undefined
-    }
+    >
   }
   response: Decklist
 }
@@ -203,7 +205,7 @@ export interface Ruling$create {
 }
 
 export interface Ruling$update {
-  request: { params: { rulingId: string }; body: Ruling }
+  request: { params: { rulingId: string }; body: Omit<Ruling, 'id'> }
   response: Ruling
 }
 
@@ -217,7 +219,11 @@ export interface DecklistComments$findForDecklist {
 }
 
 export interface DecklistComments$create {
-  request: { body: { comment: string; decklist_id: string; parent_comment_id?: string } }
+  request: {
+    params: { decklistId: string }
+    body: { comment: string; parent_comment_id?: string }
+  }
+  response: DecklistComment
 }
 
 export interface DecklistComments$delete {
@@ -255,11 +261,12 @@ export interface Pack$rotate {
 }
 
 export interface Traits$insertOrUpdate {
-  request: { body: { trait: Trait } }
+  request: { params: { id: string }; body: Omit<Trait, 'id'> }
+  response: Trait
 }
 
 export interface Traits$delete {
-  request: { body: { trait: Trait } }
+  request: { params: { id: string } }
 }
 
 export interface Traits$findAll {

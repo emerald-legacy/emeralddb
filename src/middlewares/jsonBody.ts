@@ -8,6 +8,6 @@ const parseJson = express.json({ limit: '100kb' })
 // Only the (admin-only) pack import may be large, so nobody can make the server parse megabytes
 export function jsonBody(req: Request, res: Response, next: NextFunction): void {
   const parse =
-    req.method === 'PUT' && req.path === '/api/packs/import' ? parsePackImport : parseJson
+    req.method === 'POST' && req.path === '/api/packs/import' ? parsePackImport : parseJson
   parse(req, res, next)
 }
