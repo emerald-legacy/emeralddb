@@ -17,7 +17,6 @@ export async function handler(req: Request<Cycles$rotate['request']['params']>):
     throw new HttpError(404, `Cycle ${req.params.id} doesn't exist.`)
   }
   const rotatedCycle = { ...cycle, rotated: true }
-  // All or nothing: the printings, packs and cycle agree on the rotation
   await inTransaction(async () => {
     const packsInCycle = (await getAllPacks()).filter((pack) => pack.cycle_id === cycle.id)
     await Promise.all(

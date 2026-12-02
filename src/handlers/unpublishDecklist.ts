@@ -17,7 +17,6 @@ export async function handler(
   }
   console.log(`Unpublish decklist ${decklist.id} for user ${user.public_id}!`)
   const unpublished = await unpublishDecklist(req.params.decklistId)
-  // Deleted in the meantime
   if (!unpublished) {
     throw new HttpError(404, 'The decklist does not exist')
   }

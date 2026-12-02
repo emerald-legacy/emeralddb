@@ -7,7 +7,6 @@ interface SentRequest {
   authorization: string | undefined
 }
 
-// Replaces fetch for one test and records what was sent
 function stubFetch(): SentRequest[] {
   const sent: SentRequest[] = []
   globalThis.fetch = async (input, init) => {
@@ -18,7 +17,6 @@ function stubFetch(): SentRequest[] {
   return sent
 }
 
-// The client logs failed renewals; keep the test output clean
 function silenceConsoleError(t: { teardown: (fn: () => void) => void }): void {
   const original = console.error
   console.error = () => {}
@@ -31,7 +29,6 @@ function auth0Error(code: string): Error {
   return Object.assign(new Error(code), { error: code })
 }
 
-// Serial: the token getter and fetch are global
 test.serial('a request that needs a login waits until Auth0 is set up', async (t) => {
   const sent = stubFetch()
   const request = privateApi.User.current()

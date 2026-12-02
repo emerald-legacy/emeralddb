@@ -80,7 +80,6 @@ test('for a deck, the card must be allowed in its clan', (t) => {
     legal: false,
     reason: 'clan',
   })
-  // Without a deck, the clan doesn't matter
   t.like(cardLegality(card({ allowed_clans: ['lion'] }), emerald), { legal: true })
 })
 

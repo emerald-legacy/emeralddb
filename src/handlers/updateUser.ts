@@ -14,7 +14,6 @@ export const schema = {
 export async function handler(req: ValidatedRequest<typeof schema>): Promise<User> {
   const dbUser = await requireCurrentUser(req)
   const updated = await updateUser({ id: dbUser.id, name: req.body.name })
-  // Deleted in the meantime
   if (!updated) {
     throw new HttpError(404, 'The user does not exist')
   }

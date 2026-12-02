@@ -29,7 +29,6 @@ test('a ruling with link and source has both in its embed', (t) => {
 })
 
 test('a ruling without a link has no URL in its embed (regression)', (t) => {
-  // An empty link made the embed throw, which crashed the whole server
   for (const link of ['', null, undefined]) {
     t.is(embedOf(ruling({ link })).url, undefined, String(link))
   }

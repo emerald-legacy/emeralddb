@@ -1,6 +1,5 @@
 import { Command } from './types'
 
-// What runCommand needs from an interaction; a ChatInputCommandInteraction has it all
 export interface ReplyableInteraction {
   replied: boolean
   deferred: boolean
@@ -13,10 +12,7 @@ const SORRY = {
   ephemeral: true,
 }
 
-/**
- * Runs a bot command. The bot runs in the same process as the API, so an error must never
- * escape: it is logged and the user gets a short reply instead.
- */
+// The bot runs in the API's process, so an error must never escape
 export async function runCommand<Interaction extends ReplyableInteraction>(
   command: Pick<Command, 'name'> & { handler(interaction: Interaction): Promise<unknown> },
   interaction: Interaction

@@ -10,7 +10,6 @@ import { removeLegacyToken } from '../utils/auth'
 export const UserContext = createContext<{
   currentUser: User | undefined
   setCurrentUser: (currentUser: User | undefined) => void
-  /** Why the logged-in user couldn't be loaded, if it failed */
   userError: string | undefined
   retryUser: () => void
   isDataAdmin: () => boolean
@@ -39,8 +38,8 @@ export function UserProvider(props: { children: ReactNode }): JSX.Element {
       try {
         return await getAccessTokenSilently()
       } catch (error) {
-        // With refresh tokens, Auth0 keeps the user when the login is gone (no or an
-        // expired refresh token). Log out locally, so the menu offers to log in again.
+        // With refresh tokens, Auth0 keeps the user after the login is gone: log out locally,
+        // so the menu offers to log in again
         if (isLoginRequired(error)) {
           await logout({ openUrl: false })
         }
@@ -50,7 +49,6 @@ export function UserProvider(props: { children: ReactNode }): JSX.Element {
     removeLegacyToken()
   }, [getAccessTokenSilently, logout])
 
-  // Auth0 knows whether the user is logged in; after a logout the user is loaded again.
   const queryKey = [Queries.USER, isAuthenticated]
   const userQuery = useQuery({
     queryKey,

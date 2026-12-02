@@ -15,7 +15,6 @@ const chipWidth = 104
 
 type Legality = 'legal' | 'restricted' | 'banned' | 'rotated' | 'not-legal'
 
-// The server's legality, as one chip
 function chipLegality(legality: CardLegalityInFormat | undefined): Legality {
   if (legality?.legal) {
     return legality.restricted ? 'restricted' : 'legal'

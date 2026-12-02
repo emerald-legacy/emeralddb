@@ -1,7 +1,6 @@
 import '../testEnv'
 import test from 'ava'
 import { withUsername, withUsernames } from './withUsernames'
-// `import = require` keeps the module object assignable, so the tests can stub its exports
 import userStore = require('../gateways/storage/private/user')
 
 test.serial('adds each owner’s name with a single lookup', async (t) => {
@@ -32,7 +31,6 @@ test.serial('adds each owner’s name with a single lookup', async (t) => {
 })
 
 test.serial('users without a name are shown as unknown', async (t) => {
-  // users.name is nullable
   userStore.getUserNames = async () => new Map([['public-x', null]])
 
   const result = await withUsernames([{ author_id: 'public-x' }], 'author_id')

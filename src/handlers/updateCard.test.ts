@@ -7,7 +7,6 @@ import { makeCard, sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { errorHandler } from '../middlewares/errorHandler'
 import * as updateCard from './updateCard'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import cardStore = require('../gateways/storage/private/card')
 import traitStore = require('../gateways/storage/private/trait')
 
@@ -28,7 +27,6 @@ function update(urlId: string, bodyId: string, changes: Partial<CardInput> = {})
   app.use(express.json())
   app.post('/cards/:cardId', validate(updateCard.schema), asyncHandler(updateCard.handler))
   app.use(errorHandler)
-  // A valid character, so that only the id decides
   const { id: _id, ...card } = makeCard({ allowed_clans: ['crab'], glory: 1 })
   return sendRequest(app, 'POST', `/cards/${urlId}`, {
     ...card,

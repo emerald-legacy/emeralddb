@@ -5,7 +5,6 @@ import type { User } from '@5rdb/api'
 import { sendRequest } from '../testUtils'
 import { asyncHandler } from '../utils/asyncHandler'
 import { requireRole } from './authorization'
-// `import = require` keeps the module object assignable, so the test can stub it
 import userStore = require('../gateways/storage/private/user')
 
 const admin: User = { id: 'auth0|admin', public_id: 'p-admin', name: 'A', roles: ['data_admin'] }
@@ -19,7 +18,6 @@ userStore.getOrInsertDBUser = async (id) => {
 
 function app(user: User | undefined) {
   const server = express()
-  // Stands in for authorizedOnly: the token's subject is the Auth0 id
   server.use((req, _res, next) => {
     if (user) {
       req.auth = { iss: '', sub: user.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }

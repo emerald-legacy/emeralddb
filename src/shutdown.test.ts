@@ -62,7 +62,6 @@ test.serial('a signal shuts down once, further signals are ignored', async (t) =
     (code) => exits.push(code)
   )
   t.teardown(() => {
-    // Only the listeners this test added
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGQUIT'] as const) {
       process
         .listeners(signal)
@@ -73,7 +72,6 @@ test.serial('a signal shuts down once, further signals are ignored', async (t) =
     }
   })
 
-  // Emitting calls the listeners without sending a real signal
   process.emit('SIGTERM')
   process.emit('SIGINT')
   await new Promise((resolve) => setTimeout(resolve, 10))

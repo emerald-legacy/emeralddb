@@ -32,7 +32,6 @@ export function FormatWithInfo(props: { format: Format }): JSX.Element {
         {props.format.description && (
           <Typography>
             <b>Description: </b>
-            {/* Plain text: React escapes it, and only the line breaks are kept */}
             {props.format.description.split('\n').map((line, index) => (
               <Fragment key={index}>
                 {index > 0 && <br />}

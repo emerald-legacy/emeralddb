@@ -45,8 +45,6 @@ export const UiStoreQueries = {
 export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   const queryClient = useQueryClient()
 
-  // Use TanStack Query for all data fetching with automatic caching. The API calls
-  // reject for an error status, so a failed load is an error and not empty data.
   const cardsQuery = useQuery({
     queryKey: UiStoreQueries.CARDS,
     queryFn: () => publicApi.Card.findAll().then((response) => response.data()),
@@ -74,7 +72,7 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   const traits = traitsQuery.data ?? []
   const formats = formatsQuery.data ?? []
   const formatsLoading = formatsQuery.isLoading
-  // Data that couldn't be loaded at all; a failed refetch keeps the data it had
+  // Only a failed first load: a failed refetch keeps its data
   const failedQuery = queries.find((query) => query.error && query.data === undefined)
 
   // Compute relevant formats
@@ -83,7 +81,6 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   // Check if any query is loading
   const isLoading = formatsLoading
 
-  // Refresh the browser cache first, so the refetches below get the fresh data
   const invalidateData = async () => {
     await refreshCache('/cards', '/packs', '/cycles', '/traits', '/formats')
 
@@ -92,7 +89,6 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
     queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
     queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
     queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
-    // Bans, printings and legal packs decide the legality
     queryClient.invalidateQueries({ queryKey: ResourceQueries.allFormatLegalities })
     queryClient.invalidateQueries({ queryKey: ResourceQueries.allCardLegalities })
 

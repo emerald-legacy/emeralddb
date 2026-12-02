@@ -10,7 +10,6 @@ export interface Config {
 
 export interface Command {
   name: string
-  // Only what registerCommands needs from a SlashCommandBuilder
   command: { toJSON(): RESTPostAPIChatInputApplicationCommandsJSONBody }
   handler(interaction: ChatInputCommandInteraction): Promise<unknown>
 }
@@ -29,7 +28,6 @@ export interface CardPackInput {
 export interface RulingInput {
   id: number
   text: string
-  // Optional for data admins: empty or missing in the database
   source?: string | null
   link?: string | null
 }

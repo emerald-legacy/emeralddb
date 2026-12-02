@@ -17,7 +17,6 @@ export async function handler(req: Request<Pack$rotate['request']['params']>): P
     throw new HttpError(404, `Pack ${req.params.id} doesn't exist.`)
   }
   const rotatedPack = { ...pack, rotated: true }
-  // All or nothing: the printings, the pack and the Emerald format agree on the rotation
   await inTransaction(async () => {
     const cardsInPack = await getAllCardsInPack(pack.id)
     await Promise.all(
@@ -25,7 +24,6 @@ export async function handler(req: Request<Pack$rotate['request']['params']>): P
     )
     await insertOrUpdatePack(rotatedPack)
 
-    // Remove the rotated pack from the Emerald Legacy format's legal_packs array
     const formats = await getAllFormats()
     const emeraldFormat = formats.find((format) => format.id === 'emerald')
     if (emeraldFormat && emeraldFormat.legal_packs?.includes(pack.id)) {

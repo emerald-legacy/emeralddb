@@ -6,7 +6,6 @@ import { asyncHandler } from '../utils/asyncHandler'
 import { sendRequest } from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { handler, schema } from './updateRuling'
-// `import = require` keeps the module object assignable, so the tests can stub its exports
 import rulingStore = require('../gateways/storage/private/ruling')
 
 const existing: Ruling = { id: 7, card_id: 'card-a', text: 'Old text', source: '', link: '' }

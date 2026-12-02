@@ -12,8 +12,7 @@ export function LoginButton(): JSX.Element {
       color="secondary"
       onClick={() =>
         loginWithRedirect({
-          // Back to this page after logging in (see onRedirectCallback). Audience and
-          // scope come from Auth0Provider.
+          // Read by onRedirectCallback; audience and scope come from Auth0Provider
           appState: { returnTo: window.location.pathname + window.location.search },
         })
       }

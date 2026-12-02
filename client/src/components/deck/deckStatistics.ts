@@ -1,10 +1,6 @@
 import { CardWithVersions } from '@5rdb/api'
 
-/**
- * What a deck consists of, for showing it: its cards grouped by type, stronghold, role,
- * provinces and fate curve. The rules (validity, influence, deck size limits, clans) come
- * from the server: see useDeckValidation and POST /decklists/validate.
- */
+// Only for display: the deck rules live on the server (POST /decklists/validate)
 
 export type CardWithQuantity = CardWithVersions & {
   quantity: number
@@ -25,7 +21,7 @@ type ConflictCards = {
 }
 
 export type DeckStatistics = {
-  // A deck has one stronghold and at most one role; the server reports a deck with more
+  // One each: the server's validation reports a deck with more
   stronghold: CardWithQuantity | null
   role: CardWithQuantity | null
   provinces: CardWithQuantity[]

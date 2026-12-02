@@ -91,10 +91,9 @@ function getNextVersionNumber(versionNumber: string): string {
   return versionParts.join('.')
 }
 
-// Out of the card pool only: the picker still offers them, the deck's validation reports them
+// The picker still offers these; the deck's validation reports them
 const PICKABLE_ANYWAY: (CardLegalityReason | undefined)[] = ['rotated', 'not_in_card_pool']
 
-// The cards the picker offers for the deck, by the server's legality for its clan and role
 function prefilterCards(
   cards: CardWithVersions[],
   legality: FormatLegality['cards'] | undefined
@@ -127,11 +126,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   const [currentView, setCurrentView] = useState(ViewTypes.EDITOR)
   const [showAllCards, setShowAllCards] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  // The ids of the last save. Saving the same content again reuses them, so the server
-  // doesn't add a second version for a second click or a retry.
+  // Reused for unchanged content, so a second click or a retry doesn't save a second version
   const lastSaveAttempt = useRef<SaveAttempt | undefined>(undefined)
-  // The server derives the clans from the cards (and sets them when saving); until it
-  // answers, the clan chosen in the wizard or saved with the decklist
+  // The server derives the clans; until it answers, the saved or chosen one
   const { validation } = useDeckValidation(decklist.cards, decklist.format)
   const primaryClan = validation?.primary_clan || decklist.primary_clan || ''
   const role = createDeckStatistics(decklist.cards, decklist.format, cards ?? []).role
@@ -192,8 +189,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
         cardPackIds[cardId] = version.pack_id
       }
     }
-    // Only the fields of the contract: a decklist loaded from the server carries more
-    // (its id, timestamps, owner, stronghold, ...), which the server rejects
+    // Only the contract's fields: the server rejects the extra ones of a loaded decklist
     const decklistToSave: DecklistToSave = {
       format: decklist.format,
       name: decklist.name,
@@ -210,9 +206,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     lastSaveAttempt.current = attempt
     try {
       const deckId = await saveDecklist(deckApi, decklistToSave, attempt, existingDeckId)
-      // The builder loads the deck again, with the new version
       await refreshDecks(queryClient, [deckId], [])
-      // The next save is the next version; "Custom Version" starts from it as well
       const nextVersion = getNextVersionNumber(decklist.version_number)
       setDecklist({ ...decklist, version_number: nextVersion })
       setNewVersion(nextVersion)
@@ -226,7 +220,6 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     }
   }
 
-  // Like a change in the card picker
   function changeCardQuantity(cardId: string, quantity: number) {
     setDeckListFromNewCards(withCardQuantity(decklist.cards, cardId, quantity))
   }

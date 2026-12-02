@@ -1,16 +1,12 @@
-// Decks, decklists and comments referred to their users by Auth0 id (user_id), and the
-// API sent that id out with every deck. Users get a random public_id instead, and the
-// three tables refer to it (owner_id, author_id). The Auth0 id stays in users only.
-//
-// Knex runs each migration in a transaction, so a failure leaves the database unchanged.
+// Privacy: decks, decklists and comments refer to users by a random public_id, so the API
+// never sends out Auth0 ids
 
 exports.up = async function (knex) {
-  // Fail fast instead of waiting for locks (e.g. an open psql session); a long wait
-  // would block every request on these tables and could exceed the dyno boot timeout
+  // Fail fast on locks (e.g. an open psql session): a long wait blocks every request on
+  // these tables and can exceed the dyno boot timeout
   await knex.raw(`SET LOCAL lock_timeout = '5s'`)
   await checkPreconditions(knex)
 
-  // gen_random_uuid() is built into Postgres 13+; every existing user gets its own value
   await knex.raw(`
     ALTER TABLE users ADD COLUMN public_id uuid NOT NULL DEFAULT gen_random_uuid();
     ALTER TABLE users ADD CONSTRAINT users_public_id_unique UNIQUE (public_id);
@@ -28,10 +24,8 @@ exports.up = async function (knex) {
     ALTER TABLE decks DROP COLUMN user_id;
   `)
 
-  // A deck has one owner, and every version of it belongs to that owner. decklists.user_id
-  // was nullable, and createDecklist didn't check the deck, so some versions had no user
-  // or someone else's; they now all belong to the deck's owner. The composite foreign key
-  // keeps decklists.owner_id equal to the deck's owner from now on.
+  // Some versions had no user or another user's; all get the deck's owner, which the
+  // composite foreign key then enforces
   await knex.raw(`
     ALTER TABLE decklists ADD COLUMN owner_id uuid;
     UPDATE decklists SET owner_id = decks.owner_id FROM decks WHERE decks.id = decklists.deck_id;
@@ -52,9 +46,8 @@ exports.up = async function (knex) {
   `)
 }
 
-// The foreign keys of the old schema guarantee that every row finds its user. Check it
-// anyway, so a database that drifted from the migrations fails with a clear message
-// instead of a NOT NULL violation halfway through.
+// The old foreign keys guarantee that every row finds its user; checked anyway, so a
+// drifted database fails with a clear message, not halfway through
 async function checkPreconditions(knex) {
   const {
     rows: [counts],
@@ -83,8 +76,7 @@ async function checkPreconditions(knex) {
   }
 }
 
-// Restores the user_id columns with their original types and constraints. Decklists get
-// the Auth0 id of their deck's owner, also those that had none or another user's before.
+// Decklists get their deck owner's Auth0 id; their original user_id is lost
 exports.down = async function (knex) {
   await knex.raw(`SET LOCAL lock_timeout = '5s'`)
 

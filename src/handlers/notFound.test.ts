@@ -11,13 +11,11 @@ import * as getCardDetails from './getCardDetails'
 import * as importPack from './importPack'
 import * as rotateCycle from './rotateCycle'
 import * as rotatePack from './rotatePack'
-// `import = require` keeps the module objects assignable, so the tests can stub their exports
 import cardStore = require('../gateways/storage/private/card')
 import cycleStore = require('../gateways/storage/private/cycle')
 import packStore = require('../gateways/storage/private/pack')
 import rulingStore = require('../gateways/storage/private/ruling')
 
-// Errors are JSON with a message, like every other error, not a bare status
 function request(method: 'GET' | 'PUT' | 'DELETE', path: string, body?: unknown) {
   cardStore.getCard = async () => undefined
   cycleStore.getCycle = async () => undefined

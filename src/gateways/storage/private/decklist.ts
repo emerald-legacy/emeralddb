@@ -43,11 +43,7 @@ export async function insertDecklist(
     .then(([row]) => row)
 }
 
-/**
- * Inserts the decklist unless one with its id exists already, also when two requests
- * insert the same id at once. Returns the decklist with that id and whether this call
- * inserted it.
- */
+// onConflict instead of a check first: two requests may insert the same id at once
 export async function insertDecklistOnce(
   decklist: Omit<Decklist, 'created_at'>
 ): Promise<{ decklist: Decklist; inserted: boolean }> {

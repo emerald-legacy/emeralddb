@@ -22,7 +22,7 @@ function getPage(query: string) {
   return sendRequest(app, 'GET', `/items${query}`)
 }
 
-// Express 5 makes req.query a getter; assigning it used to throw a TypeError (500)
+// Express 5 makes req.query a getter, so assigning it throws
 test('validate replaces req.query with the validated, converted values', async (t) => {
   const result = await getPage('?page=2')
   t.is(result.status, 200)

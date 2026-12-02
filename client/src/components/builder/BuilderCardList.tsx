@@ -216,7 +216,6 @@ export function BuilderCardList(props: {
     return sortCards(filtered)
   }, [props.prefilteredCards, formatLegality.data, filter, sortMode, order])
 
-  // The deck's cards belong to the editor; the picker only reports changes
   function changeCardQuantity(cardId: string, quantity: number) {
     props.onCardChange(withCardQuantity(props.selectedCards, cardId, quantity))
   }

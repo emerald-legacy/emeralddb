@@ -23,7 +23,6 @@ export async function handler(
     throw new HttpError(404, `Format ${req.params.formatId} doesn't exist.`)
   }
   const { clan, role } = req.query
-  // With a clan or a role, it's for a deck: cards restricted to a role then need the role
   let deck: DeckContext | undefined
   if (clan !== undefined || role !== undefined) {
     const roleCard = role ? cards.find((card) => card.id === role) : undefined

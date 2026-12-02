@@ -22,8 +22,7 @@ export function AdminView(): JSX.Element {
   const importPack = () => {
     const enteredPackId = packId
     setPackId('')
-    // The timestamp makes every request unique, so a pack that was just fixed on beta
-    // is never served from the browser cache of an earlier export.
+    // Unique per request, so a pack just fixed on beta isn't served from the browser cache
     fetch(`${betaUrl}api/packs/export/${enteredPackId}?_t=${Date.now()}`)
       .then((response) => {
         if (!response.ok) {

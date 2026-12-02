@@ -16,11 +16,8 @@ function displayValue(value: unknown): string {
   return String(value)
 }
 
-/**
- * The fields whose value the edited card changes, for the confirmation before saving.
- * It goes through every field that is sent, so a field can't be left out of the list.
- * Values are compared as displayed, so arrays are compared by their contents.
- */
+// Goes through every field sent, so none is left out; values are compared as displayed,
+// so arrays by their contents
 export function changedFields(original: Card, edited: CardInput): FieldChange[] {
   const originalValues = new Map<string, unknown>(Object.entries(original))
   return Object.entries(edited).flatMap(([fieldId, value]) => {

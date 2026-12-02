@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { publicApi } from '../api'
 import { ResourceQueries } from './resourceQueries'
 
-/** A decklist, or the latest version of a deck by the deck's id */
+// Also takes a deck id, for the deck's latest version
 export function useDecklist(decklistId: string) {
   return useQuery({
     queryKey: ResourceQueries.decklist(decklistId),

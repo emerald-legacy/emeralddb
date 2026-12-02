@@ -4,7 +4,6 @@ import { sendRequest } from '../testUtils'
 import { apiNotFound } from './apiNotFound'
 import { cacheControl } from './cacheControl'
 
-// Like app.ts: the API, then the client app for every other path
 function app() {
   const server = express()
   server.use('/api', cacheControl)

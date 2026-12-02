@@ -3,7 +3,6 @@ import test from 'ava'
 import express from 'express'
 import { sendRequest } from '../testUtils'
 import { clearValidationDataAfterWrites } from './clearValidationData'
-// `import = require` keeps the module object assignable, so the tests can stub its exports
 import validationData = require('../handlers/validators/validationData')
 
 async function request(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, status = 200) {

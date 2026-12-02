@@ -8,10 +8,6 @@ const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGQUIT'] as const
 type Exit = (code: number) => void
 const exitProcess: Exit = (code) => process.exit(code)
 
-/**
- * Waits until all services have shut down (requests in flight are answered), then exits.
- * If that takes longer than the timeout, it exits anyway.
- */
 export async function shutDown(
   services: Service[],
   exit: Exit,
@@ -31,7 +27,6 @@ export async function shutDown(
   exit(0)
 }
 
-/** Shuts the services down on SIGINT, SIGTERM or SIGQUIT; further signals are ignored */
 export function shutDownOnSignals(services: Service[], exit: Exit = exitProcess): void {
   let shuttingDown = false
   for (const signal of SIGNALS) {

@@ -11,10 +11,6 @@ export const noBot: Service = {
   },
 }
 
-/**
- * Starts the Discord bot. It is optional: if Discord can't be reached or the token is
- * wrong, the error is logged and the server keeps running without the bot.
- */
 export async function startBot(config: Config): Promise<Service> {
   let bot: Service | undefined
   try {

@@ -32,7 +32,7 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   }
 
   function createCommentTree(comments: DecklistCommentWithUser[]): DecklistCommentWithChildren[] {
-    // A copy: the comments are React Query's cached data
+    // A copy: React Query's cached data must not be sorted in place
     const allComments = [...comments].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     )
@@ -64,7 +64,7 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   const comments = query.data
   const commentsWithChildren = createCommentTree(comments)
 
-  // The browser's copy first, so loading again gets the new comments
+  // The browser's copy first, otherwise the refetch gets the stale one
   function refreshComments() {
     void refreshCache(`/decklists/${props.decklistId}/comments`).then(() =>
       queryClient.invalidateQueries({

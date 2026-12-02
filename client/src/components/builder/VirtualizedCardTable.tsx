@@ -87,7 +87,6 @@ interface MuiVirtualizedTableProps {
   rowHeight?: number
 }
 
-// The cell content for one column, read from the row's field of the same name
 function cellContent(row: TableCardData, columnType: keyof TableCardData): JSX.Element {
   switch (columnType) {
     case 'quantityForId':

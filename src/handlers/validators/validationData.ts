@@ -1,20 +1,13 @@
 import { CardWithVersions, Format } from '@5rdb/api'
 import { getAllCards, getAllCardsInPacks, getAllFormats } from '../../gateways/storage/index'
 
-/**
- * What deck validation needs from the database: every card with its printings, all formats.
- * Shared by all requests, so read-only.
- */
 export interface ValidationData {
   readonly cards: readonly CardWithVersions[]
   readonly formats: readonly Format[]
 }
 
-/**
- * Each server process keeps its own copy. Writes clear it in this process (see
- * middlewares/clearValidationData.ts); the maximum age bounds how long another process
- * can validate against old data.
- */
+// Writes clear only this process's copy (middlewares/clearValidationData.ts); the maximum
+// age bounds how long other processes validate against old data
 export const FIVE_MINUTES = 5 * 60 * 1000
 
 let cached: { data: Promise<ValidationData>; expiresAt: number } | undefined
@@ -37,7 +30,6 @@ async function load(): Promise<ValidationData> {
   }
 }
 
-/** The cached data, loaded on first use; parallel callers share one load */
 export function getValidationData(): Promise<ValidationData> {
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data
@@ -53,7 +45,6 @@ export function getValidationData(): Promise<ValidationData> {
   return data
 }
 
-/** Call after cards, printings, packs or formats changed */
 export function clearValidationData(): void {
   cached = undefined
 }

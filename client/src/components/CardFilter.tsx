@@ -307,17 +307,13 @@ function buildTriggeredAbilityVariants(selectedAbility: string): string[] {
   return variants
 }
 
-// Reasons a card is out of a format whatever the deck: banned cards have their own filter
+// Not 'banned': banned cards have their own filter
 const OUT_OF_FORMAT: (CardLegalityReason | undefined)[] = [
   'not_allowed_in_format',
   'rotated',
   'not_in_card_pool',
 ]
 
-/**
- * `legality` is the server's legality of the cards in the filter's format; until it has
- * loaded, the format's filters are left out.
- */
 export function applyFilters(
   cards: CardWithVersions[],
   legality: FormatLegality['cards'] | undefined,

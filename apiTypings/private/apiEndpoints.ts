@@ -22,28 +22,23 @@ import {
   PublishedDecklistWithExtraInfo,
 } from './compositeTypes'
 
-/**
- * A request body for a row: optional columns may also be sent as null, which
- * clears them in the database (the server's Joi schemas allow it).
- */
+// Optional columns may also be sent as null, which clears them in the database
 export type Clearable<Row> = {
   [Column in keyof Row]: undefined extends Row[Column] ? Row[Column] | null : Row[Column]
 }
 
 export type CardInput = Clearable<Card>
 
-// size is computed by the server; rotated defaults to false
 export type PackInput = Clearable<
   Omit<Pack, 'size' | 'rotated' | 'released_at'> & {
     rotated?: boolean
     // A string in JSON, which the server converts to a Date
     released_at?: Date | string
-    // Accepted for clients that send a whole Pack, but ignored
+    // Ignored (the server computes it); accepted so a whole Pack can be sent
     size?: number
   }
 >
 
-// rotated defaults to false, and is changed with Cycles$rotate
 export type CycleInput = Omit<Cycle, 'rotated'>
 
 export type FormatInput = Clearable<Format>
@@ -93,10 +88,7 @@ export interface Formats$findAll {
   response: Format[]
 }
 
-/**
- * The legality of every card in the format. With `clan` or `role` (a role card's id), also
- * for a deck of that clan and role; then cards restricted to a role need the role.
- */
+// With `clan` and `role` (a role card's id), the legality for a deck of that clan and role
 export interface Formats$legality {
   request: { params: { formatId: string }; query?: { clan?: string; role?: string } }
   response: FormatLegality
@@ -129,13 +121,12 @@ export interface Users$me {
 }
 
 export interface Users$update {
-  // Always the logged-in user's name
   request: { body: { name: string } }
   response: User
 }
 
 export interface Decks$create {
-  // With an id (a UUID chosen by the client), creating again returns the deck created before
+  // id: a UUID chosen by the client; creating again with it returns the same deck
   request: { body: { id?: string | undefined; forkedFrom?: string | undefined } }
   response: Deck
 }
@@ -153,7 +144,6 @@ export interface Decks$find {
   response: DeckWithVersions
 }
 
-// The decks of the logged-in user
 export interface Decks$findForUser {
   response: DeckWithVersions[]
 }
@@ -163,9 +153,7 @@ export interface Decks$delete {
 }
 
 export interface Decklists$create {
-  // The server sets created_at, the owner and the clans (from the cards); publishing has its
-  // own endpoint. With an id (a UUID chosen by the client), saving again returns the version
-  // saved before.
+  // id: a UUID chosen by the client; saving again with it returns the version saved before
   request: {
     body: Omit<
       Decklist,
@@ -246,7 +234,7 @@ export interface Pack$import {
       pack: Pack
       cards: Card[]
       cardsInPack: CardInPack[]
-      // Optional, so exports from instances without traits in the export still import
+      // Optional for exports from instances that don't export traits
       traits?: Trait[]
     }
   }
@@ -258,7 +246,6 @@ export interface Pack$export {
     pack: Pack
     cards: Card[]
     cardsInPack: CardInPack[]
-    // The traits of the pack's cards, so new traits are imported with the pack
     traits: Trait[]
   }
 }
@@ -279,7 +266,6 @@ export interface Traits$findAll {
   response: Trait[]
 }
 
-// Public client configuration, read from the server's environment
 export interface Config$auth0 {
   response: { domain: string; clientId: string; audience: string }
 }

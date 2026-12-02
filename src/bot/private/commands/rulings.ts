@@ -42,8 +42,7 @@ function isWebLink(link: string | null | undefined): link is string {
 }
 
 /**
- * The link and the source of a ruling are optional; an empty one would make the embed
- * invalid, so they are left out.
+ * Discord rejects an embed with an empty link or footer, so they are left out when missing.
  *
  * @see https://discordjs.guide/popular-topics/embeds.html#embed-limits
  */

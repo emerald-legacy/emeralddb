@@ -27,7 +27,6 @@ export async function handler(req: ValidatedRequest<typeof schema>): Promise<Pac
   }
   console.log(`Import pack ${req.body.pack.name}...`)
   const { pack, cards, cardsInPack, traits = [] } = req.body
-  // All or nothing, so a failed import doesn't leave half a pack
   await inTransaction(async () => {
     // Traits first: the cards refer to them
     await Promise.all(traits.map((trait) => insertOrUpdateTrait(trait)))

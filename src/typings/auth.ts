@@ -1,4 +1,3 @@
-// Payload of the Auth0 access token, as decoded by express-jwt (authorizedOnly)
 export interface Auth0User {
   iss: string
   sub: string

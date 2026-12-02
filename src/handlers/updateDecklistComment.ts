@@ -22,7 +22,6 @@ export async function handler(req: ValidatedRequest<typeof schema>): Promise<Dec
     throw new HttpError(403, 'Only the author can edit a comment')
   }
   const edited = await editComment(req.params.id, req.body.comment)
-  // Deleted in the meantime
   if (!edited) {
     throw new HttpError(404, 'The comment does not exist')
   }

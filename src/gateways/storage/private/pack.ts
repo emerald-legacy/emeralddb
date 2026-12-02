@@ -13,9 +13,7 @@ const PACK_COLS = [
   'packs.rotated',
 ] as const
 
-// The pack size isn't stored; it's the sum of the card quantities.
-// Knex can't type a raw column, so select<Pack[]> declares the resulting row
-// (part of the DB trust boundary, see src/typings/knexTables.d.ts).
+// Knex can't type a raw column, so select<Pack[]> declares the row
 const packSize = () => db().raw('COALESCE(SUM(cards_in_packs.quantity), 0)::int AS size')
 
 export async function getAllPacks(): Promise<Pack[]> {
@@ -34,7 +32,7 @@ export async function getPack(packId: string): Promise<Pack | undefined> {
     .first()
 }
 
-// Callers often pass a Pack from the API, so a computed size is dropped here
+// size isn't a column, but callers often pass a Pack from the API
 export async function insertOrUpdatePack(pack: PackInput): Promise<Omit<Pack, 'size'>> {
   const { size: _size, ...packWithoutSize } = pack
   const [row] = await db()(TABLE)

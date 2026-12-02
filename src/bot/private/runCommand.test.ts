@@ -27,7 +27,6 @@ function failingCommand(error: unknown) {
   }
 }
 
-// Keeps the expected error logs out of the test output
 function silenceConsoleError(t: import('ava').ExecutionContext) {
   const original = console.error
   console.error = () => undefined

@@ -74,7 +74,6 @@ export async function handler(req: ValidatedRequest<typeof schema>): Promise<Car
     throw new HttpError(400, `Card with id ${req.body.newCardId} already exists.`)
   }
 
-  // All or nothing: a failure halfway would leave rulings, printings or decks on either card
   return inTransaction(async () => {
     const newCard = await insertOrUpdateCard({
       ...existingCard,

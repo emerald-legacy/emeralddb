@@ -57,8 +57,8 @@ export function CardDetailView(): JSX.Element {
   const { cards, packs, invalidateData } = useUiStore()
   const query = useCard(params.id!)
   const queryClient = useQueryClient()
-  // The printing picked on this page. The route keeps this component when moving to another
-  // card, so the card id is kept with it: another card starts with its first printing.
+  // With the card id: the route keeps this component for another card, which starts with
+  // its first printing
   const [pickedVersion, setPickedVersion] = useState<{ cardId: string; index: number }>()
   const [deletionModalOpen, setDeletionModalOpen] = useState(false)
   const [renameModalOpen, setRenameModalOpen] = useState(false)
@@ -116,7 +116,6 @@ export function CardDetailView(): JSX.Element {
       cardId: card.id,
       body: { replacementCardId: deletionReplacementCardId },
     })
-      // Decklists that contained the card were changed on the server as well
       .then(() => Promise.all([invalidateData(), refreshCache(`/cards/${card.id}`, '/decklists')]))
       .then(() => {
         // Only marked: loading the card again here would show its 404 before navigating away
@@ -153,7 +152,6 @@ export function CardDetailView(): JSX.Element {
         nameExtra: newNameExtra,
       },
     })
-      // Decklists that contained the card were changed on the server as well
       .then(() =>
         Promise.all([
           invalidateData(),

@@ -14,8 +14,6 @@ export function Auth0ProviderWithHistory(props: { children: ReactNode }): JSX.El
   if (auth0Config.isPending) {
     return <Typography>Loading ...</Typography>
   }
-  // Without the configuration, logging in can't work: say so instead of sending the
-  // user to a login page that doesn't exist
   if (auth0Config.isError) {
     return (
       <Paper>
@@ -28,11 +26,9 @@ export function Auth0ProviderWithHistory(props: { children: ReactNode }): JSX.El
       </Paper>
     )
   }
-  // The audience comes from the server, which checks the tokens against it
   const { domain, clientId, audience } = auth0Config.data
 
-  // Auth0 sends the user back to the start page; continue on the page they logged in from.
-  // replace drops the start page with Auth0's ?code= from the history.
+  // Auth0 returns to the start page; replace drops it and its ?code= from the history
   const onRedirectCallback = (appState?: { returnTo?: string }) => {
     navigate(appState?.returnTo || '/cards', { replace: true })
   }

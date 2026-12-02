@@ -1,9 +1,7 @@
-/** Thrown by the API client for a non-2xx response or when the request fails */
 export class ApiError extends Error {
   constructor(
-    /** The HTTP status, or 0 if there was no response (network failure) */
+    /** 0 if there was no response (network failure) */
     readonly status: number,
-    /** The response body: parsed JSON, or the plain text the API sends for most errors */
     readonly body: unknown,
     message: string
   ) {
@@ -22,11 +20,7 @@ function joinIfStrings(value: unknown): string | undefined {
   return undefined
 }
 
-/**
- * A message for the user. For an ApiError, that's what the server sent: a plain
- * text message, a list of validation errors, or `{ message: string | string[] }`
- * from the validation middleware.
- */
+/** For an ApiError, the server's message: text, a list or `{ message: string | string[] }` */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     const { body } = error

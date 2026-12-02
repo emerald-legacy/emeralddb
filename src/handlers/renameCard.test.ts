@@ -7,8 +7,6 @@ import { errorHandler } from '../middlewares/errorHandler'
 import { makeCard, sendRequest } from '../testUtils'
 import { fakeTransactions } from '../fakeTransactions'
 import { handler } from './renameCard'
-// `import = require` keeps the module objects assignable, so the tests can stub their
-// exports. The handler sees the stubs through the re-exports in gateways/storage.
 import cardStore = require('../gateways/storage/private/card')
 import rulingStore = require('../gateways/storage/private/ruling')
 import cardInPackStore = require('../gateways/storage/private/card_in_pack')

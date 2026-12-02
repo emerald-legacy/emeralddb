@@ -93,9 +93,7 @@ export function ManageCyclesView(): JSX.Element {
     return packs.filter((p) => p.cycle_id === cycleId)
   }
 
-  // Rotating changes the `rotated` flag of every printing in the packs, so the cached
-  // detail response of each card that is printed in them is outdated as well.
-  // This can be a few hundred small requests for a cycle, which is fine for a rare admin action.
+  // Rotating changes the printings' `rotated` flag, so these cards' cached details are outdated.
   function cardIdsForPacks(packIds: string[]): string[] {
     const ids = new Set(packIds)
     return cards

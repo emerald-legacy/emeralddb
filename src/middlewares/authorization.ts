@@ -6,7 +6,6 @@ import { auth0Settings } from '../env'
 import { HttpError } from '../utils/HttpError'
 import { requireCurrentUser } from '../utils/requireCurrentUser'
 
-// The Auth0 API the access tokens are for. The client gets it from /api/auth0.
 export const AUTH0_AUDIENCE = 'http://fiveringsdb.com'
 
 // Read when the API is set up, so the server doesn't start without the Auth0 settings
@@ -24,11 +23,6 @@ export const authorizedOnly = jwt({
   algorithms: ['RS256'],
 })
 
-/**
- * Lets only users with the role through, read from the database. Use it behind
- * `authorizedOnly`, wrapped in `asyncHandler`: without a login it fails with 401,
- * without the role with 403.
- */
 export function requireRole(role: UserRole) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     const user = await requireCurrentUser(req)

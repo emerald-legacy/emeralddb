@@ -14,7 +14,7 @@ function fromUrl(search: string) {
 }
 
 test('a query with a % is searched for as it is (regression)', (t) => {
-  // The header bar encodes the search: "100%" becomes "100%25"
+  // The header bar encodes the search
   t.is(fromUrl(`?query=${encodeURIComponent('100%')}`).text, '100%')
   t.is(fromUrl('?query=%25').text, '%')
 })
