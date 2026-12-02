@@ -1,4 +1,12 @@
+import { useQuery } from '@tanstack/react-query'
 import { publicApi } from '../api'
-import { createApiHook } from '../utils/createApiHook'
+import { ResourceQueries } from './resourceQueries'
 
-export const useAuth0Config = createApiHook(publicApi.Auth0.get)
+/** The Auth0 settings of this deploy; they don't change while the app runs */
+export function useAuth0Config() {
+  return useQuery({
+    queryKey: ResourceQueries.auth0Config,
+    queryFn: () => publicApi.Auth0.get().then((response) => response.data()),
+    staleTime: Infinity,
+  })
+}

@@ -1,6 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
 
-const CACHEABLE = 'public, max-age=300'
+// Fresh for a minute; for five more, the browser may show its copy while it checks for a
+// newer one (an ETag check, so usually a 304)
+const CACHEABLE = 'public, max-age=60, stale-while-revalidate=300'
 const NOT_CACHEABLE = 'no-store'
 
 // Responses that must always be fresh:
@@ -12,7 +14,8 @@ function isNeverCached(path: string): boolean {
 }
 
 /**
- * Cache-Control for API GET requests: 5 minutes for data that rarely changes.
+ * Cache-Control for API GET requests: a minute for data that rarely changes, so an edit by
+ * someone else shows up on the next page load after at most a minute (and one stale view).
  * The client re-fetches the paths it changed (see `refreshCache` in client/src/api.ts).
  * Error responses are never cached, so that e.g. a 404 for a card that is created a moment
  * later doesn't stick around.

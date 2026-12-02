@@ -1,14 +1,15 @@
 import { useDecklistComments } from '../../hooks/useDecklistComments'
 import { Loading } from '../Loading'
 import { RequestError } from '../RequestError'
-import { EmptyState } from '../EmptyState'
 import { Button, Grid, TextField, Typography } from '@mui/material'
 import { DecklistCommentWithUser } from '@5rdb/api'
 import { DecklistComment } from './DecklistComment'
 import { useState, type JSX } from 'react'
 import { useSnackbar } from 'notistack'
 import ReplyIcon from '@mui/icons-material/Reply'
-import { privateApi, refreshCache } from '../../api'
+import { errorMessage, privateApi, refreshCache } from '../../api'
+import { ResourceQueries } from '../../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCurrentUser } from '../../providers/UserProvider'
 
 export type DecklistCommentWithChildren = DecklistCommentWithUser & {
@@ -21,19 +22,18 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   const [newComment, setNewComment] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const { enqueueSnackbar } = useSnackbar()
-  const [data, fetchData] = useDecklistComments(props.decklistId)
-  if (data.loading) {
+  const query = useDecklistComments(props.decklistId)
+  const queryClient = useQueryClient()
+  if (query.isPending) {
     return <Loading />
   }
-  if (data.error) {
-    return <RequestError requestError={data.error} />
-  }
-  if (data.data == null) {
-    return <EmptyState />
+  if (query.isError) {
+    return <RequestError requestError={errorMessage(query.error)} />
   }
 
   function createCommentTree(comments: DecklistCommentWithUser[]): DecklistCommentWithChildren[] {
-    const allComments = comments.sort(
+    // A copy: the comments are React Query's cached data
+    const allComments = [...comments].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     )
 
@@ -58,15 +58,19 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
       )
     }
 
-    console.log(parentComments)
     return parentComments
   }
 
-  const comments = data.data
+  const comments = query.data
   const commentsWithChildren = createCommentTree(comments)
 
+  // The browser's copy first, so loading again gets the new comments
   function refreshComments() {
-    refreshCache(`/decklists/${props.decklistId}/comments`).then(() => fetchData())
+    void refreshCache(`/decklists/${props.decklistId}/comments`).then(() =>
+      queryClient.invalidateQueries({
+        queryKey: ResourceQueries.decklistComments(props.decklistId),
+      })
+    )
   }
 
   function createComment() {

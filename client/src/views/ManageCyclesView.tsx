@@ -15,7 +15,9 @@ import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import React, { useState, type JSX } from 'react'
 import { useNavigate } from 'react-router'
-import { privateApi, refreshCache } from '../api'
+import { privateApi } from '../api'
+import { refreshCards } from '../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { Loading } from '../components/Loading'
 import { useUiStore } from '../providers/UiStoreProvider'
 import { toSlugId } from '../utils/slugIdUtils'
@@ -56,6 +58,7 @@ const Root = styled('div')(({ theme }) => ({
 export function ManageCyclesView(): JSX.Element {
   const navigate = useNavigate()
   const { packs, cycles, cards, invalidateData } = useUiStore()
+  const queryClient = useQueryClient()
   const [packModalOpen, setPackModalOpen] = useState(false)
   const [cycleModalOpen, setCycleModalOpen] = useState(false)
 
@@ -93,11 +96,11 @@ export function ManageCyclesView(): JSX.Element {
   // Rotating changes the `rotated` flag of every printing in the packs, so the cached
   // detail response of each card that is printed in them is outdated as well.
   // This can be a few hundred small requests for a cycle, which is fine for a rare admin action.
-  function cardPathsForPacks(packIds: string[]): string[] {
+  function cardIdsForPacks(packIds: string[]): string[] {
     const ids = new Set(packIds)
     return cards
       .filter((card) => card.versions.some((version) => ids.has(version.pack_id)))
-      .map((card) => `/cards/${card.id}`)
+      .map((card) => card.id)
   }
 
   function openPackModal(cycleId: string) {
@@ -170,10 +173,10 @@ export function ManageCyclesView(): JSX.Element {
       confirmationText: 'Rotate Cycle',
     })
     if (!confirmed) return
-    const cardPaths = cardPathsForPacks(packsForCycle(cycleId).map((pack) => pack.id))
+    const cardIds = cardIdsForPacks(packsForCycle(cycleId).map((pack) => pack.id))
     try {
       await privateApi.Cycle.rotate({ id: cycleId })
-      await Promise.all([invalidateData(), refreshCache(...cardPaths)])
+      await Promise.all([invalidateData(), refreshCards(queryClient, cardIds)])
     } catch (error) {
       console.log(error)
       enqueueSnackbar("The cycle couldn't be rotated!", { variant: 'error' })
@@ -187,10 +190,10 @@ export function ManageCyclesView(): JSX.Element {
       confirmationText: 'Rotate Pack',
     })
     if (!confirmed) return
-    const cardPaths = cardPathsForPacks([packId])
+    const cardIds = cardIdsForPacks([packId])
     try {
       await privateApi.Pack.rotate({ id: packId })
-      await Promise.all([invalidateData(), refreshCache(...cardPaths)])
+      await Promise.all([invalidateData(), refreshCards(queryClient, cardIds)])
     } catch (error) {
       console.log(error)
       enqueueSnackbar("The pack couldn't be rotated!", { variant: 'error' })

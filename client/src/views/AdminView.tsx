@@ -11,10 +11,10 @@ export function AdminView(): JSX.Element {
   const navigate = useNavigate()
   const [packId, setPackId] = useState('')
   const { enqueueSnackbar } = useSnackbar()
-  const [betaEnvironment] = useBetaEnvironment()
+  const betaEnvironment = useBetaEnvironment()
   const { invalidateData } = useUiStore()
 
-  if (betaEnvironment.loading) {
+  if (betaEnvironment.isPending) {
     return <Typography>Loading ...</Typography>
   }
   const betaUrl: string = betaEnvironment.data?.betaUrl || 'undefined'
@@ -23,7 +23,7 @@ export function AdminView(): JSX.Element {
     const enteredPackId = packId
     setPackId('')
     // The timestamp makes every request unique, so a pack that was just fixed on beta
-    // is never served from the 5 minute browser cache of an earlier export.
+    // is never served from the browser cache of an earlier export.
     fetch(`${betaUrl}api/packs/export/${enteredPackId}?_t=${Date.now()}`)
       .then((response) => {
         if (!response.ok) {

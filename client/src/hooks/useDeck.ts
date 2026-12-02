@@ -1,4 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { publicApi } from '../api'
-import { createApiHook } from '../utils/createApiHook'
+import { ResourceQueries } from './resourceQueries'
 
-export const useDeck = createApiHook((deckId: string) => publicApi.Deck.find({ deckId }))
+/** A deck with all its versions */
+export function useDeck(deckId: string) {
+  return useQuery({
+    queryKey: ResourceQueries.deck(deckId),
+    queryFn: () => publicApi.Deck.find({ deckId }).then((response) => response.data()),
+  })
+}

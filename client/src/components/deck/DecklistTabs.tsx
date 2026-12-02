@@ -12,6 +12,7 @@ import ShareIcon from '@mui/icons-material/Share'
 import BlockIcon from '@mui/icons-material/Block'
 import { EmeraldDBLink } from '../EmeraldDBLink'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { refreshDecks } from '../../hooks/resourceQueries'
 import { UiStoreQueries } from '../../providers/UiStoreProvider'
 
 const PREFIX = 'DecklistTabs'
@@ -90,13 +91,10 @@ export function DecklistTabs(props: {
   const queryClient = useQueryClient()
 
   function refreshDecklistCaches(decklistId: string) {
-    // The server also resolves /decklists/{deckId} to the deck's latest version
-    return refreshCache(
-      '/decklists',
-      `/decklists/${decklistId}`,
-      `/decklists/${deck.id}`,
-      `/decks/${deck.id}`
-    )
+    return Promise.all([
+      refreshCache('/decklists'),
+      refreshDecks(queryClient, [deck.id], [decklistId]),
+    ])
   }
 
   const publishMutation = useMutation({

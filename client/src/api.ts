@@ -194,13 +194,14 @@ function endpoint<Contract extends EndpointContract>(
     apiCall<ResponseOf<Contract>>(method, path, args[0], withAuth)
 }
 
-// API GET responses are cached by the browser for 5 minutes. Re-fetching with
+// API GET responses are cached by the browser for a minute. Re-fetching with
 // cache: 'reload' bypasses that cache and stores the fresh responses in it.
 // Call this after every change for all GET paths whose data was affected.
 //
 // This is best effort and never rejects: the change itself has already succeeded
 // when this runs, so a failed refresh must not turn into an error message for the user.
-// Worst case, the stale entry expires on its own after 5 minutes.
+// Worst case, the stale entry is shown once more after a minute, while the browser checks
+// for a newer one.
 export async function refreshCache(...paths: string[]): Promise<void> {
   const results = await Promise.allSettled(
     paths.map((path) => fetch(`/api${path}`, { cache: 'reload' }))

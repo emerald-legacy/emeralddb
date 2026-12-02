@@ -15,7 +15,9 @@ import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import { useState, type JSX } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { privateApi, refreshCache } from '../api'
+import { privateApi } from '../api'
+import { refreshCards } from '../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCurrentUser } from '../providers/UserProvider'
 
 const PREFIX = 'RulingList'
@@ -59,6 +61,7 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
   const currentProtocol = window.location.protocol
   const host = currentProtocol + '//' + currentHost
   const { enqueueSnackbar } = useSnackbar()
+  const queryClient = useQueryClient()
 
   function editRuling(ruling: Ruling) {
     setRulingId(ruling.id)
@@ -84,10 +87,7 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
     })
     if (!confirmed) return
     privateApi.Ruling.delete({ rulingId: String(ruling.id) })
-      .then(() => refreshCache(`/cards/${props.cardId}`))
-      .then(() => {
-        window.location.reload()
-      })
+      .then(() => refreshCards(queryClient, [props.cardId]))
       .catch((error) => {
         console.log(error)
         enqueueSnackbar("The ruling couldn't be deleted!", { variant: 'error' })
@@ -110,10 +110,8 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
           link: rulingLink,
         },
       })
-        .then(() => refreshCache(`/cards/${props.cardId}`))
-        .then(() => {
-          window.location.reload()
-        })
+        .then(() => refreshCards(queryClient, [props.cardId]))
+        .then(() => setRulingModalOpen(false))
         .catch((error) => {
           console.log(error)
           enqueueSnackbar("The ruling couldn't be created!", { variant: 'error' })
@@ -135,10 +133,8 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
           link: rulingLink,
         },
       })
-        .then(() => refreshCache(`/cards/${props.cardId}`))
-        .then(() => {
-          window.location.reload()
-        })
+        .then(() => refreshCards(queryClient, [props.cardId]))
+        .then(() => setRulingModalOpen(false))
         .catch((error) => {
           console.log(error)
           enqueueSnackbar("The ruling couldn't be created!", { variant: 'error' })
