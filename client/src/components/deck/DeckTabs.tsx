@@ -271,84 +271,94 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
           </Grid>
         )}
         <Grid size={{ xs: 12, lg: 7, xl: 8 }}>
-          {currentDeck && (
-            <Stack spacing={1}>
-              {!isLgOrBigger && (
-                <Box>
-                  <Button
-                    color="secondary"
-                    startIcon={<ArrowBackIcon />}
-                    onClick={() => setCurrentDeckId(undefined)}
-                  >
-                    All Decks
-                  </Button>
-                </Box>
-              )}
-              <Grid container spacing={1}>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <EmeraldDBLink href={`/builder/${currentDeck.id}/edit`}>
+          {/* Below the fixed header, so a deck from far down the list shows where it was picked */}
+          <Box
+            sx={{
+              position: { lg: 'sticky' },
+              top: { lg: 64 },
+              maxHeight: { lg: 'calc(100vh - 80px)' },
+              overflowY: { lg: 'auto' },
+            }}
+          >
+            {currentDeck && (
+              <Stack spacing={1}>
+                {!isLgOrBigger && (
+                  <Box>
                     <Button
-                      variant="contained"
                       color="secondary"
-                      fullWidth
-                      startIcon={<EditIcon />}
+                      startIcon={<ArrowBackIcon />}
+                      onClick={() => setCurrentDeckId(undefined)}
                     >
-                      Edit Deck
+                      All Decks
                     </Button>
-                  </EmeraldDBLink>
-                </Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  {/* No link without a version: a disabled button lets clicks through to it */}
-                  {latestDecklistId ? (
-                    <EmeraldDBLink href={`/decks/${latestDecklistId}`}>
+                  </Box>
+                )}
+                <Grid container spacing={1}>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    <EmeraldDBLink href={`/builder/${currentDeck.id}/edit`}>
+                      <Button
+                        variant="contained"
+                        color="secondary"
+                        fullWidth
+                        startIcon={<EditIcon />}
+                      >
+                        Edit Deck
+                      </Button>
+                    </EmeraldDBLink>
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 4 }}>
+                    {/* No link without a version: a disabled button lets clicks through to it */}
+                    {latestDecklistId ? (
+                      <EmeraldDBLink href={`/decks/${latestDecklistId}`}>
+                        <Button
+                          variant="contained"
+                          color="secondary"
+                          fullWidth
+                          startIcon={<LinkIcon />}
+                        >
+                          Link (Latest Version)
+                        </Button>
+                      </EmeraldDBLink>
+                    ) : (
                       <Button
                         variant="contained"
                         color="secondary"
                         fullWidth
                         startIcon={<LinkIcon />}
+                        disabled
                       >
                         Link (Latest Version)
                       </Button>
-                    </EmeraldDBLink>
-                  ) : (
+                    )}
+                  </Grid>
+                  <Grid size={{ xs: 12, sm: 4 }}>
                     <Button
                       variant="contained"
-                      color="secondary"
+                      color="error"
                       fullWidth
-                      startIcon={<LinkIcon />}
-                      disabled
+                      onClick={() => confirmDeletion(currentDeck.id)}
+                      startIcon={<DeleteIcon />}
                     >
-                      Link (Latest Version)
+                      Delete This Deck
                     </Button>
-                  )}
+                  </Grid>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <Button
-                    variant="contained"
-                    color="error"
-                    fullWidth
-                    onClick={() => confirmDeletion(currentDeck.id)}
-                    startIcon={<DeleteIcon />}
-                  >
-                    Delete This Deck
-                  </Button>
-                </Grid>
-              </Grid>
-              <DecklistTabs
-                deck={currentDeck}
-                currentDeckId={currentDeck.id}
-                onDecklistUpdated={props.onDeckUpdated}
-              />
-            </Stack>
-          )}
-          {!currentDeck && isLgOrBigger && decks.length > 0 && (
-            <Paper
-              variant="outlined"
-              sx={{ p: 4, textAlign: 'center', color: 'text.secondary', borderStyle: 'dashed' }}
-            >
-              <Typography>Select a deck to see its versions and cards.</Typography>
-            </Paper>
-          )}
+                <DecklistTabs
+                  deck={currentDeck}
+                  currentDeckId={currentDeck.id}
+                  onDecklistUpdated={props.onDeckUpdated}
+                />
+              </Stack>
+            )}
+            {!currentDeck && isLgOrBigger && decks.length > 0 && (
+              <Paper
+                variant="outlined"
+                sx={{ p: 4, textAlign: 'center', color: 'text.secondary', borderStyle: 'dashed' }}
+              >
+                <Typography>Select a deck to see its versions and cards.</Typography>
+              </Paper>
+            )}
+          </Box>
         </Grid>
       </Grid>
     </Stack>
