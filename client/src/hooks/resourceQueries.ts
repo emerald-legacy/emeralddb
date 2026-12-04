@@ -6,10 +6,13 @@ import { refreshCache } from '../api'
 export const ResourceQueries = {
   card: (cardId: string) => ['card', cardId] as const,
   deck: (deckId: string) => ['deck', deckId] as const,
+  allDecks: ['deck'] as const,
   userDecks: (userId: string) => ['user-decks', userId] as const,
   allUserDecks: ['user-decks'] as const,
   decklist: (decklistId: string) => ['decklist', decklistId] as const,
+  allDecklists: ['decklist'] as const,
   decklistComments: (decklistId: string) => ['decklist-comments', decklistId] as const,
+  allDecklistComments: ['decklist-comments'] as const,
   formatLegality: (formatId: string, deck?: { clan: string; role: string }) =>
     ['format-legality', formatId, deck ?? null] as const,
   cardLegality: (cardId: string) => ['card-legality', cardId] as const,

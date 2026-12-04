@@ -26,7 +26,7 @@ import { CardLegality } from '../components/card/CardLegality'
 import { useCurrentUser } from '../providers/UserProvider'
 import { RulingList } from '../components/RulingList'
 import Autocomplete from '@mui/material/Autocomplete'
-import { useUiStore } from '../providers/UiStoreProvider'
+import { UiStoreQueries, useUiStore } from '../providers/UiStoreProvider'
 import { errorMessage, privateApi, refreshCache } from '../api'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
@@ -105,6 +105,14 @@ export function CardDetailView(): JSX.Element {
     setIdFromNameAndExtra(newName, nameExtra)
   }
 
+  // The server replaces the card in every decklist that contains it
+  function invalidateDecks() {
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecks })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklists })
+  }
+
   async function confirmDeletion() {
     const { confirmed } = await confirm({
       title: 'Delete Card',
@@ -125,6 +133,7 @@ export function CardDetailView(): JSX.Element {
           queryKey: ResourceQueries.card(card.id),
           refetchType: 'none',
         })
+        invalidateDecks()
         if (deletionReplacementCardId) {
           navigate(`/card/${deletionReplacementCardId}`)
         } else {
@@ -168,6 +177,7 @@ export function CardDetailView(): JSX.Element {
           queryKey: ResourceQueries.card(card.id),
           refetchType: 'none',
         })
+        invalidateDecks()
         navigate(`/card/${newCardId}`)
         setRenameModalOpen(false)
       })
