@@ -1,4 +1,4 @@
-import type { DecklistWithExtraInfo, UserDeck } from '@5rdb/api'
+import type { DecklistWithExtraInfo, Format, UserDeck } from '@5rdb/api'
 import { clans } from '../../utils/enums'
 
 export type DeckSort = 'edited' | 'name' | 'clan'
@@ -42,25 +42,77 @@ export function isPublished(deck: UserDeck): boolean {
   return deck.versions.some((version) => version.published_date)
 }
 
+// What the search, format and clan filters look at, in both deck lists
+export interface DeckSummary {
+  searchable: (string | null | undefined)[]
+  format: string | undefined
+  primaryClan: string | null | undefined
+  secondaryClan: string | null | undefined
+}
+
+export function matchesSummary(
+  summary: DeckSummary,
+  filters: DeckFilters,
+  options: { ignoreFormat?: boolean } = {}
+): boolean {
+  const query = filters.query.trim().toLowerCase()
+  const searched = summary.searchable.join(' ').toLowerCase()
+  return (
+    (!query || searched.includes(query)) &&
+    (options.ignoreFormat || filters.format === 'all' || summary.format === filters.format) &&
+    (filters.clans.length === 0 ||
+      filters.clans.includes(summary.primaryClan ?? '') ||
+      filters.clans.includes(summary.secondaryClan ?? ''))
+  )
+}
+
 export function matchesFilters(
   deck: UserDeck,
   filters: DeckFilters,
   options: { ignoreFormat?: boolean } = {}
 ): boolean {
   const latest = latestVersion(deck)
-  const query = filters.query.trim().toLowerCase()
-  const searched = [latest?.name, latest?.stronghold?.name, latest?.role?.name]
-    .join(' ')
-    .toLowerCase()
+  const summary = {
+    searchable: [latest?.name, latest?.stronghold?.name, latest?.role?.name],
+    format: latest?.format,
+    primaryClan: latest?.primary_clan,
+    secondaryClan: latest?.secondary_clan,
+  }
   return (
-    (!query || searched.includes(query)) &&
-    (options.ignoreFormat || filters.format === 'all' || latest?.format === filters.format) &&
-    (filters.clans.length === 0 ||
-      filters.clans.includes(latest?.primary_clan ?? '') ||
-      filters.clans.includes(latest?.secondary_clan ?? '')) &&
+    matchesSummary(summary, filters, options) &&
     (!filters.hideIllegal || !isIllegal(deck)) &&
     (!filters.publishedOnly || isPublished(deck))
   )
+}
+
+export interface FormatOption {
+  id: string
+  name: string
+  count: number
+}
+
+// "All" and the formats that occur, in the formats' order; the counts are of the decks that
+// the other filters leave
+export function formatOptions(
+  formats: Format[],
+  occurring: (string | undefined)[],
+  counted: (string | undefined)[]
+): FormatOption[] {
+  const shown = formats
+    .filter((format) => occurring.includes(format.id))
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name))
+  return [{ id: 'all', name: 'All', count: counted.length }].concat(
+    shown.map((format) => ({
+      id: format.id,
+      name: format.name,
+      count: counted.filter((id) => id === format.id).length,
+    }))
+  )
+}
+
+export function clanRank(clan: string | null | undefined): number {
+  const index = clans.findIndex((c) => c.id === clan)
+  return index === -1 ? clans.length : index
 }
 
 export function activeFilterCount(filters: DeckFilters): number {
@@ -74,11 +126,6 @@ export function activeFilterCount(filters: DeckFilters): number {
 }
 
 export function compareDecks(sort: DeckSort): (a: UserDeck, b: UserDeck) => number {
-  const clanIds = clans.map((clan) => clan.id)
-  const clanRank = (clan: string | null | undefined) => {
-    const index = clanIds.indexOf(clan ?? '')
-    return index === -1 ? clanIds.length : index
-  }
   return (a, b) => {
     const latestA = latestVersion(a)
     const latestB = latestVersion(b)

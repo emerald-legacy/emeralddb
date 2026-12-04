@@ -4,14 +4,11 @@ import {
   Button,
   Chip,
   Collapse,
-  Drawer,
   Grid,
-  InputAdornment,
   List,
   ListItemButton,
   Paper,
   Stack,
-  TextField,
   Typography,
   useMediaQuery,
 } from '@mui/material'
@@ -23,13 +20,16 @@ import { refreshDecks } from '../../hooks/resourceQueries'
 import { privateApi, refreshCache } from '../../api'
 import { UiStoreQueries, useUiStore } from '../../providers/UiStoreProvider'
 import { DecklistTabs } from './DecklistTabs'
+import { DeckFilterPanel } from './DeckFilterPanel'
 import { DeckListFilters } from './DeckListFilters'
 import { DeckListRow } from './DeckListRow'
 import {
   activeFilterCount,
   compareDecks,
+  DECK_SORTS,
   DeckFilters,
   DeckSort,
+  formatOptions,
   latestVersion,
   matchesFilters,
   NO_FILTERS,
@@ -37,8 +37,6 @@ import {
 import EditIcon from '@mui/icons-material/Edit'
 import DeleteIcon from '@mui/icons-material/Delete'
 import LinkIcon from '@mui/icons-material/Link'
-import SearchIcon from '@mui/icons-material/Search'
-import FilterListIcon from '@mui/icons-material/FilterList'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { EmeraldDBLink } from '../EmeraldDBLink'
@@ -58,7 +56,6 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
   const [sort, setSort] = useState<DeckSort>('edited')
   const [grouped, setGrouped] = useState(true)
   const [collapsed, setCollapsed] = useState<string[]>([])
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const isLgOrBigger = useMediaQuery('(min-width:1200px)')
   const isSmOrBigger = useMediaQuery('(min-width:600px)')
 
@@ -105,13 +102,6 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
     .sort(compareDecks(sort))
   const deckFormats = formats.filter((f) => decks.some((deck) => formatOf(deck) === f.id))
   deckFormats.sort(sortFormats)
-  const formatOptions = [{ id: 'all', name: 'All', count: withoutFormatFilter.length }].concat(
-    deckFormats.map((f) => ({
-      id: f.id,
-      name: f.name,
-      count: withoutFormatFilter.filter((deck) => formatOf(deck) === f.id).length,
-    }))
-  )
   // Decks with a format that's gone, or without a version, get a group of their own
   const otherDecks = shown.filter((deck) => !deckFormats.some((f) => f.id === formatOf(deck)))
   const groups = grouped
@@ -135,11 +125,11 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
     <DeckListFilters
       filters={filters}
       onFiltersChange={setFilters}
-      formatOptions={formatOptions}
+      formatOptions={formatOptions(formats, decks.map(formatOf), withoutFormatFilter.map(formatOf))}
       sort={sort}
+      sortOptions={DECK_SORTS}
       onSortChange={setSort}
-      grouped={grouped}
-      onGroupedChange={setGrouped}
+      ownDecks={{ grouped, onGroupedChange: setGrouped }}
       stacked={!isSmOrBigger}
     />
   )
@@ -147,62 +137,25 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
   return (
     <Stack spacing={2}>
       {showList && (
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <Stack spacing={2}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <TextField
-                size="small"
-                fullWidth
-                placeholder={isSmOrBigger ? 'Search by name, stronghold or role' : 'Search'}
-                value={filters.query}
-                onChange={(e) => setFilters({ ...filters, query: e.target.value })}
-                slotProps={{
-                  htmlInput: { 'aria-label': 'Search decks' },
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-              {!isSmOrBigger && decks.length > 0 && (
-                <Button
-                  variant="outlined"
-                  color="secondary"
-                  startIcon={<FilterListIcon />}
-                  onClick={() => setFiltersOpen(true)}
-                  sx={{ flex: 'none' }}
-                >
-                  Filters{panelFilterCount > 0 ? ` (${panelFilterCount})` : ''}
+        <DeckFilterPanel
+          query={filters.query}
+          onQueryChange={(query) => setFilters({ ...filters, query })}
+          placeholder="Search by name, stronghold or role"
+          filterCount={panelFilterCount}
+          filterControls={filterControls}
+          showFilters={decks.length > 0}
+          shownCount={shown.length}
+          action={
+            <Box sx={{ flex: 'none' }}>
+              <EmeraldDBLink href={`/builder/create/new`}>
+                <Button variant="contained" color="secondary">
+                  {isSmOrBigger ? 'Create New Deck' : 'New'}
                 </Button>
-              )}
-              <Box sx={{ flex: 'none' }}>
-                <EmeraldDBLink href={`/builder/create/new`}>
-                  <Button variant="contained" color="secondary">
-                    {isSmOrBigger ? 'Create New Deck' : 'New'}
-                  </Button>
-                </EmeraldDBLink>
-              </Box>
-            </Stack>
-            {isSmOrBigger && decks.length > 0 && filterControls}
-          </Stack>
-        </Paper>
+              </EmeraldDBLink>
+            </Box>
+          }
+        />
       )}
-      <Drawer
-        anchor="bottom"
-        open={filtersOpen && !isSmOrBigger}
-        onClose={() => setFiltersOpen(false)}
-      >
-        <Stack spacing={2} sx={{ p: 2 }}>
-          <Typography variant="h6">Filters</Typography>
-          {filterControls}
-          <Button variant="contained" color="secondary" onClick={() => setFiltersOpen(false)}>
-            Show {shown.length} {shown.length === 1 ? 'Deck' : 'Decks'}
-          </Button>
-        </Stack>
-      </Drawer>
       <Grid container spacing={2}>
         {showList && (
           <Grid size={{ xs: 12, lg: 5, xl: 4 }}>

@@ -18,19 +18,23 @@ import {
 import type { JSX } from 'react'
 import { CardFactionIcon } from '../card/CardFactionIcon'
 import { clans } from '../../utils/enums'
-import { activeFilterCount, DECK_SORTS, DeckFilters, DeckSort, NO_FILTERS } from './deckListFilters'
+import { activeFilterCount, DeckFilters, FormatOption, NO_FILTERS } from './deckListFilters'
 
-export function DeckListFilters(props: {
+export function DeckListFilters<Sort extends string>(props: {
   filters: DeckFilters
   onFiltersChange: (filters: DeckFilters) => void
-  formatOptions: { id: string; name: string; count: number }[]
-  sort: DeckSort
-  onSortChange: (sort: DeckSort) => void
-  grouped: boolean
-  onGroupedChange: (grouped: boolean) => void
+  formatOptions: FormatOption[]
+  sort: Sort
+  sortOptions: { id: Sort; label: string }[]
+  onSortChange: (sort: Sort) => void
+  // Only for your own decks: "Hide illegal decks", "Only published decks", "Group by format"
+  ownDecks?: {
+    grouped: boolean
+    onGroupedChange: (grouped: boolean) => void
+  }
   stacked: boolean
 }): JSX.Element {
-  const { filters, onFiltersChange } = props
+  const { filters, onFiltersChange, ownDecks } = props
   return (
     <Stack spacing={2}>
       <Box>
@@ -79,36 +83,40 @@ export function DeckListFilters(props: {
         spacing={props.stacked ? 0 : 2}
         sx={{ flexWrap: 'wrap', alignItems: props.stacked ? 'stretch' : 'center' }}
       >
-        <FormControlLabel
-          control={
-            <Checkbox
-              color="secondary"
-              checked={filters.hideIllegal}
-              onChange={(e) => onFiltersChange({ ...filters, hideIllegal: e.target.checked })}
+        {ownDecks && (
+          <>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  color="secondary"
+                  checked={filters.hideIllegal}
+                  onChange={(e) => onFiltersChange({ ...filters, hideIllegal: e.target.checked })}
+                />
+              }
+              label="Hide illegal decks"
             />
-          }
-          label="Hide illegal decks"
-        />
-        <FormControlLabel
-          control={
-            <Checkbox
-              color="secondary"
-              checked={filters.publishedOnly}
-              onChange={(e) => onFiltersChange({ ...filters, publishedOnly: e.target.checked })}
+            <FormControlLabel
+              control={
+                <Checkbox
+                  color="secondary"
+                  checked={filters.publishedOnly}
+                  onChange={(e) => onFiltersChange({ ...filters, publishedOnly: e.target.checked })}
+                />
+              }
+              label="Only published decks"
             />
-          }
-          label="Only published decks"
-        />
-        <FormControlLabel
-          control={
-            <Switch
-              color="secondary"
-              checked={props.grouped}
-              onChange={(e) => props.onGroupedChange(e.target.checked)}
+            <FormControlLabel
+              control={
+                <Switch
+                  color="secondary"
+                  checked={ownDecks.grouped}
+                  onChange={(e) => ownDecks.onGroupedChange(e.target.checked)}
+                />
+              }
+              label="Group by format"
             />
-          }
-          label="Group by format"
-        />
+          </>
+        )}
         <FormControl size="small" sx={{ minWidth: 160, mt: props.stacked ? 1 : 0 }}>
           <InputLabel id="deck-sort-label">Sort by</InputLabel>
           <Select
@@ -116,13 +124,13 @@ export function DeckListFilters(props: {
             label="Sort by"
             value={props.sort}
             onChange={(e) => {
-              const sort = DECK_SORTS.find((option) => option.id === e.target.value)
+              const sort = props.sortOptions.find((option) => option.id === e.target.value)
               if (sort) {
                 props.onSortChange(sort.id)
               }
             }}
           >
-            {DECK_SORTS.map((option) => (
+            {props.sortOptions.map((option) => (
               <MenuItem key={option.id} value={option.id}>
                 {option.label}
               </MenuItem>
