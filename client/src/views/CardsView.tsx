@@ -18,6 +18,7 @@ import { useNavigate, useLocation } from 'react-router'
 import { useUiStore } from '../providers/UiStoreProvider'
 import { convertTraitList } from '../utils/cardTextUtils'
 import { capitalize } from '../utils/stringUtils'
+import { compareBinderOrder } from '../utils/binderOrder'
 import { useState, useEffect, useMemo, useCallback, type JSX } from 'react'
 import { applyFilters, CardFilter, FilterState, initialState } from '../components/CardFilter'
 import { useFormatLegality } from '../hooks/useFormatLegality'
@@ -57,6 +58,7 @@ enum DisplayMode {
 enum SortMode {
   NAME = 'name',
   PACK_POSITION = 'pack_position',
+  BINDER = 'binder',
 }
 
 export function CardsView(): JSX.Element {
@@ -205,6 +207,8 @@ export function CardsView(): JSX.Element {
     const sorted = [...filteredCards]
     if (sortMode === SortMode.NAME) {
       return sorted.sort((a, b) => a.id.localeCompare(b.id))
+    } else if (sortMode === SortMode.BINDER) {
+      return sorted.sort(compareBinderOrder)
     } else {
       return sorted.sort(sortCardsByPackIndex)
     }
@@ -282,6 +286,10 @@ export function CardsView(): JSX.Element {
       {
         option: SortMode.PACK_POSITION,
         label: 'Sort by Pack Position',
+      },
+      {
+        option: SortMode.BINDER,
+        label: 'Sort in Binder Order',
       },
     ]
 
