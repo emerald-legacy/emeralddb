@@ -271,7 +271,6 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
           </Grid>
         )}
         <Grid size={{ xs: 12, lg: 7, xl: 8 }}>
-          {/* Below the fixed header, so a deck from far down the list shows where it was picked */}
           <Box
             sx={{
               position: { lg: 'sticky' },

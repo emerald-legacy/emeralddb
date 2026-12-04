@@ -101,7 +101,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
                 variant="extended"
                 color={'secondary'}
                 onClick={() => setShowTable(true)}
-                style={{ position: 'absolute' }}
+                sx={{ position: 'fixed', bottom: 16, right: 16 }}
               >
                 <TocIcon style={{ marginRight: '10px' }} />
                 Table of Contents

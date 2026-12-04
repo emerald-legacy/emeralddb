@@ -46,15 +46,15 @@ export function DeckDetailView(): JSX.Element {
                 <Typography>
                   <b>Description:</b>
                 </Typography>
-                <Box
-                  sx={{
-                    border: '1px solid',
-                    borderRadius: '4px',
-                    p: 2,
-                    borderColor: getColorForFactionId(decklist.primary_clan || ''),
-                  }}
-                >
-                  {decklist.description ? (
+                {decklist.description ? (
+                  <Box
+                    sx={{
+                      border: '1px solid',
+                      borderRadius: '4px',
+                      p: 2,
+                      borderColor: getColorForFactionId(decklist.primary_clan || ''),
+                    }}
+                  >
                     <Typography>
                       {decklist.description.split('\n').map((line, key) => (
                         <span key={key}>
@@ -63,10 +63,10 @@ export function DeckDetailView(): JSX.Element {
                         </span>
                       ))}
                     </Typography>
-                  ) : (
-                    <Typography>No description provided</Typography>
-                  )}
-                </Box>
+                  </Box>
+                ) : (
+                  <Typography color="text.secondary">No description.</Typography>
+                )}
               </CardContent>
             </Card>
             <Box hidden={!decklist.published_date}>

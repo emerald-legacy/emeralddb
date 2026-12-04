@@ -40,6 +40,7 @@ import { attemptFor, DeckApi, DecklistToSave, SaveAttempt, saveDecklist } from '
 import { withCardQuantity } from './cardQuantities'
 import { useDeckValidation } from '../../hooks/useDeckValidation'
 import { useFormatLegality } from '../../hooks/useFormatLegality'
+import LinkIcon from '@mui/icons-material/Link'
 
 const deckApi: DeckApi = {
   createDeck: (deckId) =>
@@ -294,9 +295,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             <Grid container spacing={1}>
               <Grid size={6}>
                 {props.existingDecklist && (
-                  <EmeraldDBLink href={`/decks/${props.existingDecklist?.deck_id}/`}>
-                    <Button variant="contained" fullWidth>
-                      Link to Decklist
+                  <EmeraldDBLink href={`/decks/${props.existingDecklist.id}`}>
+                    <Button variant="outlined" color="secondary" fullWidth startIcon={<LinkIcon />}>
+                      Link (Latest Version)
                     </Button>
                   </EmeraldDBLink>
                 )}

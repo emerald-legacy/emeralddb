@@ -465,7 +465,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                           renderInput={(params) => (
                             <TextField
                               {...params}
-                              label="Role Restiction"
+                              label="Role Restriction"
                               variant="outlined"
                               size="small"
                             />
