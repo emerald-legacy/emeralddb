@@ -96,21 +96,21 @@ export function EditTraitsView(): JSX.Element {
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto', mt: 2, px: 1, pb: 4 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          mb: 2,
+        }}
+      >
+        <Typography variant="h4">Traits</Typography>
+        <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
+          Add New Trait
+        </Button>
+      </Box>
       <Card>
         <CardContent>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              mb: 2,
-            }}
-          >
-            <Typography variant="h5">Traits</Typography>
-            <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
-              Add New Trait
-            </Button>
-          </Box>
           <Table size="small">
             <TableHead>
               <TableCell>Trait ID</TableCell>

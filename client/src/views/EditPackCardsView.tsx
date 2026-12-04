@@ -327,7 +327,7 @@ export function EditPackCardsView(): JSX.Element {
                 gap: 2,
                 borderLeftWidth: 3,
                 borderLeftStyle: 'solid',
-                borderLeftColor: card.rotated ? 'error.main' : 'secondary.main',
+                borderLeftColor: card.rotated ? 'grey.400' : 'secondary.main',
                 transition: 'box-shadow 150ms',
                 '&:hover': { boxShadow: 2 },
               }}
@@ -396,7 +396,6 @@ export function EditPackCardsView(): JSX.Element {
                     icon={<CachedIcon />}
                     label="Rotated out"
                     size="small"
-                    color="error"
                     variant="outlined"
                     sx={{ alignSelf: 'flex-start', mt: 0.5 }}
                   />

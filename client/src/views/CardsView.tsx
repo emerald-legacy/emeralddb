@@ -11,6 +11,7 @@ import {
   MenuItem,
   Select,
   Stack,
+  Typography,
   useMediaQuery,
 } from '@mui/material'
 import { DataGrid, GridColDef, GridRowParams, MuiEvent } from '@mui/x-data-grid'
@@ -493,6 +494,7 @@ export function CardsView(): JSX.Element {
     return (
       <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
         <Stack spacing={2}>
+          <Typography variant="h4">Cards</Typography>
           <CardFilter
             onFilterChanged={onFilterChanged}
             fullWidth
@@ -553,6 +555,7 @@ export function CardsView(): JSX.Element {
     return (
       <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
         <Stack spacing={2}>
+          <Typography variant="h4">Cards</Typography>
           <CardFilter
             onFilterChanged={onFilterChanged}
             fullWidth
@@ -593,6 +596,7 @@ export function CardsView(): JSX.Element {
   return (
     <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
       <Stack spacing={2}>
+        <Typography variant="h4">Cards</Typography>
         <CardFilter
           onFilterChanged={onFilterChanged}
           fullWidth
