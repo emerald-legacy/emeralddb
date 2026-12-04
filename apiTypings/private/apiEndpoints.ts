@@ -18,6 +18,7 @@ import {
   CardWithVersions,
   CardWithDetails,
   DeckWithVersions,
+  UserDeck,
   DecklistWithUser,
   DecklistCommentWithUser,
   PublishedDecklistWithExtraInfo,
@@ -151,7 +152,7 @@ export interface Decks$find {
 }
 
 export interface Decks$findForUser {
-  response: DeckWithVersions[]
+  response: UserDeck[]
 }
 
 export interface Decks$delete {

@@ -25,6 +25,7 @@ export type {
   CardWithDetails,
   CardReference,
   DeckWithVersions,
+  UserDeck,
   DecklistWithUser,
   DecklistViewModel,
   PublishedDecklist,
