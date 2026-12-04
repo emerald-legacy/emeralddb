@@ -11,6 +11,7 @@ import {
   FormControlLabel,
   Grid,
   IconButton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -176,7 +177,7 @@ export function EditFormatsView(): JSX.Element {
       <Dialog open={modalOpen} onClose={() => setModalOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle>{formatId === '' ? 'Create New Format' : 'Edit Format'}</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
               value={position}
               variant="outlined"
@@ -249,7 +250,7 @@ export function EditFormatsView(): JSX.Element {
               Legal Packs
               {legalPacks.length > 0 && ` (Selected: ${legalPacks.length})`}
             </Button>
-          </Box>
+          </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setModalOpen(false)} variant="outlined">

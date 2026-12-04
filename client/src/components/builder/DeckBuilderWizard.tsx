@@ -126,7 +126,7 @@ export function DeckBuilderWizard(props: {
           Create New Deck
         </Typography>
         {step === 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Format
             </Typography>
@@ -148,10 +148,10 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 1 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Clan
             </Typography>
@@ -176,10 +176,10 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 2 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Stronghold
             </Typography>
@@ -216,10 +216,10 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 3 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Role
             </Typography>
@@ -326,7 +326,7 @@ export function DeckBuilderWizard(props: {
                 </RadioGroup>
               </Grid>
             </Grid>
-          </div>
+          </Stack>
         )}
       </Box>
       {step >= 0 && (

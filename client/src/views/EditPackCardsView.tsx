@@ -351,7 +351,7 @@ export function EditPackCardsView(): JSX.Element {
                 />
               </Box>
 
-              <Box sx={{ minWidth: 0, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+              <Stack sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Stack
                   direction="row"
                   spacing={1}
@@ -432,7 +432,7 @@ export function EditPackCardsView(): JSX.Element {
                   <FieldValue label="Illustrator" value={card.illustrator} />
                   <FieldValue label="Quantity" value={card.quantity} mono />
                 </Box>
-              </Box>
+              </Stack>
             </Card>
           ))}
         </Box>
@@ -442,9 +442,7 @@ export function EditPackCardsView(): JSX.Element {
         <DialogTitle>{editing ? `Edit ${cardId}` : `Add card to ${pack.name}`}</DialogTitle>
         <DialogContent>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ pt: 1 }}>
-            <Box
-              sx={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1, minWidth: 0 }}
-            >
+            <Stack spacing={2} sx={{ flexGrow: 1, minWidth: 0 }}>
               <Autocomplete
                 id="combo-box-cardId"
                 autoHighlight
@@ -521,7 +519,7 @@ export function EditPackCardsView(): JSX.Element {
                 }
                 label="Rotated out"
               />
-            </Box>
+            </Stack>
             <Box sx={{ flexShrink: 0 }}>
               <Typography
                 variant="caption"

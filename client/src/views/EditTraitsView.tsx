@@ -9,6 +9,7 @@ import {
   DialogTitle,
   Grid,
   IconButton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -147,7 +148,7 @@ export function EditTraitsView(): JSX.Element {
       <Dialog open={modalOpen} onClose={() => setModalOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{editIndex === -1 ? 'Create New Trait' : 'Edit Trait'}</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
               value={traitId}
               variant="outlined"
@@ -164,7 +165,7 @@ export function EditTraitsView(): JSX.Element {
               label="Trait Display Name"
               size="small"
             />
-          </Box>
+          </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setModalOpen(false)} variant="outlined">
