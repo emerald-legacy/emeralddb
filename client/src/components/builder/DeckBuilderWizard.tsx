@@ -226,7 +226,6 @@ export function DeckBuilderWizard(props: {
             <Grid
               container
               spacing={{ xs: 0, sm: 2 }}
-              style={{ minWidth: 550 }}
               onMouseLeave={() => setHoveredCardId(null)}
               sx={{
                 justifyContent: { xs: 'center', sm: 'flex-start' },
