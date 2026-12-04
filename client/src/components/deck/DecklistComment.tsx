@@ -106,7 +106,8 @@ export function DecklistComment(props: {
               </Grid>
               <Grid size={6}>
                 <Button
-                  variant="contained"
+                  variant="outlined"
+                  color="secondary"
                   onClick={() => {
                     setIsEditMode(false)
                     setEditedComment(props.comment.comment)
@@ -168,7 +169,8 @@ export function DecklistComment(props: {
             </Grid>
             <Grid size={6}>
               <Button
-                variant="contained"
+                variant="outlined"
+                color="secondary"
                 onClick={() => {
                   setIsCreateMode(false)
                   setNewComment('')
@@ -198,6 +200,7 @@ export function DecklistComment(props: {
             <Grid size={9}>
               <Button
                 variant="outlined"
+                color="secondary"
                 startIcon={<ReplyIcon />}
                 onClick={() => setIsCreateMode(true)}
                 fullWidth
