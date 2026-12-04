@@ -490,6 +490,10 @@ function renderTriggeredAbilityInputWithIcon(
   )
 }
 
+function sameItems(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((item) => b.includes(item))
+}
+
 export function CardFilter(props: {
   filterState: FilterState | undefined
   onFilterChanged: (filter: FilterState) => void
@@ -503,6 +507,8 @@ export function CardFilter(props: {
   const [filterState, dispatchFilter] = useReducer(filterReducer, initialFilterState)
   const [searchTerm, setSearchTerm] = useState(props.filterState?.text || '')
   const [showFilters, setShowFilters] = useState(false)
+  // The builder's starting types depend on the format, so changes count against them
+  const [startingCardTypes] = useState(initialFilterState.cardTypes)
 
   const yesNoOptions: { id: 'true' | 'false'; name: string }[] = [
     { id: 'true', name: 'Yes' },
@@ -580,6 +586,19 @@ export function CardFilter(props: {
   }
 
   useEffect(() => props.onFilterChanged(filterState), [filterState])
+
+  const hiddenInBuilder = props.deckbuilder && !showFilters
+  const builderFilterCount =
+    (sameItems(filterState.cardTypes, startingCardTypes) ? 0 : 1) +
+    filterState.elements.length +
+    filterState.numericValues.length +
+    filterState.traits.length +
+    filterState.roleRestrictions.length +
+    filterState.packs.length +
+    filterState.cycles.length +
+    (filterState.action ? 1 : 0) +
+    (filterState.keyword ? 1 : 0) +
+    (filterState.isUnique ? 1 : 0)
 
   const visibleFactions = props.deckbuilder
     ? factions.filter((faction) => faction.id !== 'shadowlands')
@@ -700,7 +719,13 @@ export function CardFilter(props: {
             color="secondary"
             onClick={() => setShowFilters(!showFilters)}
           >
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
+            {props.deckbuilder
+              ? showFilters
+                ? 'Fewer Filters'
+                : `More Filters${builderFilterCount > 0 ? ` (${builderFilterCount})` : ''}`
+              : showFilters
+                ? 'Hide Filters'
+                : 'Show Filters'}
           </Button>
         </Grid>
         <Grid size={12}>
@@ -740,37 +765,39 @@ export function CardFilter(props: {
                       ))}
                     </ButtonGroup>
                   </Grid>
-                  <Grid
-                    className={
-                      props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
-                    }
-                    size={12}
-                  >
-                    <ButtonGroup fullWidth className={classes.buttonGroup}>
-                      {visibleCardtypes.map((type) => (
-                        <Tooltip key={type.id} title={type.name}>
-                          <Button
-                            disableTouchRipple
-                            onClick={() => toggleCardTypeFilter(type.id)}
-                            style={{
-                              backgroundColor: filterState.cardTypes.includes(type.id)
-                                ? 'dimgrey'
-                                : 'white',
-                            }}
-                            className={classes.button}
-                          >
-                            <CardTypeIcon
-                              type={type.id}
-                              defaultColor={
-                                filterState.cardTypes.includes(type.id) ? 'white' : 'black'
-                              }
-                            />
-                          </Button>
-                        </Tooltip>
-                      ))}
-                    </ButtonGroup>
-                  </Grid>
-                  {filterState.cardTypes.includes('province') && (
+                  {!hiddenInBuilder && (
+                    <Grid
+                      className={
+                        props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
+                      }
+                      size={12}
+                    >
+                      <ButtonGroup fullWidth className={classes.buttonGroup}>
+                        {visibleCardtypes.map((type) => (
+                          <Tooltip key={type.id} title={type.name}>
+                            <Button
+                              disableTouchRipple
+                              onClick={() => toggleCardTypeFilter(type.id)}
+                              style={{
+                                backgroundColor: filterState.cardTypes.includes(type.id)
+                                  ? 'dimgrey'
+                                  : 'white',
+                              }}
+                              className={classes.button}
+                            >
+                              <CardTypeIcon
+                                type={type.id}
+                                defaultColor={
+                                  filterState.cardTypes.includes(type.id) ? 'white' : 'black'
+                                }
+                              />
+                            </Button>
+                          </Tooltip>
+                        ))}
+                      </ButtonGroup>
+                    </Grid>
+                  )}
+                  {!hiddenInBuilder && filterState.cardTypes.includes('province') && (
                     <Grid
                       className={
                         props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
@@ -841,7 +868,10 @@ export function CardFilter(props: {
                     </ButtonGroup>
                   </Grid>
                   {/* 6 numeric filters underneath the button filters */}
-                  <Grid size={{ xs: 6, sm: 4 }}>
+                  <Grid
+                    size={{ xs: 6, sm: 4 }}
+                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
+                  >
                     <CardValueFilter
                       valueLabel={<span className={`icon icon-conflict-military`} />}
                       onFilterChange={(type, value) =>
@@ -849,7 +879,10 @@ export function CardFilter(props: {
                       }
                     />
                   </Grid>
-                  <Grid size={{ xs: 6, sm: 4 }}>
+                  <Grid
+                    size={{ xs: 6, sm: 4 }}
+                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
+                  >
                     <CardValueFilter
                       valueLabel={<span className={`icon icon-conflict-political`} />}
                       onFilterChange={(type, value) =>
@@ -857,7 +890,10 @@ export function CardFilter(props: {
                       }
                     />
                   </Grid>
-                  <Grid size={{ xs: 6, sm: 4 }}>
+                  <Grid
+                    size={{ xs: 6, sm: 4 }}
+                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
+                  >
                     <CardValueFilter
                       valueLabel={<span>Cost:</span>}
                       onFilterChange={(type, value) =>
@@ -865,7 +901,10 @@ export function CardFilter(props: {
                       }
                     />
                   </Grid>
-                  <Grid size={{ xs: 6, sm: 4 }}>
+                  <Grid
+                    size={{ xs: 6, sm: 4 }}
+                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
+                  >
                     <CardValueFilter
                       valueLabel={<span>Inf:</span>}
                       onFilterChange={(type, value) =>
@@ -873,7 +912,10 @@ export function CardFilter(props: {
                       }
                     />
                   </Grid>
-                  <Grid size={{ xs: 6, sm: 4 }}>
+                  <Grid
+                    size={{ xs: 6, sm: 4 }}
+                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
+                  >
                     <CardValueFilter
                       valueLabel={<span>Glory:</span>}
                       onFilterChange={(type, value) =>
@@ -881,7 +923,10 @@ export function CardFilter(props: {
                       }
                     />
                   </Grid>
-                  <Grid size={{ xs: 6, sm: 4 }}>
+                  <Grid
+                    size={{ xs: 6, sm: 4 }}
+                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
+                  >
                     <CardValueFilter
                       valueLabel={<span>Str:</span>}
                       onFilterChange={(type, value) =>

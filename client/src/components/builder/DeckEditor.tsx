@@ -19,6 +19,7 @@ import {
   Tab,
   Tabs,
   TextField,
+  useMediaQuery,
 } from '@mui/material'
 import { useRef, useState, type JSX } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
@@ -110,6 +111,8 @@ function prefilterCards(
 }
 
 enum ViewTypes {
+  // Phones only: the deck has a tab of its own there
+  DECK,
   EDITOR,
   DESCRIPTION,
   STATISTICS,
@@ -125,7 +128,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   const [versionModalOpen, setVersionModalOpen] = useState(false)
   const [description, setDescription] = useState(props.existingDecklist?.description || '')
   const [newVersion, setNewVersion] = useState(decklist.version_number || '0.1')
-  const [currentView, setCurrentView] = useState(ViewTypes.EDITOR)
+  const [currentView, setCurrentView] = useState(ViewTypes.DECK)
+  const isMdOrBigger = useMediaQuery('(min-width:900px)')
+  const view = isMdOrBigger && currentView === ViewTypes.DECK ? ViewTypes.EDITOR : currentView
   const [showAllCards, setShowAllCards] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   // Reused for unchanged content, so a second click or a retry doesn't save a second version
@@ -229,7 +234,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   return (
     <Box sx={{ pb: 4 }}>
       <StyledGrid container spacing={2}>
-        <Grid size={{ xs: 12, md: 6 }}>
+        <Grid size={{ xs: 12, md: 6 }} hidden={!isMdOrBigger && view !== ViewTypes.DECK}>
           <Grid container spacing={1}>
             <Grid size={12}>
               <TextField
@@ -290,14 +295,14 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             <Grid size={{ xs: 12, md: 8 }}></Grid>
           </Grid>
         </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
+        <Grid size={{ xs: 12, md: 6 }} sx={{ order: { xs: -1, md: 0 } }}>
           <Paper>
             <Grid container spacing={1}>
               <Grid size={6}>
                 {props.existingDecklist && (
                   <EmeraldDBLink href={`/decks/${props.existingDecklist.id}`}>
                     <Button variant="outlined" color="secondary" fullWidth startIcon={<LinkIcon />}>
-                      Link (Latest Version)
+                      {isMdOrBigger ? 'Link (Latest Version)' : 'Link'}
                     </Button>
                   </EmeraldDBLink>
                 )}
@@ -315,39 +320,42 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
               </Grid>
               <Grid size={12}>
                 <Tabs
-                  value={currentView}
+                  value={view}
                   onChange={(_, newValue: ViewTypes) => setCurrentView(newValue)}
-                  variant="fullWidth"
+                  variant={isMdOrBigger ? 'fullWidth' : 'scrollable'}
                 >
+                  {!isMdOrBigger && (
+                    <Tab
+                      label="Deck"
+                      value={ViewTypes.DECK}
+                      className={
+                        view === ViewTypes.DECK ? classes.selectedList : classes.unselectedList
+                      }
+                    />
+                  )}
                   <Tab
-                    label="Editor"
+                    label="Cards"
                     value={ViewTypes.EDITOR}
                     className={
-                      currentView === ViewTypes.EDITOR
-                        ? classes.selectedList
-                        : classes.unselectedList
+                      view === ViewTypes.EDITOR ? classes.selectedList : classes.unselectedList
                     }
                   />
                   <Tab
                     label="Description"
                     value={ViewTypes.DESCRIPTION}
                     className={
-                      currentView === ViewTypes.DESCRIPTION
-                        ? classes.selectedList
-                        : classes.unselectedList
+                      view === ViewTypes.DESCRIPTION ? classes.selectedList : classes.unselectedList
                     }
                   />
                   <Tab
                     label="Statistics"
                     value={ViewTypes.STATISTICS}
                     className={
-                      currentView === ViewTypes.STATISTICS
-                        ? classes.selectedList
-                        : classes.unselectedList
+                      view === ViewTypes.STATISTICS ? classes.selectedList : classes.unselectedList
                     }
                   />
                 </Tabs>
-                <Box hidden={currentView !== ViewTypes.EDITOR}>
+                <Box hidden={view !== ViewTypes.EDITOR}>
                   {cards.length > 0 && (
                     <BuilderCardList
                       prefilteredCards={filteredCards}
@@ -363,7 +371,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                   )}
                 </Box>
                 <Box
-                  hidden={currentView !== ViewTypes.DESCRIPTION}
+                  hidden={view !== ViewTypes.DESCRIPTION}
                   sx={{
                     p: 1,
                   }}
@@ -378,7 +386,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                     label="Deck Description"
                   />
                 </Box>
-                <Box hidden={currentView !== ViewTypes.STATISTICS}>
+                <Box hidden={view !== ViewTypes.STATISTICS}>
                   <DeckStatistics
                     cards={decklist.cards}
                     allCards={cards}
