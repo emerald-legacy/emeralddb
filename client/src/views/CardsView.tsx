@@ -374,7 +374,8 @@ export function CardsView(): JSX.Element {
                 onChange={(e, value) => setPage(value - 1)}
                 color={'secondary'}
                 shape={'rounded'}
-                size={'large'}
+                size={isMdOrBigger ? 'large' : 'medium'}
+                siblingCount={isMdOrBigger ? 1 : 0}
                 style={{ padding: '7px 0' }}
               />
             </Box>
@@ -383,6 +384,8 @@ export function CardsView(): JSX.Element {
       </Box>
     )
   }
+
+  const cardCount = `${filteredCards.length.toLocaleString()} ${filteredCards.length === 1 ? 'card' : 'cards'}`
 
   const onFilterChanged = (newFilter: FilterState) => {
     setFilter(newFilter)
@@ -427,7 +430,7 @@ export function CardsView(): JSX.Element {
       {
         field: 'name',
         headerName: 'Name',
-        flex: isMdOrBigger ? 5 : 10,
+        flex: 5,
         disableColumnMenu: true,
         renderCell: (params) => {
           const nameProps = params.value as NameProps
@@ -456,7 +459,7 @@ export function CardsView(): JSX.Element {
           </em>
         ),
       },
-      { field: 'type', headerName: 'Type', disableColumnMenu: true, flex: 2 },
+      { field: 'type', headerName: 'Type', disableColumnMenu: true, flex: 2, minWidth: 90 },
       {
         field: 'faction',
         headerName: 'Faction',
@@ -464,7 +467,7 @@ export function CardsView(): JSX.Element {
         flex: 2,
       },
       { field: 'deck', headerName: 'Deck', disableColumnMenu: true, flex: 1 },
-      { field: 'cost', headerName: 'Cost', disableColumnMenu: true, flex: 1 },
+      { field: 'cost', headerName: 'Cost', disableColumnMenu: true, flex: 1, minWidth: 64 },
       {
         field: 'military',
         headerName: 'Mil',
@@ -500,6 +503,7 @@ export function CardsView(): JSX.Element {
             fullWidth
             filterState={filter || initialState}
           />
+          <Typography color="text.secondary">{cardCount}</Typography>
           <Card>
             <CardContent>
               <Selectors />
@@ -515,10 +519,9 @@ export function CardsView(): JSX.Element {
                   autoHeight
                   density="compact"
                   columnVisibilityModel={{
-                    type: isMdOrBigger,
+                    traits: isMdOrBigger,
                     faction: isMdOrBigger,
                     deck: isMdOrBigger,
-                    cost: isMdOrBigger,
                     military: isMdOrBigger,
                     political: isMdOrBigger,
                     glory: isMdOrBigger,
@@ -561,6 +564,7 @@ export function CardsView(): JSX.Element {
             fullWidth
             filterState={filter || initialState}
           />
+          <Typography color="text.secondary">{cardCount}</Typography>
           <Card>
             <CardContent>
               <Selectors />
@@ -602,6 +606,7 @@ export function CardsView(): JSX.Element {
           fullWidth
           filterState={filter || initialState}
         />
+        <Typography color="text.secondary">{cardCount}</Typography>
         <Card>
           <CardContent>
             <Selectors />
