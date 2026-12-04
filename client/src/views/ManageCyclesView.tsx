@@ -25,6 +25,7 @@ import { Loading } from '../components/Loading'
 import { useUiStore } from '../providers/UiStoreProvider'
 import { toSlugId } from '../utils/slugIdUtils'
 import CachedIcon from '@mui/icons-material/Cached'
+import { EmeraldDBLink } from '../components/EmeraldDBLink'
 import DownloadIcon from '@mui/icons-material/Download'
 
 const PREFIX = 'ManageCyclesView'
@@ -297,7 +298,9 @@ export function ManageCyclesView(): JSX.Element {
                       {pack.rotated && (
                         <CachedIcon style={{ color: 'red', fontSize: 14, marginRight: 8 }} />
                       )}
-                      {pack.name}
+                      <EmeraldDBLink href={`/admin/pack/${pack.id}/cards`}>
+                        {pack.name}
+                      </EmeraldDBLink>
                     </Typography>
                     <Box
                       sx={{

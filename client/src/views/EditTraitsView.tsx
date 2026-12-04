@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  InputAdornment,
   Stack,
   Table,
   TableBody,
@@ -25,10 +26,12 @@ import { privateApi } from '../api'
 import { useSnackbar } from 'notistack'
 import EditIcon from '@mui/icons-material/Edit'
 import DeleteIcon from '@mui/icons-material/Delete'
+import SearchIcon from '@mui/icons-material/Search'
 
 export function EditTraitsView(): JSX.Element {
   const { traits, invalidateData } = useUiStore()
   const [editIndex, setEditIndex] = useState(-1)
+  const [query, setQuery] = useState('')
   const [traitId, setTraitId] = useState('')
   const [traitName, setTraitName] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
@@ -93,6 +96,11 @@ export function EditTraitsView(): JSX.Element {
   }
 
   const sortedTraits = traits.sort((a, b) => a.id.localeCompare(b.id))
+  const searched = query.trim().toLowerCase()
+  const shownTraits = sortedTraits.filter(
+    (trait) =>
+      trait.id.toLowerCase().includes(searched) || trait.name.toLowerCase().includes(searched)
+  )
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto', mt: 2, px: 1, pb: 4 }}>
@@ -111,6 +119,24 @@ export function EditTraitsView(): JSX.Element {
       </Box>
       <Card>
         <CardContent>
+          <TextField
+            size="small"
+            fullWidth
+            placeholder="Search by id or name"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            sx={{ mb: 1 }}
+            slotProps={{
+              htmlInput: { 'aria-label': 'Search traits' },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
           <Table size="small">
             <TableHead>
               <TableCell>Trait ID</TableCell>
@@ -118,11 +144,11 @@ export function EditTraitsView(): JSX.Element {
               <TableCell>Actions</TableCell>
             </TableHead>
             <TableBody>
-              {sortedTraits.map((trait, index) => (
+              {shownTraits.map((trait, index) => (
                 <TableRow key={trait.id}>
                   <TableCell>{trait.id}</TableCell>
                   <TableCell>{trait.name}</TableCell>
-                  <TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
                     <IconButton
                       color="secondary"
                       onClick={() => openEditModal(trait, index)}
