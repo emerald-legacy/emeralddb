@@ -310,7 +310,7 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
                     {latestDecklistId ? (
                       <EmeraldDBLink href={`/decks/${latestDecklistId}`}>
                         <Button
-                          variant="contained"
+                          variant="outlined"
                           color="secondary"
                           fullWidth
                           startIcon={<LinkIcon />}
@@ -320,7 +320,7 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
                       </EmeraldDBLink>
                     ) : (
                       <Button
-                        variant="contained"
+                        variant="outlined"
                         color="secondary"
                         fullWidth
                         startIcon={<LinkIcon />}
@@ -332,7 +332,7 @@ export function DeckTabs(props: { decks: UserDeck[]; onDeckUpdated: () => void }
                   </Grid>
                   <Grid size={{ xs: 12, sm: 4 }}>
                     <Button
-                      variant="contained"
+                      variant="outlined"
                       color="error"
                       fullWidth
                       onClick={() => confirmDeletion(currentDeck.id)}

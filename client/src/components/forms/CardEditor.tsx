@@ -935,7 +935,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
               <Button
                 variant="contained"
-                color="primary"
+                color="secondary"
                 size="large"
                 onClick={() => handleSubmit()}
                 startIcon={<SaveIcon />}

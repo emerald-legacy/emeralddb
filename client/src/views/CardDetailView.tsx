@@ -269,7 +269,7 @@ export function CardDetailView(): JSX.Element {
               {isDataAdmin() && (
                 <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
                   <Button
-                    variant="contained"
+                    variant="outlined"
                     color="secondary"
                     fullWidth
                     onClick={() => setRenameModalOpen(true)}
@@ -282,8 +282,8 @@ export function CardDetailView(): JSX.Element {
               {isDataAdmin() && (
                 <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
                   <Button
-                    variant="contained"
-                    color="secondary"
+                    variant="outlined"
+                    color="error"
                     fullWidth
                     onClick={() => setDeletionModalOpen(true)}
                     style={{ marginTop: 10, maxWidth: imageWidth }}
@@ -322,10 +322,10 @@ export function CardDetailView(): JSX.Element {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeletionModalOpen(false)} color="secondary" variant="contained">
-            Close
+          <Button variant="outlined" color="secondary" onClick={() => setDeletionModalOpen(false)}>
+            Cancel
           </Button>
-          <Button variant="contained" color="secondary" onClick={() => confirmDeletion()}>
+          <Button variant="contained" color="error" onClick={() => confirmDeletion()}>
             Delete Card
           </Button>
         </DialogActions>
@@ -373,8 +373,8 @@ export function CardDetailView(): JSX.Element {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRenameModalOpen(false)} color="secondary" variant="contained">
-            Close
+          <Button variant="outlined" color="secondary" onClick={() => setRenameModalOpen(false)}>
+            Cancel
           </Button>
           <Button variant="contained" color="secondary" onClick={() => confirmRename()}>
             Rename Card

@@ -81,7 +81,7 @@ export function EmeraldDBImportButton(props: {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setModalOpen(false)} color="secondary" variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
             Close
           </Button>
           <Button

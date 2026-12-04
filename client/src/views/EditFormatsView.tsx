@@ -244,7 +244,7 @@ export function EditFormatsView(): JSX.Element {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setModalOpen(false)} variant="outlined">
+          <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
             Close
           </Button>
           <Button variant="contained" color="secondary" onClick={() => saveFormat()}>
@@ -268,7 +268,12 @@ export function EditFormatsView(): JSX.Element {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setPackModalOpen(false)} variant="contained" fullWidth>
+          <Button
+            variant="outlined"
+            color="secondary"
+            onClick={() => setPackModalOpen(false)}
+            fullWidth
+          >
             Close
           </Button>
         </DialogActions>

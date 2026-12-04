@@ -26,23 +26,17 @@ const PREFIX = 'RulingList'
 const classes = {
   editButton: `${PREFIX}-editButton`,
   createButton: `${PREFIX}-createButton`,
-  deleteButton: `${PREFIX}-deleteButton`,
   input: `${PREFIX}-input`,
 }
 
 const StyledGrid = styled(Grid)(({ theme }) => ({
   [`& .${classes.editButton}`]: {
-    backgroundColor: theme.palette.warning.light,
     marginRight: theme.spacing(1),
     marginLeft: 'auto',
   },
 
   [`& .${classes.createButton}`]: {
     marginTop: theme.spacing(2),
-  },
-
-  [`& .${classes.deleteButton}`]: {
-    backgroundColor: theme.palette.error.light,
   },
 
   [`& .${classes.input}`]: {
@@ -187,17 +181,14 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
               }}
             >
               <Button
-                variant="contained"
+                variant="outlined"
+                color="secondary"
                 className={classes.editButton}
                 onClick={() => editRuling(ruling)}
               >
                 Edit Ruling
               </Button>
-              <Button
-                variant="contained"
-                className={classes.deleteButton}
-                onClick={() => confirmDeletion(ruling)}
-              >
+              <Button variant="outlined" color="error" onClick={() => confirmDeletion(ruling)}>
                 Delete Ruling
               </Button>
             </Box>
@@ -261,7 +252,7 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
         </DialogContent>
         <DialogActions>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button onClick={() => setRulingModalOpen(false)} color="secondary" variant="contained">
+            <Button variant="outlined" color="secondary" onClick={() => setRulingModalOpen(false)}>
               Close
             </Button>
             <Button variant="contained" color="secondary" onClick={() => createOrUpdateRuling()}>

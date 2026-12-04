@@ -6598,7 +6598,11 @@ export function FFGRulesReferenceGuide(): JSX.Element {
                     <TableOfContents />
                   </DialogContent>
                   <DialogActions>
-                    <Button onClick={() => setShowTable(false)} color="secondary">
+                    <Button
+                      variant="outlined"
+                      color="secondary"
+                      onClick={() => setShowTable(false)}
+                    >
                       Close
                     </Button>
                   </DialogActions>

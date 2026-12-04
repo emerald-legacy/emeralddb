@@ -21,7 +21,6 @@ const classes = {
   newDeckButton: `${PREFIX}-newDeckButton`,
   unselectedList: `${PREFIX}-unselectedList`,
   selectedList: `${PREFIX}-selectedList`,
-  deleteButton: `${PREFIX}-deleteButton`,
 }
 
 interface TabPanelProps {
@@ -59,11 +58,6 @@ const StyledTabPanel = styled(TabPanel)(({ theme }) => ({
     borderColor: theme.palette.primary.main,
     backgroundColor: theme.palette.secondary.light,
     color: theme.palette.secondary.contrastText,
-  },
-
-  [`& .${classes.deleteButton}`]: {
-    backgroundColor: theme.palette.error.main,
-    color: theme.palette.error.contrastText,
   },
 }))
 
@@ -231,7 +225,7 @@ export function DecklistTabs(props: {
                     <EmeraldDBLink href={`/decks/${v.id}`}>
                       <Button
                         variant="outlined"
-                        color="primary"
+                        color="secondary"
                         fullWidth
                         size="small"
                         startIcon={<LinkIcon />}
@@ -244,7 +238,7 @@ export function DecklistTabs(props: {
                     {!v.published_date ? (
                       <Button
                         variant="outlined"
-                        color="primary"
+                        color="secondary"
                         onClick={() => publishDecklist(v.id)}
                         fullWidth
                         size="small"
@@ -255,20 +249,20 @@ export function DecklistTabs(props: {
                     ) : (
                       <Button
                         variant="outlined"
-                        color="primary"
+                        color="secondary"
                         onClick={() => unpublishDecklist(v.id)}
                         fullWidth
                         size="small"
                         startIcon={<BlockIcon />}
                       >
-                        Unpublish this Version
+                        Unpublish This Version
                       </Button>
                     )}
                   </Grid>
                   <Grid size={{ xs: 6, md: 4 }}>
                     <Button
-                      variant="contained"
-                      className={classes.deleteButton}
+                      variant="outlined"
+                      color="error"
                       onClick={() => confirmDeletion(v.id)}
                       fullWidth
                       size="small"

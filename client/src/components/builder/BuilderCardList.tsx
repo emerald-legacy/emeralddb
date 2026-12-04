@@ -230,7 +230,7 @@ export function BuilderCardList(props: {
           <CardInformation cardWithVersions={modalCard} clickable currentVersion={cardVersion} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCardModalOpen(false)} variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setCardModalOpen(false)}>
             Close
           </Button>
         </DialogActions>

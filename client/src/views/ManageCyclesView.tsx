@@ -264,15 +264,18 @@ export function ManageCyclesView(): JSX.Element {
                     )}
                     {cycle.name}
                   </Typography>
-                  <Button
-                    variant="contained"
-                    color="error"
-                    size="small"
-                    onClick={() => confirmRotateCycle(cycle.id)}
-                    disabled={cycle.rotated}
-                  >
-                    Rotate Cycle
-                  </Button>
+                  <Tooltip title={cycle.rotated ? 'Rotated' : 'Rotate Cycle'}>
+                    <span>
+                      <IconButton
+                        color="error"
+                        onClick={() => confirmRotateCycle(cycle.id)}
+                        disabled={cycle.rotated}
+                        aria-label={`Rotate ${cycle.name}`}
+                      >
+                        <CachedIcon fontSize="large" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
                 </Box>
                 {packsForCycle(cycle.id).map((pack) => (
                   <Box
@@ -394,7 +397,7 @@ export function ManageCyclesView(): JSX.Element {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setPackModalOpen(false)} variant="outlined">
+          <Button variant="outlined" color="secondary" onClick={() => setPackModalOpen(false)}>
             Close
           </Button>
           <Button variant="contained" color="secondary" onClick={() => createPack()}>
@@ -446,7 +449,7 @@ export function ManageCyclesView(): JSX.Element {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setCycleModalOpen(false)} variant="outlined">
+          <Button variant="outlined" color="secondary" onClick={() => setCycleModalOpen(false)}>
             Close
           </Button>
           <Button variant="contained" color="secondary" onClick={() => createCycle()}>

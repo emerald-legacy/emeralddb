@@ -266,7 +266,7 @@ export function CardsView(): JSX.Element {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCardModalOpen(false)} variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setCardModalOpen(false)}>
             Close
           </Button>
           <Button onClick={() => goToCardPage(modalCard.id)} color="secondary" variant="contained">

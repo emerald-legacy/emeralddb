@@ -10,7 +10,6 @@ import {
 import {
   Button,
   ButtonGroup,
-  lighten,
   Dialog,
   DialogActions,
   DialogContent,
@@ -37,7 +36,6 @@ const PREFIX = 'CardFilter'
 const classes = {
   filter: `${PREFIX}-filter`,
   clearIcon: `${PREFIX}-clearIcon`,
-  clearButton: `${PREFIX}-clearButton`,
   button: `${PREFIX}-button`,
   buttonGroup: `${PREFIX}-buttonGroup`,
   filterGridItem: `${PREFIX}-filterGridItem`,
@@ -55,13 +53,6 @@ const StyledPaper = styled(Paper)(({ theme }) => ({
   [`& .${classes.clearIcon}`]: {
     color: 'black',
     fontSize: 16,
-  },
-
-  [`& .${classes.clearButton}`]: {
-    backgroundColor: theme.palette.error.light,
-    '&:hover': {
-      backgroundColor: lighten(theme.palette.error.light, 0.1),
-    },
   },
 
   [`& .${classes.button}`]: {
@@ -1138,11 +1129,10 @@ export function CardFilter(props: {
                   <Grid size={12}>
                     <Button
                       fullWidth
-                      variant="contained"
-                      className={classes.clearButton}
+                      color="secondary"
                       onClick={() => dispatchFilter({ type: FilterType.FILTER_RESET })}
                     >
-                      Reset filters
+                      Clear Filters
                     </Button>
                   </Grid>
                 </Grid>
@@ -1170,7 +1160,12 @@ export function CardFilter(props: {
           </div>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setPackModalOpen(false)} variant="contained" fullWidth>
+          <Button
+            variant="outlined"
+            color="secondary"
+            onClick={() => setPackModalOpen(false)}
+            fullWidth
+          >
             Close
           </Button>
         </DialogActions>

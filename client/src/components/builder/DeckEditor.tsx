@@ -402,11 +402,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             />
           </DialogContent>
           <DialogActions sx={{ justifyContent: 'flex-end', pb: 3, pr: 3 }}>
-            <Button
-              onClick={() => setVersionModalOpen(false)}
-              color="secondary"
-              variant="contained"
-            >
+            <Button variant="outlined" color="secondary" onClick={() => setVersionModalOpen(false)}>
               Close
             </Button>
             <Button
