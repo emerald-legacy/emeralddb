@@ -37,6 +37,11 @@ let theme = createTheme({
         },
       },
     },
+    MuiStack: {
+      defaultProps: {
+        useFlexGap: true,
+      },
+    },
     MuiCardContent: {
       styleOverrides: {
         root: {
