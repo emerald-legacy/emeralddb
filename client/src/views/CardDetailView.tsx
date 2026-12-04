@@ -14,6 +14,7 @@ import {
   Typography,
   Card,
   CardContent,
+  Box,
 } from '@mui/material'
 import { useNavigate, useParams } from 'react-router'
 import { Loading } from '../components/Loading'
@@ -193,11 +194,23 @@ export function CardDetailView(): JSX.Element {
     <StyledContainer style={{ paddingTop: '5px', paddingBottom: '20px' }}>
       <Card sx={{ marginX: 1 }}>
         <CardContent>
-          <Grid container spacing={5}>
-            <Grid size={{ xs: 12, md: 7 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              columnGap: 5,
+              rowGap: { xs: 5, md: 0 },
+              gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' },
+              gridTemplateRows: { md: 'auto 1fr' },
+              gridTemplateAreas: {
+                xs: '"info" "image" "rulings"',
+                md: '"info image" "rulings image"',
+              },
+            }}
+          >
+            <Box sx={{ gridArea: 'info', minWidth: 0 }}>
               <CardInformation cardWithVersions={card} currentVersion={chosenVersion} />
               {card.versions.length > 1 && (
-                <Grid size={12}>
+                <Box>
                   <Tabs
                     value={chosenVersionIndex}
                     onChange={(_, newValue: number) =>
@@ -228,33 +241,30 @@ export function CardDetailView(): JSX.Element {
                       />
                     ))}
                   </Tabs>
-                </Grid>
+                </Box>
               )}
-              <RulingList cardId={card.id} rulings={card.rulings} />
-            </Grid>
-            <Grid
-              container
-              spacing={0}
-              size={{ xs: 12, md: 5 }}
+            </Box>
+            <Box
               sx={{
+                gridArea: 'image',
                 display: 'flex',
-                justifyContent: 'center',
-                alignContent: 'flex-start',
+                flexDirection: 'column',
+                alignItems: 'center',
               }}
             >
               {chosenVersion && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <img
                     src={getImageUrl(chosenVersion.image_url)}
                     style={{ maxWidth: imageWidth, width: '100%', height: 'auto' }}
                   />
-                </Grid>
+                </Box>
               )}
-              <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                 <CardLegality card={card} maxWidth={imageWidth} />
-              </Grid>
+              </Box>
               {isDataAdmin() && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <Button
                     variant="contained"
                     color="secondary"
@@ -264,10 +274,10 @@ export function CardDetailView(): JSX.Element {
                   >
                     Edit this Card
                   </Button>
-                </Grid>
+                </Box>
               )}
               {isDataAdmin() && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <Button
                     variant="outlined"
                     color="secondary"
@@ -277,10 +287,10 @@ export function CardDetailView(): JSX.Element {
                   >
                     Rename this Card
                   </Button>
-                </Grid>
+                </Box>
               )}
               {isDataAdmin() && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <Button
                     variant="outlined"
                     color="error"
@@ -290,10 +300,13 @@ export function CardDetailView(): JSX.Element {
                   >
                     Delete this Card
                   </Button>
-                </Grid>
+                </Box>
               )}
-            </Grid>
-          </Grid>
+            </Box>
+            <Box sx={{ gridArea: 'rulings', minWidth: 0 }}>
+              <RulingList cardId={card.id} rulings={card.rulings} />
+            </Box>
+          </Box>
         </CardContent>
       </Card>
       <Dialog
