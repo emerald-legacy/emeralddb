@@ -317,28 +317,17 @@ export function Decklist(props: {
             ? `Minimum: ${limits.dynastyDeck.minimum}, Maximum: ${limits.dynastyDeck.maximum}`
             : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
+        <Stack component="label" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="subtitle2">Sort By Cost</Typography>
+          <Box>
             <Switch
               size="small"
               checked={sortDynByName}
               onChange={() => setSortDynByName(!sortDynByName)}
             />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+          </Box>
+          <Typography variant="subtitle2">Sort By Name</Typography>
+        </Stack>
         <DeckCardSubListWithTitle
           cards={dynastyCharacters}
           title="Characters"
@@ -372,28 +361,17 @@ export function Decklist(props: {
             ? `Minimum: ${limits.conflictDeck.minimum}, Maximum: ${limits.conflictDeck.maximum}`
             : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
+        <Stack component="label" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="subtitle2">Sort By Cost</Typography>
+          <Box>
             <Switch
               size="small"
               checked={sortConfByName}
               onChange={() => setSortConfByName(!sortConfByName)}
             />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+          </Box>
+          <Typography variant="subtitle2">Sort By Name</Typography>
+        </Stack>
         <DeckCardSubListWithTitle
           cards={conflictEvents}
           title="Events"

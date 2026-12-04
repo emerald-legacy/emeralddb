@@ -1,16 +1,17 @@
 import {
-  useMediaQuery,
+  Box,
   Button,
+  Card,
+  CardContent,
   Dialog,
   DialogActions,
   DialogContent,
-  Grid,
-  Select,
-  MenuItem,
-  Box,
-  Card,
-  CardContent,
   Divider,
+  Grid,
+  MenuItem,
+  Select,
+  Stack,
+  useMediaQuery,
 } from '@mui/material'
 import { DataGrid, GridColDef, GridRowParams, MuiEvent } from '@mui/x-data-grid'
 import { useNavigate, useLocation } from 'react-router'
@@ -483,62 +484,58 @@ export function CardsView(): JSX.Element {
 
     return (
       <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
-        <Grid container spacing={2}>
-          <Grid size={12}>
-            <CardFilter
-              onFilterChanged={onFilterChanged}
-              fullWidth
-              filterState={filter || initialState}
-            />
-          </Grid>
-          <Grid size={12}>
-            <Card>
-              <CardContent>
-                <Selectors />
-                <div onMouseLeave={() => setHoveredCardId(null)}>
-                  <DataGrid
-                    disableRowSelectionOnClick
-                    columns={columns}
-                    rows={tableCards}
-                    pageSizeOptions={[50]}
-                    initialState={{
-                      pagination: { paginationModel: { pageSize: 50 } },
-                    }}
-                    autoHeight
-                    density="compact"
-                    columnVisibilityModel={{
-                      type: isMdOrBigger,
-                      faction: isMdOrBigger,
-                      deck: isMdOrBigger,
-                      cost: isMdOrBigger,
-                      military: isMdOrBigger,
-                      political: isMdOrBigger,
-                      glory: isMdOrBigger,
-                      strength: isMdOrBigger,
-                    }}
-                    onRowClick={handleCardClick}
-                    sx={{
-                      '& .MuiTablePagination-displayedRows': {
-                        margin: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                      },
-                      '& .MuiTablePagination-toolbar': {
-                        alignItems: 'center',
-                      },
-                      '& .MuiTablePagination-spacer': {
-                        flex: '1 1 100%',
-                      },
-                      '& .MuiDataGrid-footerContainer': {
-                        justifyContent: 'flex-end',
-                      },
-                    }}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
+        <Stack spacing={2}>
+          <CardFilter
+            onFilterChanged={onFilterChanged}
+            fullWidth
+            filterState={filter || initialState}
+          />
+          <Card>
+            <CardContent>
+              <Selectors />
+              <div onMouseLeave={() => setHoveredCardId(null)}>
+                <DataGrid
+                  disableRowSelectionOnClick
+                  columns={columns}
+                  rows={tableCards}
+                  pageSizeOptions={[50]}
+                  initialState={{
+                    pagination: { paginationModel: { pageSize: 50 } },
+                  }}
+                  autoHeight
+                  density="compact"
+                  columnVisibilityModel={{
+                    type: isMdOrBigger,
+                    faction: isMdOrBigger,
+                    deck: isMdOrBigger,
+                    cost: isMdOrBigger,
+                    military: isMdOrBigger,
+                    political: isMdOrBigger,
+                    glory: isMdOrBigger,
+                    strength: isMdOrBigger,
+                  }}
+                  onRowClick={handleCardClick}
+                  sx={{
+                    '& .MuiTablePagination-displayedRows': {
+                      margin: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                    },
+                    '& .MuiTablePagination-toolbar': {
+                      alignItems: 'center',
+                    },
+                    '& .MuiTablePagination-spacer': {
+                      flex: '1 1 100%',
+                    },
+                    '& .MuiDataGrid-footerContainer': {
+                      justifyContent: 'flex-end',
+                    },
+                  }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </Stack>
         <CardModal />
       </Box>
     )
@@ -547,93 +544,21 @@ export function CardsView(): JSX.Element {
   if (displayMode === DisplayMode.IMAGES) {
     return (
       <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
-        <Grid container spacing={2}>
-          <Grid size={12}>
-            <CardFilter
-              onFilterChanged={onFilterChanged}
-              fullWidth
-              filterState={filter || initialState}
-            />
-          </Grid>
-          <Grid size={12}>
-            <Card>
-              <CardContent>
-                <Selectors />
-                <Box>
-                  <Grid container spacing={1}>
-                    {currentCards.map((card) => (
-                      <Grid key={card.id} size={{ xs: 6, sm: 4, md: 3, lg: 2 }}>
-                        <Box
-                          sx={{
-                            margin: '0 auto',
-                          }}
-                        >
-                          <CardImageOrText
-                            cardId={card.id}
-                            onClick={handleImageClick}
-                            cardVersion={findCardVersion(card)}
-                          />
-                        </Box>
-                      </Grid>
-                    ))}
-                  </Grid>
-                </Box>
-                <Box sx={{ pt: 2 }}>
-                  <Selectors />
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-        <CardModal />
-      </Box>
-    )
-  }
-
-  return (
-    <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
-      <Grid container spacing={2}>
-        <Grid size={12}>
+        <Stack spacing={2}>
           <CardFilter
             onFilterChanged={onFilterChanged}
             fullWidth
             filterState={filter || initialState}
           />
-        </Grid>
-        <Grid size={12}>
           <Card>
             <CardContent>
               <Selectors />
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid size={12}>
-          <Card>
-            <CardContent>
-              {currentCards.map((card, index) => (
-                <Box key={card.id}>
-                  {index > 0 && <Divider sx={{ my: 3 }} />}
-                  <Grid container spacing={3}>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <CardInformation
-                        cardWithVersions={card}
-                        clickable
-                        currentVersion={findCardVersion(card)}
-                      />
-                      <Box sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
-                        <Button
-                          onClick={() => goToCardPage(card.id)}
-                          color="secondary"
-                          variant="contained"
-                        >
-                          Go To Card Page
-                        </Button>
-                      </Box>
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
+              <Box>
+                <Grid container spacing={1}>
+                  {currentCards.map((card) => (
+                    <Grid key={card.id} size={{ xs: 6, sm: 4, md: 3, lg: 2 }}>
                       <Box
                         sx={{
-                          maxWidth: '300px',
                           margin: '0 auto',
                         }}
                       >
@@ -641,24 +566,83 @@ export function CardsView(): JSX.Element {
                           cardId={card.id}
                           onClick={handleImageClick}
                           cardVersion={findCardVersion(card)}
-                          showFab={false}
                         />
                       </Box>
                     </Grid>
+                  ))}
+                </Grid>
+              </Box>
+              <Box sx={{ pt: 2 }}>
+                <Selectors />
+              </Box>
+            </CardContent>
+          </Card>
+        </Stack>
+        <CardModal />
+      </Box>
+    )
+  }
+  return (
+    <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
+      <Stack spacing={2}>
+        <CardFilter
+          onFilterChanged={onFilterChanged}
+          fullWidth
+          filterState={filter || initialState}
+        />
+        <Card>
+          <CardContent>
+            <Selectors />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            {currentCards.map((card, index) => (
+              <Box key={card.id}>
+                {index > 0 && <Divider sx={{ my: 3 }} />}
+                <Grid container spacing={3}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <CardInformation
+                      cardWithVersions={card}
+                      clickable
+                      currentVersion={findCardVersion(card)}
+                    />
+                    <Box sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
+                      <Button
+                        onClick={() => goToCardPage(card.id)}
+                        color="secondary"
+                        variant="contained"
+                      >
+                        Go To Card Page
+                      </Button>
+                    </Box>
                   </Grid>
-                </Box>
-              ))}
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid size={12}>
-          <Card>
-            <CardContent>
-              <Selectors />
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <Box
+                      sx={{
+                        maxWidth: '300px',
+                        margin: '0 auto',
+                      }}
+                    >
+                      <CardImageOrText
+                        cardId={card.id}
+                        onClick={handleImageClick}
+                        cardVersion={findCardVersion(card)}
+                        showFab={false}
+                      />
+                    </Box>
+                  </Grid>
+                </Grid>
+              </Box>
+            ))}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <Selectors />
+          </CardContent>
+        </Card>
+      </Stack>
       <CardModal />
     </Box>
   )

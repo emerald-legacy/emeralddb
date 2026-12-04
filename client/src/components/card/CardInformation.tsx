@@ -1,6 +1,6 @@
 import { Card, CardInPack, CardWithVersions } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
-import { Box, Typography, Grid } from '@mui/material'
+import { Box, Typography, Grid, Stack } from '@mui/material'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { getColorForFactionId } from '../../utils/factionUtils'
@@ -22,7 +22,7 @@ const classes = {
   block: `${PREFIX}-block`,
 }
 
-const StyledBox = styled(Box)(() => ({
+const StyledStack = styled(Stack)(() => ({
   [`& .${classes.clanMon}`]: {
     width: 60,
     height: 60,
@@ -225,7 +225,7 @@ export function CardInformation(props: {
   }
 
   return (
-    <StyledBox sx={{ border: 'solid 1px', padding: '15px', borderRadius: '3px' }}>
+    <StyledStack sx={{ border: 'solid 1px', padding: '15px', borderRadius: '3px' }}>
       <Grid container className={classes.block}>
         <Grid size={10}>
           <Typography
@@ -249,57 +249,48 @@ export function CardInformation(props: {
           <img src={`/static/svg/clan/${card.faction}.svg`} className={classes.clanMon} />
         </Grid>
       </Grid>
-      <Grid container className={classes.block}>
-        <Grid size={12}>{getCardStatInfo(card)}</Grid>
-      </Grid>
-      <Grid container>
-        <Grid size={12}>
-          <Box
-            sx={{
-              borderLeft: `5px solid ${color}`,
-              paddingLeft: '10px',
-            }}
-          >
-            {textLines.map((line, idx) => (
-              <p key={idx}>
-                <CardText text={line} />
-              </p>
-            ))}
-          </Box>
-        </Grid>
-      </Grid>
-      <Grid container className={classes.block}>
-        <Grid size={12}>
-          <Typography className={classes.deckLabel}>
-            <span>{capitalize(card.side)} Deck</span>
-            {card.side === 'conflict' && (
-              <span>
-                {card.influence_cost === null
-                  ? ' - No Influence Cost'
-                  : ` - Influence Cost: ${card.influence_cost}`}
-              </span>
-            )}
-          </Typography>
-        </Grid>
-      </Grid>
+      <Box className={classes.block}>{getCardStatInfo(card)}</Box>
+      {/* Without this wrapper, the colored bar would also span the paragraphs' outer margins */}
+      <Box>
+        <Box
+          sx={{
+            borderLeft: `5px solid ${color}`,
+            paddingLeft: '10px',
+          }}
+        >
+          {textLines.map((line, idx) => (
+            <p key={idx}>
+              <CardText text={line} />
+            </p>
+          ))}
+        </Box>
+      </Box>
+      <Box className={classes.block}>
+        <Typography className={classes.deckLabel}>
+          <span>{capitalize(card.side)} Deck</span>
+          {card.side === 'conflict' && (
+            <span>
+              {card.influence_cost === null
+                ? ' - No Influence Cost'
+                : ` - Influence Cost: ${card.influence_cost}`}
+            </span>
+          )}
+        </Typography>
+      </Box>
       {version && version.flavor && (
-        <Grid container className={classes.block}>
-          <Grid size={12}>
-            <Typography align="center" className={classes.stats}>
-              <i>{version.flavor}</i>
-            </Typography>
-          </Grid>
-        </Grid>
+        <Box className={classes.block}>
+          <Typography align="center" className={classes.stats}>
+            <i>{version.flavor}</i>
+          </Typography>
+        </Box>
       )}
       {version && (
-        <Grid container className={classes.block}>
-          <Grid size={12}>
-            <Typography className={classes.packInfo}>
-              {packName} #{version.position} - Illustrator: {version.illustrator || 'N/A'}
-            </Typography>
-          </Grid>
-        </Grid>
+        <Box className={classes.block}>
+          <Typography className={classes.packInfo}>
+            {packName} #{version.position} - Illustrator: {version.illustrator || 'N/A'}
+          </Typography>
+        </Box>
       )}
-    </StyledBox>
+    </StyledStack>
   )
 }

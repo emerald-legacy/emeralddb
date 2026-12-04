@@ -1,6 +1,6 @@
 import { DeckWithVersions } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
-import { Box, Typography, Button, Grid, useMediaQuery, Tooltip } from '@mui/material'
+import { Box, Typography, Button, Grid, Stack, useMediaQuery, Tooltip } from '@mui/material'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import { useState, type JSX } from 'react'
@@ -107,8 +107,8 @@ export function DeckTabs(props: {
   return (
     <StyledGrid container spacing={1}>
       <Grid size={{ xs: 12, lg: 3, xl: 4 }}>
-        <Grid container>
-          <Grid size={12}>
+        <Stack>
+          <Box>
             <EmeraldDBLink href={`/builder/create/new`}>
               <Button
                 variant="contained"
@@ -119,141 +119,138 @@ export function DeckTabs(props: {
                 Create New Deck
               </Button>
             </EmeraldDBLink>
-          </Grid>
+          </Box>
           {sortedDecks.map((deck) => {
             const latestList = latestDecklistForDeck(deck)
             return (
-              <Grid key={deck.id} size={12}>
-                <Box
-                  hidden={!isSmOrBigger && currentDeckId !== undefined && deck.id !== currentDeckId}
-                  className={
-                    deck.id === currentDeckId ? classes.selectedDeck : classes.unselectedDeck
-                  }
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => chooseDeck(deck.id)}
+              <Box
+                key={deck.id}
+                hidden={!isSmOrBigger && currentDeckId !== undefined && deck.id !== currentDeckId}
+                className={
+                  deck.id === currentDeckId ? classes.selectedDeck : classes.unselectedDeck
+                }
+                style={{ cursor: 'pointer' }}
+                onClick={() => chooseDeck(deck.id)}
+                sx={{
+                  padding: 1,
+                  borderRadius: '3px',
+                  border: '1px solid',
+                }}
+              >
+                <Grid
+                  container
+                  spacing={1}
                   sx={{
-                    padding: 1,
-                    borderRadius: '3px',
-                    border: '1px solid',
+                    alignItems: 'center',
                   }}
                 >
-                  <Grid
-                    container
-                    spacing={1}
-                    sx={{
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Grid size={4}>
-                      <Typography>{latestList?.name || 'Empty Deck'}</Typography>
-                    </Grid>
-                    <Grid size={2}>
-                      <Tooltip
-                        title={`Main: ${getFactionName(latestList?.primary_clan) || 'N/A'} / Splash: ${
-                          getFactionName(latestList?.secondary_clan) || 'N/A'
-                        }`}
-                      >
-                        <span>
-                          {latestList?.primary_clan && (
-                            <CardFactionIcon faction={latestList.primary_clan} colored />
-                          )}
-                          {latestList?.secondary_clan && (
-                            <span>
-                              {' / '}
-                              <CardFactionIcon faction={latestList.secondary_clan} colored />
-                            </span>
-                          )}
-                        </span>
-                      </Tooltip>
-                    </Grid>
-                    <Grid size={3}>
-                      <Typography className={classes.format}>
-                        {latestList?.stronghold?.name || 'N/A'}
-                      </Typography>
-                    </Grid>
-                    <Grid size={3}>
-                      <Typography className={classes.format}>
-                        {latestList?.role?.name || 'N/A'}
-                      </Typography>
-                    </Grid>
+                  <Grid size={4}>
+                    <Typography>{latestList?.name || 'Empty Deck'}</Typography>
                   </Grid>
-                </Box>
-              </Grid>
+                  <Grid size={2}>
+                    <Tooltip
+                      title={`Main: ${getFactionName(latestList?.primary_clan) || 'N/A'} / Splash: ${
+                        getFactionName(latestList?.secondary_clan) || 'N/A'
+                      }`}
+                    >
+                      <span>
+                        {latestList?.primary_clan && (
+                          <CardFactionIcon faction={latestList.primary_clan} colored />
+                        )}
+                        {latestList?.secondary_clan && (
+                          <span>
+                            {' / '}
+                            <CardFactionIcon faction={latestList.secondary_clan} colored />
+                          </span>
+                        )}
+                      </span>
+                    </Tooltip>
+                  </Grid>
+                  <Grid size={3}>
+                    <Typography className={classes.format}>
+                      {latestList?.stronghold?.name || 'N/A'}
+                    </Typography>
+                  </Grid>
+                  <Grid size={3}>
+                    <Typography className={classes.format}>
+                      {latestList?.role?.name || 'N/A'}
+                    </Typography>
+                  </Grid>
+                </Grid>
+              </Box>
             )
           })}
-        </Grid>
+        </Stack>
       </Grid>
       <Grid size={{ xs: 12, lg: 9, xl: 8 }}>
-        <Grid container>
+        <Stack>
           {currentDeckId &&
             (() => {
               const currentDeck = sortedDecks.find((d) => d.id === currentDeckId)
               const latestDecklistId = latestDecklistForDeck(currentDeck!)?.id
               return (
-                <Grid size={12}>
-                  <Grid
-                    container
-                    spacing={1}
-                    sx={{
-                      justifyContent: 'flex-end',
-                    }}
-                  >
-                    <Grid size={4}>
-                      <EmeraldDBLink href={`/builder/${currentDeckId}/edit`}>
-                        <Button
-                          variant="contained"
-                          color="secondary"
-                          fullWidth
-                          className={classes.newDeckButton}
-                          startIcon={<EditIcon />}
-                        >
-                          Edit Deck
-                        </Button>
-                      </EmeraldDBLink>
-                    </Grid>
-                    <Grid size={4}>
-                      {/* No link without a version: a disabled button lets clicks through to it */}
-                      {latestDecklistId ? (
-                        <EmeraldDBLink href={`/decks/${latestDecklistId}`}>
-                          <Button
-                            variant="contained"
-                            color="secondary"
-                            fullWidth
-                            className={classes.newDeckButton}
-                            startIcon={<LinkIcon />}
-                          >
-                            Link (Latest Version)
-                          </Button>
-                        </EmeraldDBLink>
-                      ) : (
+                <Grid
+                  container
+                  spacing={1}
+                  sx={{
+                    justifyContent: 'flex-end',
+                  }}
+                >
+                  <Grid size={4}>
+                    <EmeraldDBLink href={`/builder/${currentDeckId}/edit`}>
+                      <Button
+                        variant="contained"
+                        color="secondary"
+                        fullWidth
+                        className={classes.newDeckButton}
+                        startIcon={<EditIcon />}
+                      >
+                        Edit Deck
+                      </Button>
+                    </EmeraldDBLink>
+                  </Grid>
+                  <Grid size={4}>
+                    {/* No link without a version: a disabled button lets clicks through to it */}
+                    {latestDecklistId ? (
+                      <EmeraldDBLink href={`/decks/${latestDecklistId}`}>
                         <Button
                           variant="contained"
                           color="secondary"
                           fullWidth
                           className={classes.newDeckButton}
                           startIcon={<LinkIcon />}
-                          disabled
                         >
                           Link (Latest Version)
                         </Button>
-                      )}
-                    </Grid>
-                    <Grid size={4}>
+                      </EmeraldDBLink>
+                    ) : (
                       <Button
                         variant="contained"
-                        className={classes.deleteButton}
+                        color="secondary"
                         fullWidth
-                        onClick={() => confirmDeletion(currentDeckId)}
-                        startIcon={<DeleteIcon />}
+                        className={classes.newDeckButton}
+                        startIcon={<LinkIcon />}
+                        disabled
                       >
-                        Delete This Deck
+                        Link (Latest Version)
                       </Button>
-                    </Grid>
+                    )}
+                  </Grid>
+                  <Grid size={4}>
+                    <Button
+                      variant="contained"
+                      className={classes.deleteButton}
+                      fullWidth
+                      onClick={() => confirmDeletion(currentDeckId)}
+                      startIcon={<DeleteIcon />}
+                    >
+                      Delete This Deck
+                    </Button>
                   </Grid>
                 </Grid>
               )
             })()}
-          <Grid size={12}>
+          <Box>
             {sortedDecks.map((deck) => (
               <DecklistTabs
                 key={deck.id}
@@ -262,8 +259,8 @@ export function DeckTabs(props: {
                 onDecklistUpdated={props.onDeckUpdated}
               />
             ))}
-          </Grid>
-        </Grid>
+          </Box>
+        </Stack>
       </Grid>
     </StyledGrid>
   )

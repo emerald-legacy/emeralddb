@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
-  Grid,
   IconButton,
   Stack,
   Table,
@@ -111,69 +110,61 @@ export function EditFormatsView(): JSX.Element {
 
   return (
     <Box sx={{ maxWidth: 1400, mx: 'auto', mt: 2, px: 1, pb: 4 }}>
-      <Grid container spacing={3}>
-        <Grid size={12}>
-          <Card>
-            <CardContent>
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  mb: 2,
-                }}
-              >
-                <Typography variant="h5">Formats</Typography>
-                <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
-                  Add New Format
-                </Button>
-              </Box>
-              <Table size="small">
-                <TableHead>
-                  <TableCell>Position</TableCell>
-                  <TableCell>Format ID</TableCell>
-                  <TableCell>Format Display Name</TableCell>
-                  <TableCell>Supported in Deckbuilding</TableCell>
-                  <TableCell>Maintainer</TableCell>
-                  <TableCell>Description</TableCell>
-                  <TableCell>Info Link</TableCell>
-                  <TableCell>Number of Legal Packs</TableCell>
-                  <TableCell>Actions</TableCell>
-                </TableHead>
-                <TableBody>
-                  {sortedFormats.map((format) => (
-                    <TableRow key={format.id}>
-                      <TableCell>{format.position}</TableCell>
-                      <TableCell>{format.id}</TableCell>
-                      <TableCell>{format.name}</TableCell>
-                      <TableCell>{format.supported ? 'Yes' : 'No'}</TableCell>
-                      <TableCell>{format.maintainer || 'N/A'}</TableCell>
-                      <TableCell>{format.description || 'N/A'}</TableCell>
-                      <TableCell>
-                        {format.info_link ? (
-                          <a href={format.info_link}>{format.info_link}</a>
-                        ) : (
-                          'N/A'
-                        )}
-                      </TableCell>
-                      <TableCell>{format.legal_packs?.length || 0}</TableCell>
-                      <TableCell>
-                        <IconButton
-                          color="secondary"
-                          onClick={() => openEditModal(format)}
-                          size="large"
-                        >
-                          <EditIcon />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+      <Card>
+        <CardContent>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              mb: 2,
+            }}
+          >
+            <Typography variant="h5">Formats</Typography>
+            <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
+              Add New Format
+            </Button>
+          </Box>
+          <Table size="small">
+            <TableHead>
+              <TableCell>Position</TableCell>
+              <TableCell>Format ID</TableCell>
+              <TableCell>Format Display Name</TableCell>
+              <TableCell>Supported in Deckbuilding</TableCell>
+              <TableCell>Maintainer</TableCell>
+              <TableCell>Description</TableCell>
+              <TableCell>Info Link</TableCell>
+              <TableCell>Number of Legal Packs</TableCell>
+              <TableCell>Actions</TableCell>
+            </TableHead>
+            <TableBody>
+              {sortedFormats.map((format) => (
+                <TableRow key={format.id}>
+                  <TableCell>{format.position}</TableCell>
+                  <TableCell>{format.id}</TableCell>
+                  <TableCell>{format.name}</TableCell>
+                  <TableCell>{format.supported ? 'Yes' : 'No'}</TableCell>
+                  <TableCell>{format.maintainer || 'N/A'}</TableCell>
+                  <TableCell>{format.description || 'N/A'}</TableCell>
+                  <TableCell>
+                    {format.info_link ? <a href={format.info_link}>{format.info_link}</a> : 'N/A'}
+                  </TableCell>
+                  <TableCell>{format.legal_packs?.length || 0}</TableCell>
+                  <TableCell>
+                    <IconButton
+                      color="secondary"
+                      onClick={() => openEditModal(format)}
+                      size="large"
+                    >
+                      <EditIcon />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
       <Dialog open={modalOpen} onClose={() => setModalOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle>{formatId === '' ? 'Create New Format' : 'Edit Format'}</DialogTitle>
         <DialogContent>
