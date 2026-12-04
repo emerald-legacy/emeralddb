@@ -17,6 +17,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
 import { errorMessage, privateApi, refreshCache } from '../../api'
 import { UiStoreQueries } from '../../providers/UiStoreProvider'
+import { ResourceQueries } from '../../hooks/resourceQueries'
 import { LoginButton } from './LoginButton'
 import { LogoutButton } from './LogoutButton'
 import { useCurrentUser } from '../../providers/UserProvider'
@@ -53,6 +54,9 @@ export function UserMenu(): JSX.Element {
           setModalOpen(false)
           await refreshCache('/decklists')
           void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+          // They show the author's name
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklists })
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklistComments })
         })
         .catch((error) => {
           enqueueSnackbar(`The username couldn't be changed: ${errorMessage(error)}`, {
