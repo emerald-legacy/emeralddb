@@ -9,6 +9,7 @@ import {
   FormControlLabel,
   Grid,
   Paper,
+  Stack,
   TextField,
   useMediaQuery,
 } from '@mui/material'
@@ -99,14 +100,7 @@ function VirtualizedCardImages(props: {
         }}
       >
         {props.tableData.map((card) => (
-          <Box
-            key={card.nameFactionType.cardId}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
-          >
+          <Stack key={card.nameFactionType.cardId} sx={{ alignItems: 'center' }}>
             <CardImageOrText
               cardId={card.nameFactionType.cardId}
               cardVersion={props.validCardVersionForFormat(
@@ -130,7 +124,7 @@ function VirtualizedCardImages(props: {
                 onQuantityChange={card.quantityForId.onQuantityChange}
               />
             </Box>
-          </Box>
+          </Stack>
         ))}
       </Box>
     </Box>

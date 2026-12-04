@@ -134,8 +134,8 @@ export function FFGRulesReferenceGuide(): JSX.Element {
   }
   return (
     <Root>
-      <Grid container spacing={3} sx={{ flexDirection: isSmOrBigger ? 'row' : 'column-reverse' }}>
-        <Grid size={{ sm: 8 }}>
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, sm: 8 }} sx={{ order: { xs: 2, sm: 1 } }}>
           <Box
             style={{ maxHeight: isSmOrBigger ? '93vh' : '85vh', overflow: 'auto' }}
             sx={{
@@ -6576,7 +6576,7 @@ export function FFGRulesReferenceGuide(): JSX.Element {
             </section>
           </Box>
         </Grid>
-        <Grid size={{ sm: 4 }}>
+        <Grid size={{ xs: 12, sm: 4 }} sx={{ order: { xs: 1, sm: 2 } }}>
           <Box
             sx={{
               p: 1,

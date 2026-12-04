@@ -1,5 +1,5 @@
 import { DecklistViewModel } from '@5rdb/api'
-import { Box, Button, Grid, Switch, Typography } from '@mui/material'
+import { Box, Button, Grid, Stack, Switch, Typography } from '@mui/material'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { errorMessage, privateApi } from '../../api'
@@ -241,15 +241,8 @@ export function Decklist(props: {
         )}
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 6 }}>
-        <Grid
-          container
-          style={{ height: '100%' }}
-          sx={{
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Grid>
+        <Stack sx={{ justifyContent: 'space-between', height: '100%' }}>
+          <div>
             {!props.withoutHeader && isLoggedIn() && (
               <Button
                 variant="outlined"
@@ -309,11 +302,11 @@ export function Decklist(props: {
                 />
               </div>
             )}
-          </Grid>
-          <Grid>
+          </div>
+          <div>
             Influence: {limits ? `${limits.influence.used}/${limits.influence.maximum}` : '…'}
-          </Grid>
-        </Grid>
+          </div>
+        </Stack>
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
         <Typography variant="subtitle1" color={illegalDynastySize ? 'error' : 'inherit'}>
@@ -324,28 +317,17 @@ export function Decklist(props: {
             ? `Minimum: ${limits.dynastyDeck.minimum}, Maximum: ${limits.dynastyDeck.maximum}`
             : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
+        <Stack component="label" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="subtitle2">Sort By Cost</Typography>
+          <Box>
             <Switch
               size="small"
               checked={sortDynByName}
               onChange={() => setSortDynByName(!sortDynByName)}
             />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+          </Box>
+          <Typography variant="subtitle2">Sort By Name</Typography>
+        </Stack>
         <DeckCardSubListWithTitle
           cards={dynastyCharacters}
           title="Characters"
@@ -379,28 +361,17 @@ export function Decklist(props: {
             ? `Minimum: ${limits.conflictDeck.minimum}, Maximum: ${limits.conflictDeck.maximum}`
             : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
+        <Stack component="label" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="subtitle2">Sort By Cost</Typography>
+          <Box>
             <Switch
               size="small"
               checked={sortConfByName}
               onChange={() => setSortConfByName(!sortConfByName)}
             />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+          </Box>
+          <Typography variant="subtitle2">Sort By Name</Typography>
+        </Stack>
         <DeckCardSubListWithTitle
           cards={conflictEvents}
           title="Events"

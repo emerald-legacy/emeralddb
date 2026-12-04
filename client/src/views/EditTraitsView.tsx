@@ -7,8 +7,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
   IconButton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -96,58 +96,54 @@ export function EditTraitsView(): JSX.Element {
 
   return (
     <Box sx={{ maxWidth: 1200, mx: 'auto', mt: 2, px: 1, pb: 4 }}>
-      <Grid container spacing={3}>
-        <Grid size={12}>
-          <Card>
-            <CardContent>
-              <Box
-                sx={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  mb: 2,
-                }}
-              >
-                <Typography variant="h5">Traits</Typography>
-                <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
-                  Add New Trait
-                </Button>
-              </Box>
-              <Table size="small">
-                <TableHead>
-                  <TableCell>Trait ID</TableCell>
-                  <TableCell>Trait Display Name</TableCell>
-                  <TableCell>Actions</TableCell>
-                </TableHead>
-                <TableBody>
-                  {sortedTraits.map((trait, index) => (
-                    <TableRow key={trait.id}>
-                      <TableCell>{trait.id}</TableCell>
-                      <TableCell>{trait.name}</TableCell>
-                      <TableCell>
-                        <IconButton
-                          color="secondary"
-                          onClick={() => openEditModal(trait, index)}
-                          size="large"
-                        >
-                          <EditIcon />
-                        </IconButton>
-                        <IconButton onClick={() => openDeleteDialog(trait)} size="large">
-                          <DeleteIcon />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+      <Card>
+        <CardContent>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              mb: 2,
+            }}
+          >
+            <Typography variant="h5">Traits</Typography>
+            <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
+              Add New Trait
+            </Button>
+          </Box>
+          <Table size="small">
+            <TableHead>
+              <TableCell>Trait ID</TableCell>
+              <TableCell>Trait Display Name</TableCell>
+              <TableCell>Actions</TableCell>
+            </TableHead>
+            <TableBody>
+              {sortedTraits.map((trait, index) => (
+                <TableRow key={trait.id}>
+                  <TableCell>{trait.id}</TableCell>
+                  <TableCell>{trait.name}</TableCell>
+                  <TableCell>
+                    <IconButton
+                      color="secondary"
+                      onClick={() => openEditModal(trait, index)}
+                      size="large"
+                    >
+                      <EditIcon />
+                    </IconButton>
+                    <IconButton onClick={() => openDeleteDialog(trait)} size="large">
+                      <DeleteIcon />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
       <Dialog open={modalOpen} onClose={() => setModalOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{editIndex === -1 ? 'Create New Trait' : 'Edit Trait'}</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
               value={traitId}
               variant="outlined"
@@ -164,7 +160,7 @@ export function EditTraitsView(): JSX.Element {
               label="Trait Display Name"
               size="small"
             />
-          </Box>
+          </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setModalOpen(false)} variant="outlined">

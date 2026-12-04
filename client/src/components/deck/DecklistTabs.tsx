@@ -1,6 +1,6 @@
 import { DeckWithVersions, DecklistWithExtraInfo } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
-import { Box, Button, Grid, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Button, Grid, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import { useState, type JSX } from 'react'
@@ -187,118 +187,110 @@ export function DecklistTabs(props: {
 
   return (
     <StyledTabPanel value={currentDeckId} index={deck.id}>
-      <Grid container>
-        <Grid size={12}>
-          <Tabs
-            value={selectedIndex}
-            onChange={(_, newValue: number) => setPickedDecklistId(versions[newValue]?.id)}
-            indicatorColor="primary"
-            textColor="primary"
-            variant="scrollable"
-            scrollButtons="auto"
-          >
-            {versions.map((v) => (
-              <Tab
-                key={v.id}
-                label={
-                  <Typography>
-                    {v.published_date && <ShareIcon />}
-                    {v.version_number}
-                  </Typography>
-                }
-                className={
-                  currentDecklistId === v.id ? classes.selectedList : classes.unselectedList
-                }
-              />
-            ))}
-          </Tabs>
-        </Grid>
-        <Grid size={12}>
-          <Grid container spacing={1}>
-            <Grid size={12}>
-              {versions.map((v) => (
-                <div hidden={v.id !== currentDecklistId} key={v.id}>
-                  <Box
-                    sx={{
-                      border: '1px solid',
-                      borderBottom: '0',
-                      bgcolor: 'lightgray',
-                      p: 2,
-                    }}
-                  >
-                    <Grid
-                      container
-                      spacing={1}
-                      sx={{
-                        justifyContent: 'flex-end',
-                      }}
+      <Stack>
+        <Tabs
+          value={selectedIndex}
+          onChange={(_, newValue: number) => setPickedDecklistId(versions[newValue]?.id)}
+          indicatorColor="primary"
+          textColor="primary"
+          variant="scrollable"
+          scrollButtons="auto"
+        >
+          {versions.map((v) => (
+            <Tab
+              key={v.id}
+              label={
+                <Typography>
+                  {v.published_date && <ShareIcon />}
+                  {v.version_number}
+                </Typography>
+              }
+              className={currentDecklistId === v.id ? classes.selectedList : classes.unselectedList}
+            />
+          ))}
+        </Tabs>
+        <Box>
+          {versions.map((v) => (
+            <div hidden={v.id !== currentDecklistId} key={v.id}>
+              <Box
+                sx={{
+                  border: '1px solid',
+                  borderBottom: '0',
+                  bgcolor: 'lightgray',
+                  p: 2,
+                }}
+              >
+                <Grid
+                  container
+                  spacing={1}
+                  sx={{
+                    justifyContent: 'flex-end',
+                  }}
+                >
+                  <Grid size={{ xs: 6, md: 4 }}>
+                    <EmeraldDBLink href={`/decks/${v.id}`}>
+                      <Button
+                        variant="outlined"
+                        color="primary"
+                        fullWidth
+                        size="small"
+                        startIcon={<LinkIcon />}
+                      >
+                        Link (This Version)
+                      </Button>
+                    </EmeraldDBLink>
+                  </Grid>
+                  <Grid size={{ xs: 6, md: 4 }}>
+                    {!v.published_date ? (
+                      <Button
+                        variant="outlined"
+                        color="primary"
+                        onClick={() => publishDecklist(v.id)}
+                        fullWidth
+                        size="small"
+                        startIcon={<ShareIcon />}
+                      >
+                        Publish This Version
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outlined"
+                        color="primary"
+                        onClick={() => unpublishDecklist(v.id)}
+                        fullWidth
+                        size="small"
+                        startIcon={<BlockIcon />}
+                      >
+                        Unpublish this Version
+                      </Button>
+                    )}
+                  </Grid>
+                  <Grid size={{ xs: 6, md: 4 }}>
+                    <Button
+                      variant="contained"
+                      className={classes.deleteButton}
+                      onClick={() => confirmDeletion(v.id)}
+                      fullWidth
+                      size="small"
+                      startIcon={<DeleteIcon />}
                     >
-                      <Grid size={{ xs: 6, md: 4 }}>
-                        <EmeraldDBLink href={`/decks/${v.id}`}>
-                          <Button
-                            variant="outlined"
-                            color="primary"
-                            fullWidth
-                            size="small"
-                            startIcon={<LinkIcon />}
-                          >
-                            Link (This Version)
-                          </Button>
-                        </EmeraldDBLink>
-                      </Grid>
-                      <Grid size={{ xs: 6, md: 4 }}>
-                        {!v.published_date ? (
-                          <Button
-                            variant="outlined"
-                            color="primary"
-                            onClick={() => publishDecklist(v.id)}
-                            fullWidth
-                            size="small"
-                            startIcon={<ShareIcon />}
-                          >
-                            Publish This Version
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="outlined"
-                            color="primary"
-                            onClick={() => unpublishDecklist(v.id)}
-                            fullWidth
-                            size="small"
-                            startIcon={<BlockIcon />}
-                          >
-                            Unpublish this Version
-                          </Button>
-                        )}
-                      </Grid>
-                      <Grid size={{ xs: 6, md: 4 }}>
-                        <Button
-                          variant="contained"
-                          className={classes.deleteButton}
-                          onClick={() => confirmDeletion(v.id)}
-                          fullWidth
-                          size="small"
-                          startIcon={<DeleteIcon />}
-                        >
-                          Delete This Version
-                        </Button>
-                      </Grid>
-                    </Grid>
-                  </Box>
-                  <Box
-                    sx={{
-                      border: '1px solid',
-                      p: 2,
-                    }}
-                  >
-                    <Decklist decklist={v} />
-                  </Box>
-                </div>
-              ))}
-            </Grid>
-          </Grid>
-        </Grid>
-      </Grid>
+                      Delete This Version
+                    </Button>
+                  </Grid>
+                </Grid>
+              </Box>
+              <Box
+                sx={{
+                  border: '1px solid',
+                  p: 2,
+                }}
+              >
+                <Decklist decklist={v} />
+              </Box>
+            </div>
+          ))}
+        </Box>
+      </Stack>
     </StyledTabPanel>
   )
 }

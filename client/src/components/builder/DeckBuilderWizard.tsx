@@ -1,10 +1,12 @@
 import { DecklistViewModel, Format } from '@5rdb/api'
 import {
+  Box,
   Button,
   FormControlLabel,
   Grid,
   Radio,
   RadioGroup,
+  Stack,
   Step,
   StepLabel,
   Stepper,
@@ -98,48 +100,33 @@ export function DeckBuilderWizard(props: {
   }
 
   return (
-    <Grid
-      container
-      spacing={2}
-      sx={{
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <Grid hidden={step > -1} size={{ xs: 12, md: 4 }}>
+    <Stack spacing={2} sx={{ justifyContent: 'center', alignItems: 'center' }}>
+      {/* A third and a half of a row with 16px gaps */}
+      <Box hidden={step > -1} sx={{ width: { xs: '100%', md: 'calc((100% - 32px) / 3)' } }}>
         <Typography variant="h4" align="center" sx={{ mb: 2 }}>
           Create New Deck
         </Typography>
-        <Grid container spacing={1}>
-          <Grid size={12}>
-            <Button fullWidth variant="contained" color="secondary" onClick={() => setStep(0)}>
-              Start From Scratch
-            </Button>
-          </Grid>
-          <Grid size={12}>
-            <Typography align="center"> --- OR --- </Typography>
-          </Grid>
+        <Stack spacing={1}>
+          <Button fullWidth variant="contained" color="secondary" onClick={() => setStep(0)}>
+            Start From Scratch
+          </Button>
+          <Typography align="center"> --- OR --- </Typography>
           {!isProduction && (
-            <Grid size={12}>
-              <EmeraldDBImportButton
-                onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
-              />
-            </Grid>
-          )}
-          <Grid size={12}>
-            <JigokuImportButton
+            <EmeraldDBImportButton
               onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
             />
-          </Grid>
-        </Grid>
-      </Grid>
-      <Grid hidden={step < 0} size={{ xs: 12, md: 12 }}>
+          )}
+          <JigokuImportButton
+            onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
+          />
+        </Stack>
+      </Box>
+      <Box hidden={step < 0} sx={{ width: '100%' }}>
         <Typography variant="h4" align="center" sx={{ mb: 2 }}>
           Create New Deck
         </Typography>
         {step === 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Format
             </Typography>
@@ -161,10 +148,10 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 1 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Clan
             </Typography>
@@ -189,10 +176,10 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 2 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Stronghold
             </Typography>
@@ -229,17 +216,16 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 3 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Role
             </Typography>
             <Grid
               container
               spacing={{ xs: 0, sm: 2 }}
-              style={{ minWidth: 550 }}
               onMouseLeave={() => setHoveredCardId(null)}
               sx={{
                 justifyContent: { xs: 'center', sm: 'flex-start' },
@@ -340,79 +326,60 @@ export function DeckBuilderWizard(props: {
                 </RadioGroup>
               </Grid>
             </Grid>
-          </div>
+          </Stack>
         )}
-      </Grid>
+      </Box>
       {step >= 0 && (
-        <Grid
-          size={{ xs: 12, md: 12 }}
-          container
-          sx={{
-            justifyContent: 'center',
-          }}
-        >
-          <Grid size="auto">
-            <Stepper connector={null} sx={{ gap: 1 }}>
-              <Step completed={format !== ''}>
-                <StepLabel>Format</StepLabel>
+        <Stack direction="row" sx={{ width: '100%', justifyContent: 'center' }}>
+          <Stepper connector={null} sx={{ gap: 1 }}>
+            <Step completed={format !== ''}>
+              <StepLabel>Format</StepLabel>
+            </Step>
+            <Step completed={primaryClan !== ''}>
+              <StepLabel>Clan</StepLabel>
+            </Step>
+            {lastStep > 1 && (
+              <Step completed={stronghold !== ''}>
+                <StepLabel>Stronghold</StepLabel>
               </Step>
-              <Step completed={primaryClan !== ''}>
-                <StepLabel>Clan</StepLabel>
+            )}
+            {lastStep > 1 && (
+              <Step completed={role !== ''}>
+                <StepLabel>Role</StepLabel>
               </Step>
-              {lastStep > 1 && (
-                <Step completed={stronghold !== ''}>
-                  <StepLabel>Stronghold</StepLabel>
-                </Step>
-              )}
-              {lastStep > 1 && (
-                <Step completed={role !== ''}>
-                  <StepLabel>Role</StepLabel>
-                </Step>
-              )}
-            </Stepper>
-          </Grid>
-        </Grid>
+            )}
+          </Stepper>
+        </Stack>
       )}
-      <Grid hidden={step < 0} size={{ xs: 12, md: 6 }}>
-        <Grid
-          container
-          spacing={2}
-          direction="row"
-          sx={{
-            justifyContent: 'center',
-          }}
-        >
-          <Grid size="auto">
-            {step >= 0 && (
-              <Button variant="contained" onClick={handleBack}>
-                Back
-              </Button>
-            )}
-          </Grid>
-          <Grid size="auto">
-            {step < lastStep && (
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={() => setStep(step + 1)}
-                disabled={isButtonDisabled()}
-              >
-                Next
-              </Button>
-            )}
-            {step === lastStep && (
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={() => completeWizard()}
-                disabled={isButtonDisabled()}
-              >
-                Finish
-              </Button>
-            )}
-          </Grid>
-        </Grid>
-      </Grid>
-    </Grid>
+      <Box hidden={step < 0} sx={{ width: { xs: '100%', md: 'calc((100% - 16px) / 2)' } }}>
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'center' }}>
+          {step >= 0 && (
+            <Button variant="contained" onClick={handleBack}>
+              Back
+            </Button>
+          )}
+          {step < lastStep && (
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => setStep(step + 1)}
+              disabled={isButtonDisabled()}
+            >
+              Next
+            </Button>
+          )}
+          {step === lastStep && (
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => completeWizard()}
+              disabled={isButtonDisabled()}
+            >
+              Finish
+            </Button>
+          )}
+        </Stack>
+      </Box>
+    </Stack>
   )
 }

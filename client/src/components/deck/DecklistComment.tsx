@@ -1,4 +1,4 @@
-import { Box, Button, Grid, IconButton, TextField, Typography } from '@mui/material'
+import { Box, Button, Grid, IconButton, Stack, TextField, Typography } from '@mui/material'
 import { DecklistCommentWithChildren } from './DecklistComments'
 import { useState, type JSX } from 'react'
 import { privateApi } from '../../api'
@@ -82,79 +82,77 @@ export function DecklistComment(props: {
   }
 
   return (
-    <Grid container spacing={1}>
-      <Grid size={12}>
-        <Box
-          sx={{
-            border: '1px solid',
-            borderRadius: '4px',
-            p: 2,
-          }}
-        >
-          {isEditMode ? (
-            <>
-              <Grid container spacing={1}>
-                <Grid size={12}>
-                  <TextField
-                    multiline
-                    value={editedComment}
-                    fullWidth
-                    variant="outlined"
-                    rows="3"
-                    autoFocus
-                    onChange={(e) => setEditedComment(e.target.value)}
-                  />
-                </Grid>
-                <Grid size={6}>
-                  <Button
-                    variant="contained"
-                    onClick={() => {
-                      setIsEditMode(false)
-                      setEditedComment(props.comment.comment)
-                    }}
-                    fullWidth
-                  >
-                    Cancel
-                  </Button>
-                </Grid>
-                <Grid size={6}>
-                  <Button
-                    variant="contained"
-                    color="secondary"
-                    disabled={editedComment === '' || isSaving}
-                    onClick={() => editComment()}
-                    fullWidth
-                  >
-                    Save
-                  </Button>
-                </Grid>
+    <Stack spacing={1}>
+      <Box
+        sx={{
+          border: '1px solid',
+          borderRadius: '4px',
+          p: 2,
+        }}
+      >
+        {isEditMode ? (
+          <>
+            <Grid container spacing={1}>
+              <Grid size={12}>
+                <TextField
+                  multiline
+                  value={editedComment}
+                  fullWidth
+                  variant="outlined"
+                  rows="3"
+                  autoFocus
+                  onChange={(e) => setEditedComment(e.target.value)}
+                />
               </Grid>
-            </>
-          ) : (
-            <>
-              <Typography>
-                {props.comment.comment.split('\n').map((line, key) => (
-                  <p key={key}>{line}</p>
-                ))}
-              </Typography>
-              {currentUser !== undefined && currentUser.public_id === props.comment.author_id && (
-                <Typography align="right" variant="subtitle2">
-                  <IconButton color="secondary" size="small" onClick={() => setIsEditMode(true)}>
-                    <EditIcon />
-                  </IconButton>
-                  <IconButton size="small" onClick={() => confirmDeletion()}>
-                    <DeleteIcon />
-                  </IconButton>
-                </Typography>
-              )}
+              <Grid size={6}>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    setIsEditMode(false)
+                    setEditedComment(props.comment.comment)
+                  }}
+                  fullWidth
+                >
+                  Cancel
+                </Button>
+              </Grid>
+              <Grid size={6}>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  disabled={editedComment === '' || isSaving}
+                  onClick={() => editComment()}
+                  fullWidth
+                >
+                  Save
+                </Button>
+              </Grid>
+            </Grid>
+          </>
+        ) : (
+          <>
+            <Typography>
+              {props.comment.comment.split('\n').map((line, key) => (
+                <p key={key}>{line}</p>
+              ))}
+            </Typography>
+            {currentUser !== undefined && currentUser.public_id === props.comment.author_id && (
               <Typography align="right" variant="subtitle2">
-                by {props.comment.username} ({new Date(props.comment.created_at).toLocaleString()})
+                <IconButton color="secondary" size="small" onClick={() => setIsEditMode(true)}>
+                  <EditIcon />
+                </IconButton>
+                <IconButton size="small" onClick={() => confirmDeletion()}>
+                  <DeleteIcon />
+                </IconButton>
               </Typography>
-            </>
-          )}
-        </Box>
-      </Grid>
-      <Grid hidden={!isLoggedIn()} size={12}>
+            )}
+            <Typography align="right" variant="subtitle2">
+              by {props.comment.username} ({new Date(props.comment.created_at).toLocaleString()})
+            </Typography>
+          </>
+        )}
+      </Box>
+      <Box hidden={!isLoggedIn()}>
         {isCreateMode ? (
           <Grid container spacing={1}>
             <Grid size={12}>
@@ -210,7 +208,7 @@ export function DecklistComment(props: {
             </Grid>
           </Grid>
         )}
-      </Grid>
+      </Box>
       {props.comment.children.map((comment) => (
         <Grid key={comment.id} size={12}>
           <Box
@@ -222,6 +220,6 @@ export function DecklistComment(props: {
           </Box>
         </Grid>
       ))}
-    </Grid>
+    </Stack>
   )
 }

@@ -1,4 +1,4 @@
-import { Box, Button, Card, CardContent, Grid, TextField, Typography } from '@mui/material'
+import { Box, Button, Card, CardContent, Grid, Stack, TextField, Typography } from '@mui/material'
 import { useNavigate } from 'react-router'
 import { privateApi } from '../api'
 import type { Pack$export } from '@5rdb/api'
@@ -110,7 +110,7 @@ export function AdminView(): JSX.Element {
               <Typography variant="h6" gutterBottom>
                 Import Tools
               </Typography>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Stack spacing={2}>
                 <Box
                   sx={{
                     border: '1px solid',
@@ -120,7 +120,7 @@ export function AdminView(): JSX.Element {
                     bgcolor: 'action.hover',
                   }}
                 >
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Stack spacing={2}>
                     <TextField
                       value={packId}
                       onChange={(event) => setPackId(event.target.value)}
@@ -138,9 +138,9 @@ export function AdminView(): JSX.Element {
                     >
                       Import A Pack From BETA
                     </Button>
-                  </Box>
+                  </Stack>
                 </Box>
-              </Box>
+              </Stack>
             </CardContent>
           </Card>
         </Grid>

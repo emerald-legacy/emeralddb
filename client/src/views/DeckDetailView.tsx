@@ -1,4 +1,4 @@
-import { Box, Grid, Typography, Card, CardContent } from '@mui/material'
+import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material'
 import { useParams } from 'react-router'
 import { Loading } from '../components/Loading'
 import { RequestError } from '../components/RequestError'
@@ -37,61 +37,57 @@ export function DeckDetailView(): JSX.Element {
           </Card>
         </Grid>
         <Grid size={{ xs: 12, md: 5 }}>
-          <Grid container spacing={2}>
-            <Grid size={12}>
-              <Card>
-                <CardContent>
-                  <Typography component="h6" align="right">
-                    Created by: <b>{decklist.username}</b>
-                  </Typography>
-                  <Typography>
-                    <b>Description:</b>
-                  </Typography>
-                  <Box
-                    sx={{
-                      border: '1px solid',
-                      borderRadius: '4px',
-                      p: 2,
-                      borderColor: getColorForFactionId(decklist.primary_clan || ''),
-                    }}
-                  >
-                    {decklist.description ? (
-                      <Typography>
-                        {decklist.description.split('\n').map((line, key) => (
-                          <span key={key}>
-                            {line}
-                            <br />
-                          </span>
-                        ))}
-                      </Typography>
-                    ) : (
-                      <Typography>No description provided</Typography>
-                    )}
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid hidden={!decklist.published_date} size={12}>
+          <Stack spacing={2}>
+            <Card>
+              <CardContent>
+                <Typography component="h6" align="right">
+                  Created by: <b>{decklist.username}</b>
+                </Typography>
+                <Typography>
+                  <b>Description:</b>
+                </Typography>
+                <Box
+                  sx={{
+                    border: '1px solid',
+                    borderRadius: '4px',
+                    p: 2,
+                    borderColor: getColorForFactionId(decklist.primary_clan || ''),
+                  }}
+                >
+                  {decklist.description ? (
+                    <Typography>
+                      {decklist.description.split('\n').map((line, key) => (
+                        <span key={key}>
+                          {line}
+                          <br />
+                        </span>
+                      ))}
+                    </Typography>
+                  ) : (
+                    <Typography>No description provided</Typography>
+                  )}
+                </Box>
+              </CardContent>
+            </Card>
+            <Box hidden={!decklist.published_date}>
               <Card>
                 <CardContent>
                   <DecklistComments decklistId={decklist.id} />
                 </CardContent>
               </Card>
-            </Grid>
-            <Grid size={12}>
-              <Card>
-                <CardContent>
-                  <DeckStatisticsDisplay
-                    cards={decklist.cards}
-                    allCards={cards}
-                    allPacks={packs}
-                    format={decklist.format}
-                    cardPackIds={decklist.card_pack_ids}
-                  />
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
+            </Box>
+            <Card>
+              <CardContent>
+                <DeckStatisticsDisplay
+                  cards={decklist.cards}
+                  allCards={cards}
+                  allPacks={packs}
+                  format={decklist.format}
+                  cardPackIds={decklist.card_pack_ids}
+                />
+              </CardContent>
+            </Card>
+          </Stack>
         </Grid>
       </Grid>
     </Box>

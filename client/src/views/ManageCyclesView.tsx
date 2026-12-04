@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogTitle,
   Grid,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -337,7 +338,7 @@ export function ManageCyclesView(): JSX.Element {
       <Dialog open={packModalOpen} onClose={() => setPackModalOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Create New Pack</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
               value={packName}
               variant="outlined"
@@ -362,7 +363,7 @@ export function ManageCyclesView(): JSX.Element {
               label="Pack Position"
               size="small"
             />
-          </Box>
+          </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setPackModalOpen(false)} variant="outlined">
@@ -381,7 +382,7 @@ export function ManageCyclesView(): JSX.Element {
       >
         <DialogTitle>Create New Cycle</DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField
               value={cycleName}
               variant="outlined"
@@ -414,7 +415,7 @@ export function ManageCyclesView(): JSX.Element {
               label="Cycle Position"
               size="small"
             />
-          </Box>
+          </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setCycleModalOpen(false)} variant="outlined">
