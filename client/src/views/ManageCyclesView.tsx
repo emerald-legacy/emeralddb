@@ -8,8 +8,10 @@ import {
   DialogContent,
   DialogTitle,
   Grid,
+  IconButton,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import { useConfirm } from 'material-ui-confirm'
@@ -23,6 +25,7 @@ import { Loading } from '../components/Loading'
 import { useUiStore } from '../providers/UiStoreProvider'
 import { toSlugId } from '../utils/slugIdUtils'
 import CachedIcon from '@mui/icons-material/Cached'
+import DownloadIcon from '@mui/icons-material/Download'
 
 const PREFIX = 'ManageCyclesView'
 
@@ -308,6 +311,17 @@ export function ManageCyclesView(): JSX.Element {
                       >
                         Edit Pack Cards
                       </Button>
+                      <Tooltip title="Download JSON">
+                        <IconButton
+                          color="secondary"
+                          size="small"
+                          href={`/api/packs/export/${pack.id}`}
+                          download={`${pack.id}.json`}
+                          aria-label={`Download JSON of ${pack.name}`}
+                        >
+                          <DownloadIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Button
                         variant="outlined"
                         color="error"
