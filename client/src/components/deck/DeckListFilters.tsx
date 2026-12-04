@@ -10,14 +10,10 @@ import {
   Select,
   Stack,
   Switch,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
   Typography,
 } from '@mui/material'
 import type { JSX } from 'react'
-import { CardFactionIcon } from '../card/CardFactionIcon'
-import { clans } from '../../utils/enums'
+import { ClanToggleButtons } from '../ClanToggleButtons'
 import { activeFilterCount, DeckFilters, FormatOption, NO_FILTERS } from './deckListFilters'
 
 export function DeckListFilters<Sort extends string>(props: {
@@ -61,22 +57,10 @@ export function DeckListFilters<Sort extends string>(props: {
         <Typography variant="subtitle2" gutterBottom>
           Clan
         </Typography>
-        <ToggleButtonGroup
-          value={filters.clans}
-          onChange={(_, value: string[]) => onFiltersChange({ ...filters, clans: value })}
-          size="small"
-          sx={{ flexWrap: 'wrap' }}
-        >
-          {clans.map((clan) => (
-            <ToggleButton key={clan.id} value={clan.id} aria-label={clan.name} sx={{ px: 1.25 }}>
-              <Tooltip title={clan.name}>
-                <Box component="span" sx={{ fontSize: 22, lineHeight: 1 }}>
-                  <CardFactionIcon faction={clan.id} colored />
-                </Box>
-              </Tooltip>
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+        <ClanToggleButtons
+          selected={filters.clans}
+          onChange={(clans) => onFiltersChange({ ...filters, clans })}
+        />
       </Box>
       <Stack
         direction={props.stacked ? 'column' : 'row'}

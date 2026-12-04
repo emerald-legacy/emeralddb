@@ -1,9 +1,8 @@
 import { useUiStore } from '../providers/UiStoreProvider'
 import { useState, type JSX } from 'react'
-import { Box, Grid, List, ListItem, TextField, Typography } from '@mui/material'
+import { Box, Chip, Grid, List, ListItem, Paper, Stack, Typography } from '@mui/material'
 import { Loading } from '../components/Loading'
-import Autocomplete from '@mui/material/Autocomplete'
-import { clans } from '../utils/enums'
+import { ClanToggleButtons } from '../components/ClanToggleButtons'
 import { OrganizedPlayList } from '../components/OrganizedPlayList'
 import { useNavigate, useParams } from 'react-router'
 import { CardLink } from '../components/card/CardLink'
@@ -79,41 +78,46 @@ export function OpLists(): JSX.Element {
             Rings LCG.
           </Typography>
         </Grid>
-        <Grid size={6}>
-          <Typography style={{ marginBottom: 5 }}>
-            Please select the format you are interested in:
-          </Typography>
-          <Autocomplete
-            id="combo-box-format"
-            autoHighlight
-            // Clearable only while no format matches: the null value keeps the input controlled
-            disableClearable={chosenFormat !== undefined}
-            options={sortedFormats}
-            getOptionLabel={(option) => option.name}
-            value={chosenFormat ?? null}
-            renderInput={(params) => <TextField {...params} label="Format" variant="outlined" />}
-            onChange={(_, value) => {
-              if (!value) {
-                return
-              }
-              setFormat(value.id)
-              navigate(`/rules/organized-play/${value.id}`)
-            }}
-          />
-        </Grid>
-        <Grid hidden={!chosenFormat} size={6}>
-          <Typography style={{ marginBottom: 5 }}>
-            Only show cards playable by this clan:
-          </Typography>
-          <Autocomplete
-            id="combo-box-clan"
-            autoHighlight
-            options={clans}
-            getOptionLabel={(option) => option.name}
-            value={clans.find((item) => item.id === filterClan) || null}
-            renderInput={(params) => <TextField {...params} label="Clan" variant="outlined" />}
-            onChange={(e, value) => setFilterClan(value?.id || '')}
-          />
+        <Grid size={12}>
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack spacing={2}>
+              <Box>
+                <Typography variant="subtitle2" gutterBottom>
+                  Format
+                </Typography>
+                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+                  {sortedFormats.map((f) => {
+                    const selected = f.id === format
+                    return (
+                      <Chip
+                        key={f.id}
+                        label={f.name}
+                        color={selected ? 'secondary' : 'default'}
+                        variant={selected ? 'filled' : 'outlined'}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setFormat(f.id)
+                          navigate(`/rules/organized-play/${f.id}`)
+                        }}
+                      />
+                    )
+                  })}
+                </Stack>
+              </Box>
+              {chosenFormat && (
+                <Box>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Playable by clan
+                  </Typography>
+                  <ClanToggleButtons
+                    selected={filterClan ? [filterClan] : []}
+                    onChange={(selected) => setFilterClan(selected[0] ?? '')}
+                    exclusive
+                  />
+                </Box>
+              )}
+            </Stack>
+          </Paper>
         </Grid>
         <Grid hidden={!chosenFormat} size={12}>
           <Grid container spacing={2}>
@@ -132,7 +136,9 @@ export function OpLists(): JSX.Element {
               )}
             </Grid>
             {bannedCards.length > 0 && (
-              <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+              <Grid
+                size={{ xs: 12, md: bannedCards.length > 0 && restrictedCards.length > 0 ? 6 : 12 }}
+              >
                 <OrganizedPlayList
                   cards={bannedCards}
                   format={format}
@@ -142,7 +148,9 @@ export function OpLists(): JSX.Element {
               </Grid>
             )}
             {restrictedCards.length > 0 && (
-              <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+              <Grid
+                size={{ xs: 12, md: bannedCards.length > 0 && restrictedCards.length > 0 ? 6 : 12 }}
+              >
                 <OrganizedPlayList
                   cards={restrictedCards}
                   format={format}
@@ -161,9 +169,7 @@ export function OpLists(): JSX.Element {
         {format === 'emerald' && (
           <Grid container spacing={2} size={12}>
             <Grid size={12}>
-              <Typography>
-                <b>Rotated Cards</b>
-              </Typography>
+              <Typography variant="h5">Rotated Cards</Typography>
               <Typography>
                 These cards have been rotated out of the Emerald Legacy card pool and cannot be
                 included in your deck.
@@ -179,13 +185,7 @@ export function OpLists(): JSX.Element {
                   hidden={rotatedCardsOfCycle.length === 0}
                   size={{ xs: 12, sm: 6, md: 4, lg: 3 }}
                 >
-                  <Box
-                    sx={{
-                      border: '1px solid gray',
-                      borderRadius: '4px',
-                      p: 2,
-                    }}
-                  >
+                  <Paper variant="outlined" sx={{ p: 2, height: '100%', boxSizing: 'border-box' }}>
                     <Typography>
                       <b>Cycle: {cycle.name}</b> ({rotatedCardsOfCycle.length})
                     </Typography>
@@ -196,7 +196,7 @@ export function OpLists(): JSX.Element {
                         </ListItem>
                       ))}
                     </List>
-                  </Box>
+                  </Paper>
                 </Grid>
               )
             })}
