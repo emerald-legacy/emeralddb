@@ -500,6 +500,7 @@ export function CardsView(): JSX.Element {
           <Typography variant="h4">Cards</Typography>
           <CardFilter
             onFilterChanged={onFilterChanged}
+            resultCount={filteredCards.length}
             fullWidth
             filterState={filter || initialState}
           />
@@ -561,6 +562,7 @@ export function CardsView(): JSX.Element {
           <Typography variant="h4">Cards</Typography>
           <CardFilter
             onFilterChanged={onFilterChanged}
+            resultCount={filteredCards.length}
             fullWidth
             filterState={filter || initialState}
           />
@@ -603,6 +605,7 @@ export function CardsView(): JSX.Element {
         <Typography variant="h4">Cards</Typography>
         <CardFilter
           onFilterChanged={onFilterChanged}
+          resultCount={filteredCards.length}
           fullWidth
           filterState={filter || initialState}
         />

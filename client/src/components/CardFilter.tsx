@@ -1,5 +1,4 @@
-import { useEffect, useReducer, useState, type JSX } from 'react'
-import { styled } from '@mui/material/styles'
+import { useEffect, useReducer, useState, type JSX, type ReactNode } from 'react'
 import {
   CardLegalityReason,
   CardWithVersions,
@@ -8,19 +7,28 @@ import {
   RoleRestriction,
 } from '@5rdb/api'
 import {
+  Box,
   Button,
-  ButtonGroup,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Drawer,
   Grid,
+  InputAdornment,
   Paper,
+  Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
-  Collapse,
+  useMediaQuery,
 } from '@mui/material'
+import SearchIcon from '@mui/icons-material/Search'
+import FilterListIcon from '@mui/icons-material/FilterList'
+import { ClanToggleButtons } from './ClanToggleButtons'
 import { factions, cardTypes, sides, elements, roleRestrictions } from '../utils/enums'
 import { CardTypeIcon } from './card/CardTypeIcon'
 import Autocomplete, { AutocompleteRenderInputParams } from '@mui/material/Autocomplete'
@@ -30,64 +38,6 @@ import useDebounce from '../hooks/useDebounce'
 import { deepEqual } from '../utils/deepEqual'
 import { CardValueFilter, ValueFilterType } from './CardValueFilter'
 import { ElementSymbol } from './card/ElementSymbol'
-
-const PREFIX = 'CardFilter'
-
-const classes = {
-  filter: `${PREFIX}-filter`,
-  clearIcon: `${PREFIX}-clearIcon`,
-  button: `${PREFIX}-button`,
-  buttonGroup: `${PREFIX}-buttonGroup`,
-  filterGridItem: `${PREFIX}-filterGridItem`,
-  filterGridItemBuilder: `${PREFIX}-filterGridItemBuilder`,
-  traitTextField: `${PREFIX}-traitTextField`,
-  packDialog: `${PREFIX}-packDialog`,
-  packFilter: `${PREFIX}-packFilter`,
-}
-
-const StyledPaper = styled(Paper)(({ theme }) => ({
-  [`&.${classes.filter}`]: {
-    padding: theme.spacing(1),
-  },
-
-  [`& .${classes.clearIcon}`]: {
-    color: 'black',
-    fontSize: 16,
-  },
-
-  [`& .${classes.button}`]: {
-    minHeight: 40,
-    minWidth: 16,
-  },
-
-  [`& .${classes.buttonGroup}`]: {
-    height: '100%',
-  },
-
-  [`& .${classes.filterGridItem}`]: {
-    minHeight: 40,
-    display: 'flex',
-    alignItems: 'stretch',
-  },
-
-  [`& .${classes.filterGridItemBuilder}`]: {
-    minHeight: 40,
-    display: 'flex',
-    alignItems: 'stretch',
-  },
-
-  [`& .${classes.traitTextField}`]: {
-    maxHeight: 40,
-  },
-
-  [`& .${classes.packDialog}`]: {
-    padding: theme.spacing(1),
-  },
-
-  [`& .${classes.packFilter}`]: {
-    minWidth: '60%',
-  },
-}))
 
 enum NumericCardValue {
   COST,
@@ -490,6 +440,51 @@ function renderTriggeredAbilityInputWithIcon(
   )
 }
 
+// Several can be pressed; onToggle gets the one that changed
+function ToggleRow<Item extends { id: string; name: string }>(props: {
+  items: Item[]
+  selected: string[]
+  onToggle: (id: string) => void
+  render: (item: Item, selected: boolean) => ReactNode
+}): JSX.Element {
+  return (
+    <ToggleButtonGroup
+      size="small"
+      value={props.selected}
+      onChange={(_, next: string[]) => {
+        const changed =
+          next.find((id) => !props.selected.includes(id)) ??
+          props.selected.find((id) => !next.includes(id))
+        if (changed) {
+          props.onToggle(changed)
+        }
+      }}
+      fullWidth
+    >
+      {props.items.map((item) => (
+        <ToggleButton
+          key={item.id}
+          value={item.id}
+          aria-label={item.name}
+          sx={{
+            px: 1.25,
+            '&.Mui-selected, &.Mui-selected:hover': {
+              bgcolor: 'grey.700',
+              color: 'common.white',
+            },
+          }}
+        >
+          <Tooltip title={item.name}>
+            <Box component="span" sx={{ display: 'flex', alignItems: 'center', minHeight: 22 }}>
+              {props.render(item, props.selected.includes(item.id))}
+            </Box>
+          </Tooltip>
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  )
+}
+
 function sameItems(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item) => b.includes(item))
 }
@@ -499,6 +494,8 @@ export function CardFilter(props: {
   onFilterChanged: (filter: FilterState) => void
   fullWidth?: boolean
   deckbuilder?: boolean
+  // For the phone drawer's button
+  resultCount?: number
 }): JSX.Element {
   const { traits, relevantFormats } = useUiStore()
   const [initialFilterState, setInitialFilterState] = useState<FilterState>(
@@ -507,6 +504,7 @@ export function CardFilter(props: {
   const [filterState, dispatchFilter] = useReducer(filterReducer, initialFilterState)
   const [searchTerm, setSearchTerm] = useState(props.filterState?.text || '')
   const [showFilters, setShowFilters] = useState(false)
+  const isSmOrBigger = useMediaQuery('(min-width:600px)')
   // The builder's starting types depend on the format, so changes count against them
   const [startingCardTypes] = useState(initialFilterState.cardTypes)
 
@@ -587,7 +585,6 @@ export function CardFilter(props: {
 
   useEffect(() => props.onFilterChanged(filterState), [filterState])
 
-  const hiddenInBuilder = props.deckbuilder && !showFilters
   const builderFilterCount =
     (sameItems(filterState.cardTypes, startingCardTypes) ? 0 : 1) +
     filterState.elements.length +
@@ -599,6 +596,21 @@ export function CardFilter(props: {
     (filterState.action ? 1 : 0) +
     (filterState.keyword ? 1 : 0) +
     (filterState.isUnique ? 1 : 0)
+
+  const cardListFilterCount =
+    filterState.factions.length +
+    filterState.cardTypes.length +
+    filterState.sides.length +
+    filterState.elements.length +
+    filterState.numericValues.length +
+    filterState.traits.length +
+    filterState.roleRestrictions.length +
+    filterState.packs.length +
+    filterState.cycles.length +
+    (filterState.action ? 1 : 0) +
+    (filterState.keyword ? 1 : 0) +
+    (filterState.isUnique ? 1 : 0) +
+    (filterState.format ? 1 : 0)
 
   const visibleFactions = props.deckbuilder
     ? factions.filter((faction) => faction.id !== 'shadowlands')
@@ -627,11 +639,6 @@ export function CardFilter(props: {
       newItems.push(id)
     }
     return newItems
-  }
-
-  function toggleFactionFilter(id: string) {
-    const newFactions = toggleItemInArray(filterState.factions, id)
-    dispatchFilter({ type: FilterType.FILTER_FACTIONS, factions: newFactions })
   }
 
   function toggleCardTypeFilter(id: string) {
@@ -691,510 +698,408 @@ export function CardFilter(props: {
     return result
   }
 
-  return (
-    <StyledPaper className={classes.filter}>
-      <Grid
-        container
-        spacing={1}
-        sx={{
-          justifyContent: 'flex-end',
-        }}
-      >
-        <Grid size={{ xs: 12, sm: 8, md: !props.fullWidth ? 6 : 10 }}>
-          <TextField
+  const clanRow = (
+    <ClanToggleButtons
+      fullWidth
+      options={visibleFactions}
+      selected={filterState.factions}
+      onChange={(selected) =>
+        dispatchFilter({ type: FilterType.FILTER_FACTIONS, factions: selected })
+      }
+    />
+  )
+  const deckRow = (
+    <ToggleRow
+      items={visibleSides}
+      selected={filterState.sides}
+      onToggle={toggleSideFilter}
+      render={(side) => side.name}
+    />
+  )
+  const panel = (
+    <Grid container spacing={1}>
+      <Grid size={{ xs: 12, md: props.fullWidth ? 6 : 12 }}>
+        <Stack spacing={1}>
+          {!props.deckbuilder && clanRow}
+          <ToggleRow
+            items={visibleCardtypes}
+            selected={filterState.cardTypes}
+            onToggle={toggleCardTypeFilter}
+            render={(type, selected) => (
+              <CardTypeIcon type={type.id} defaultColor={selected ? 'white' : 'black'} />
+            )}
+          />
+          {!props.deckbuilder && deckRow}
+          {filterState.cardTypes.includes('province') && (
+            <ToggleRow
+              items={elements}
+              selected={filterState.elements}
+              onToggle={toggleElementFilter}
+              render={(element) => (
+                <ElementSymbol element={element.id} withoutName={props.deckbuilder || false} />
+              )}
+            />
+          )}
+          <Grid container spacing={1}>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <CardValueFilter
+                valueLabel={<span className={`icon icon-conflict-military`} />}
+                onFilterChange={(type, value) =>
+                  updateNumericFilter(NumericCardValue.MILITARY, type, value)
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <CardValueFilter
+                valueLabel={<span className={`icon icon-conflict-political`} />}
+                onFilterChange={(type, value) =>
+                  updateNumericFilter(NumericCardValue.POLITICAL, type, value)
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <CardValueFilter
+                valueLabel={<span>Cost:</span>}
+                onFilterChange={(type, value) =>
+                  updateNumericFilter(NumericCardValue.COST, type, value)
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <CardValueFilter
+                valueLabel={<span>Inf:</span>}
+                onFilterChange={(type, value) =>
+                  updateNumericFilter(NumericCardValue.INFLUENCE, type, value)
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <CardValueFilter
+                valueLabel={<span>Glory:</span>}
+                onFilterChange={(type, value) =>
+                  updateNumericFilter(NumericCardValue.GLORY, type, value)
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 4 }}>
+              <CardValueFilter
+                valueLabel={<span>Str:</span>}
+                onFilterChange={(type, value) =>
+                  updateNumericFilter(NumericCardValue.STRENGTH, type, value)
+                }
+              />
+            </Grid>
+          </Grid>
+        </Stack>
+      </Grid>
+      <Grid size={{ xs: 12, md: props.fullWidth ? 6 : 12 }}>
+        <Stack spacing={1}>
+          <Grid container spacing={1}>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-traits"
+                autoHighlight
+                multiple
+                options={[...traits].sort((a, b) => a.name.localeCompare(b.name))}
+                getOptionLabel={(option) => option.name}
+                value={findTraits(filterState.traits)}
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label="Traits" variant="outlined" />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_TRAITS,
+                    traits: value.map((item) => item.id),
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-triggered-ability"
+                autoHighlight
+                options={triggeredAbilityOptions}
+                getOptionLabel={(option) => option.name}
+                value={
+                  triggeredAbilityOptions.find(
+                    (option) => option.searchText === filterState.action
+                  ) || null
+                }
+                renderOption={(props, option) => (
+                  <li {...props} key={option.id}>
+                    {option.icon && (
+                      <span className={`icon icon-${option.icon}`} style={{ marginRight: 8 }} />
+                    )}
+                    {option.name}
+                  </li>
+                )}
+                renderInput={(params) =>
+                  renderTriggeredAbilityInputWithIcon(
+                    params,
+                    triggeredAbilityOptions.find(
+                      (option) => option.searchText === filterState.action
+                    )
+                  )
+                }
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_ACTION,
+                    action: value?.searchText || '',
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-keyword"
+                autoHighlight
+                options={keywordOptions}
+                getOptionLabel={(option) => option.name}
+                value={
+                  keywordOptions.find((option) => option.searchText === filterState.keyword) || null
+                }
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label="Keyword" variant="outlined" />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_KEYWORD,
+                    keyword: value?.searchText || '',
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-is-unique"
+                autoHighlight
+                options={yesNoOptions}
+                getOptionLabel={(option) => option?.name || ''}
+                value={yesNoOptions.find((option) => option.id === filterState.isUnique)}
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label="Is Unique" variant="outlined" />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_IS_UNIQUE,
+                    isUnique: value?.id || '',
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-role-restriction-in"
+                autoHighlight
+                options={roleRestrictions}
+                multiple
+                getOptionLabel={(option) => option?.name || ''}
+                value={findRoleRestrictions(filterState.roleRestrictions)}
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label="Role Restriction" variant="outlined" />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_ROLE_RESTRICTIONS,
+                    restrictions: value.map((item) => item.id),
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-format"
+                autoHighlight
+                options={[...relevantFormats].sort((a, b) => a.position - b.position)}
+                getOptionLabel={(option) => option.name}
+                value={relevantFormats.find((format) => format.id === filterState.format) ?? null}
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label="Format" variant="outlined" />
+                )}
+                onChange={(_, value) =>
+                  dispatchFilter({ type: FilterType.FILTER_FORMAT, format: value?.id ?? '' })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-is-illegal"
+                autoHighlight
+                options={illegalOptions}
+                disabled={!filterState.format}
+                getOptionLabel={(option) => option?.name || ''}
+                value={illegalOptions.find((option) => option.id === filterState.illegal)}
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label="Pack Legality" variant="outlined" />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_ILLEGAL,
+                    showIllegal: value?.id || 'true',
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-restricted-in"
+                disabled={!filterState.format}
+                autoHighlight
+                options={restrictedBannedOptions}
+                getOptionLabel={(option) => option?.name || ''}
+                value={restrictedBannedOptions.find(
+                  (option) => option.id === filterState.restricted
+                )}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Show Restricted Cards"
+                    variant="outlined"
+                  />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_RESTRICTED,
+                    showRestricted: value?.id || 'true',
+                  })
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 4 }}>
+              <Autocomplete
+                id="combo-box-banned-in"
+                autoHighlight
+                options={restrictedBannedOptions}
+                disabled={!filterState.format}
+                getOptionLabel={(option) => option?.name || ''}
+                value={restrictedBannedOptions.find((option) => option.id === filterState.banned)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    size="small"
+                    label="Show Banned Cards"
+                    variant="outlined"
+                  />
+                )}
+                onChange={(e, value) =>
+                  dispatchFilter({
+                    type: FilterType.FILTER_BANNED,
+                    showBanned: value?.id || 'false',
+                  })
+                }
+              />
+            </Grid>
+          </Grid>
+          <Button
             fullWidth
             variant="outlined"
+            color="secondary"
+            onClick={() => setPackModalOpen(true)}
+          >
+            Filter Packs
+            {filterState.packs.length > 0 && ` (${filterState.packs.length})`}
+          </Button>
+        </Stack>
+      </Grid>
+    </Grid>
+  )
+  const filterCount = props.deckbuilder ? builderFilterCount : cardListFilterCount
+  const filterButtonLabel = props.deckbuilder
+    ? showFilters
+      ? 'Fewer Filters'
+      : `More Filters${filterCount > 0 ? ` (${filterCount})` : ''}`
+    : `Filters${filterCount > 0 ? ` (${filterCount})` : ''}`
+  const inDrawer = !props.deckbuilder && !isSmOrBigger
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Stack spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <TextField
+            fullWidth
             size="small"
-            label={
-              props.deckbuilder ? 'Search...' : 'Search for card name, ability text, artist...'
+            placeholder={
+              props.deckbuilder || !isSmOrBigger
+                ? 'Search'
+                : 'Search for card name, ability text, artist...'
             }
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            slotProps={{
+              htmlInput: { 'aria-label': 'Search cards' },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+              },
+            }}
           />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 4, md: !props.fullWidth ? 6 : 2 }}>
           <Button
-            fullWidth
-            variant="contained"
+            variant="outlined"
             color="secondary"
+            startIcon={<FilterListIcon />}
             onClick={() => setShowFilters(!showFilters)}
+            sx={{ flex: 'none' }}
           >
-            {props.deckbuilder
-              ? showFilters
-                ? 'Fewer Filters'
-                : `More Filters${builderFilterCount > 0 ? ` (${builderFilterCount})` : ''}`
-              : showFilters
-                ? 'Hide Filters'
-                : 'Show Filters'}
+            {filterButtonLabel}
           </Button>
-        </Grid>
-        <Grid size={12}>
-          <Grid container spacing={1}>
-            <Grid size={{ xs: 12, md: props.fullWidth ? 6 : 12 }}>
-              <Collapse in={props.deckbuilder || showFilters}>
-                <Grid container spacing={props.deckbuilder ? 0.75 : 1}>
-                  <Grid
-                    className={
-                      props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
-                    }
-                    size={12}
-                  >
-                    <ButtonGroup fullWidth className={classes.buttonGroup}>
-                      {visibleFactions.map((faction) => (
-                        <Tooltip key={faction.id} title={faction.name}>
-                          <Button
-                            disableTouchRipple
-                            onClick={() => toggleFactionFilter(faction.id)}
-                            style={{
-                              backgroundColor: filterState.factions.includes(faction.id)
-                                ? faction.color
-                                : '',
-                            }}
-                            className={classes.button}
-                          >
-                            <span
-                              className={`icon icon-clan-${faction.id}`}
-                              style={{
-                                color: filterState.factions.includes(faction.id)
-                                  ? 'white'
-                                  : faction.color,
-                              }}
-                            />
-                          </Button>
-                        </Tooltip>
-                      ))}
-                    </ButtonGroup>
-                  </Grid>
-                  {!hiddenInBuilder && (
-                    <Grid
-                      className={
-                        props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
-                      }
-                      size={12}
-                    >
-                      <ButtonGroup fullWidth className={classes.buttonGroup}>
-                        {visibleCardtypes.map((type) => (
-                          <Tooltip key={type.id} title={type.name}>
-                            <Button
-                              disableTouchRipple
-                              onClick={() => toggleCardTypeFilter(type.id)}
-                              style={{
-                                backgroundColor: filterState.cardTypes.includes(type.id)
-                                  ? 'dimgrey'
-                                  : 'white',
-                              }}
-                              className={classes.button}
-                            >
-                              <CardTypeIcon
-                                type={type.id}
-                                defaultColor={
-                                  filterState.cardTypes.includes(type.id) ? 'white' : 'black'
-                                }
-                              />
-                            </Button>
-                          </Tooltip>
-                        ))}
-                      </ButtonGroup>
-                    </Grid>
-                  )}
-                  {!hiddenInBuilder && filterState.cardTypes.includes('province') && (
-                    <Grid
-                      className={
-                        props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
-                      }
-                      size={12}
-                    >
-                      <ButtonGroup fullWidth className={classes.buttonGroup}>
-                        {elements.map((element) => (
-                          <Tooltip key={element.id} title={element.name}>
-                            <Button
-                              disableTouchRipple
-                              onClick={() => toggleElementFilter(element.id)}
-                              style={{
-                                backgroundColor: filterState.elements.includes(element.id)
-                                  ? 'dimgrey'
-                                  : 'white',
-                              }}
-                              className={classes.button}
-                            >
-                              <span
-                                style={{
-                                  color: filterState.elements.includes(element.id)
-                                    ? 'white'
-                                    : 'black',
-                                }}
-                              >
-                                <ElementSymbol
-                                  element={element.id}
-                                  withoutName={props.deckbuilder || false}
-                                />
-                              </span>
-                            </Button>
-                          </Tooltip>
-                        ))}
-                      </ButtonGroup>
-                    </Grid>
-                  )}
-                  <Grid
-                    className={
-                      props.deckbuilder ? classes.filterGridItemBuilder : classes.filterGridItem
-                    }
-                    size={12}
-                  >
-                    <ButtonGroup fullWidth className={classes.buttonGroup}>
-                      {visibleSides.map((side) => (
-                        <Tooltip key={side.id} title={side.name}>
-                          <Button
-                            disableTouchRipple
-                            onClick={() => toggleSideFilter(side.id)}
-                            style={{
-                              backgroundColor: filterState.sides.includes(side.id)
-                                ? 'dimgrey'
-                                : 'white',
-                            }}
-                            className={classes.button}
-                          >
-                            <Typography
-                              variant="inherit"
-                              style={{
-                                color: filterState.sides.includes(side.id) ? 'white' : 'black',
-                              }}
-                            >
-                              {side.name}
-                            </Typography>
-                          </Button>
-                        </Tooltip>
-                      ))}
-                    </ButtonGroup>
-                  </Grid>
-                  {/* 6 numeric filters underneath the button filters */}
-                  <Grid
-                    size={{ xs: 6, sm: 4 }}
-                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
-                  >
-                    <CardValueFilter
-                      valueLabel={<span className={`icon icon-conflict-military`} />}
-                      onFilterChange={(type, value) =>
-                        updateNumericFilter(NumericCardValue.MILITARY, type, value)
-                      }
-                    />
-                  </Grid>
-                  <Grid
-                    size={{ xs: 6, sm: 4 }}
-                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
-                  >
-                    <CardValueFilter
-                      valueLabel={<span className={`icon icon-conflict-political`} />}
-                      onFilterChange={(type, value) =>
-                        updateNumericFilter(NumericCardValue.POLITICAL, type, value)
-                      }
-                    />
-                  </Grid>
-                  <Grid
-                    size={{ xs: 6, sm: 4 }}
-                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
-                  >
-                    <CardValueFilter
-                      valueLabel={<span>Cost:</span>}
-                      onFilterChange={(type, value) =>
-                        updateNumericFilter(NumericCardValue.COST, type, value)
-                      }
-                    />
-                  </Grid>
-                  <Grid
-                    size={{ xs: 6, sm: 4 }}
-                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
-                  >
-                    <CardValueFilter
-                      valueLabel={<span>Inf:</span>}
-                      onFilterChange={(type, value) =>
-                        updateNumericFilter(NumericCardValue.INFLUENCE, type, value)
-                      }
-                    />
-                  </Grid>
-                  <Grid
-                    size={{ xs: 6, sm: 4 }}
-                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
-                  >
-                    <CardValueFilter
-                      valueLabel={<span>Glory:</span>}
-                      onFilterChange={(type, value) =>
-                        updateNumericFilter(NumericCardValue.GLORY, type, value)
-                      }
-                    />
-                  </Grid>
-                  <Grid
-                    size={{ xs: 6, sm: 4 }}
-                    sx={hiddenInBuilder ? { display: 'none' } : undefined}
-                  >
-                    <CardValueFilter
-                      valueLabel={<span>Str:</span>}
-                      onFilterChange={(type, value) =>
-                        updateNumericFilter(NumericCardValue.STRENGTH, type, value)
-                      }
-                    />
-                  </Grid>
-                </Grid>
-              </Collapse>
-            </Grid>
-            <Grid size={{ xs: 12, md: props.fullWidth ? 6 : 12 }}>
-              <Collapse in={showFilters}>
-                <Grid container spacing={1}>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-traits"
-                      autoHighlight
-                      multiple
-                      options={[...traits].sort((a, b) => a.name.localeCompare(b.name))}
-                      getOptionLabel={(option) => option.name}
-                      value={findTraits(filterState.traits)}
-                      renderInput={(params) => (
-                        <TextField {...params} size="small" label="Traits" variant="outlined" />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_TRAITS,
-                          traits: value.map((item) => item.id),
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-triggered-ability"
-                      autoHighlight
-                      options={triggeredAbilityOptions}
-                      getOptionLabel={(option) => option.name}
-                      value={
-                        triggeredAbilityOptions.find(
-                          (option) => option.searchText === filterState.action
-                        ) || null
-                      }
-                      renderOption={(props, option) => (
-                        <li {...props} key={option.id}>
-                          {option.icon && (
-                            <span
-                              className={`icon icon-${option.icon}`}
-                              style={{ marginRight: 8 }}
-                            />
-                          )}
-                          {option.name}
-                        </li>
-                      )}
-                      renderInput={(params) =>
-                        renderTriggeredAbilityInputWithIcon(
-                          params,
-                          triggeredAbilityOptions.find(
-                            (option) => option.searchText === filterState.action
-                          )
-                        )
-                      }
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_ACTION,
-                          action: value?.searchText || '',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-keyword"
-                      autoHighlight
-                      options={keywordOptions}
-                      getOptionLabel={(option) => option.name}
-                      value={
-                        keywordOptions.find(
-                          (option) => option.searchText === filterState.keyword
-                        ) || null
-                      }
-                      renderInput={(params) => (
-                        <TextField {...params} size="small" label="Keyword" variant="outlined" />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_KEYWORD,
-                          keyword: value?.searchText || '',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-is-unique"
-                      autoHighlight
-                      options={yesNoOptions}
-                      getOptionLabel={(option) => option?.name || ''}
-                      value={yesNoOptions.find((option) => option.id === filterState.isUnique)}
-                      renderInput={(params) => (
-                        <TextField {...params} size="small" label="Is Unique" variant="outlined" />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_IS_UNIQUE,
-                          isUnique: value?.id || '',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-role-restriction-in"
-                      autoHighlight
-                      options={roleRestrictions}
-                      multiple
-                      getOptionLabel={(option) => option?.name || ''}
-                      value={findRoleRestrictions(filterState.roleRestrictions)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Role Restriction"
-                          variant="outlined"
-                        />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_ROLE_RESTRICTIONS,
-                          restrictions: value.map((item) => item.id),
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-format"
-                      autoHighlight
-                      options={relevantFormats}
-                      getOptionLabel={(option) => option?.name || ''}
-                      value={relevantFormats.find((format) => format.id === filterState.format)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Choose a format"
-                          variant="outlined"
-                        />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_FORMAT,
-                          format: value?.id || '',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-is-illegal"
-                      autoHighlight
-                      options={illegalOptions}
-                      disabled={!filterState.format}
-                      getOptionLabel={(option) => option?.name || ''}
-                      value={illegalOptions.find((option) => option.id === filterState.illegal)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Pack Legality"
-                          variant="outlined"
-                        />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_ILLEGAL,
-                          showIllegal: value?.id || 'true',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-restricted-in"
-                      disabled={!filterState.format}
-                      autoHighlight
-                      options={restrictedBannedOptions}
-                      getOptionLabel={(option) => option?.name || ''}
-                      value={restrictedBannedOptions.find(
-                        (option) => option.id === filterState.restricted
-                      )}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Show Restricted Cards"
-                          variant="outlined"
-                        />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_RESTRICTED,
-                          showRestricted: value?.id || 'true',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={4}>
-                    <Autocomplete
-                      id="combo-box-banned-in"
-                      autoHighlight
-                      options={restrictedBannedOptions}
-                      disabled={!filterState.format}
-                      getOptionLabel={(option) => option?.name || ''}
-                      value={restrictedBannedOptions.find(
-                        (option) => option.id === filterState.banned
-                      )}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          size="small"
-                          label="Show Banned Cards"
-                          variant="outlined"
-                        />
-                      )}
-                      onChange={(e, value) =>
-                        dispatchFilter({
-                          type: FilterType.FILTER_BANNED,
-                          showBanned: value?.id || 'false',
-                        })
-                      }
-                    />
-                  </Grid>
-                  <Grid size={12}>
-                    <Button
-                      fullWidth
-                      variant="contained"
-                      color="secondary"
-                      onClick={() => setPackModalOpen(true)}
-                    >
-                      Filter Packs
-                      {filterState.packs.length > 0 && ` (Selected: ${filterState.packs.length})`}
-                    </Button>
-                  </Grid>
-                  <Grid size={12}>
-                    <Button
-                      fullWidth
-                      color="secondary"
-                      onClick={() => dispatchFilter({ type: FilterType.FILTER_RESET })}
-                    >
-                      Clear Filters
-                    </Button>
-                  </Grid>
-                </Grid>
-              </Collapse>
-            </Grid>
-          </Grid>
-        </Grid>
-      </Grid>
-      <Dialog
-        open={packModalOpen}
-        onClose={() => setPackModalOpen(false)}
-        className={classes.packDialog}
-        disableScrollLock
+          {!props.deckbuilder && filterCount > 0 && isSmOrBigger && (
+            <Button
+              color="secondary"
+              onClick={() => dispatchFilter({ type: FilterType.FILTER_RESET })}
+              sx={{ flex: 'none' }}
+            >
+              Clear Filters
+            </Button>
+          )}
+        </Stack>
+        {props.deckbuilder && (
+          <Stack spacing={1}>
+            {clanRow}
+            {deckRow}
+          </Stack>
+        )}
+        {!inDrawer && <Collapse in={showFilters}>{panel}</Collapse>}
+      </Stack>
+      <Drawer
+        anchor="bottom"
+        open={inDrawer && showFilters}
+        onClose={() => setShowFilters(false)}
+        ModalProps={{ keepMounted: true }}
       >
+        <Stack spacing={2} sx={{ p: 2, maxHeight: '85vh', overflowY: 'auto' }}>
+          <Typography variant="h6">Filters</Typography>
+          {inDrawer && panel}
+          <Stack direction="row" spacing={1}>
+            {filterCount > 0 && (
+              <Button
+                color="secondary"
+                onClick={() => dispatchFilter({ type: FilterType.FILTER_RESET })}
+                sx={{ flex: 'none' }}
+              >
+                Clear Filters
+              </Button>
+            )}
+            <Button
+              variant="contained"
+              color="secondary"
+              fullWidth
+              onClick={() => setShowFilters(false)}
+            >
+              {props.resultCount === undefined
+                ? 'Done'
+                : `Show ${props.resultCount} ${props.resultCount === 1 ? 'Card' : 'Cards'}`}
+            </Button>
+          </Stack>
+        </Stack>
+      </Drawer>
+      <Dialog open={packModalOpen} onClose={() => setPackModalOpen(false)} disableScrollLock>
         <DialogTitle id="form-dialog-title">Filter Packs</DialogTitle>
         <DialogContent>
-          <div className={classes.packFilter}>
+          <div>
             <CycleList
               withCheckbox
               rootLabel="All Packs"
@@ -1215,6 +1120,6 @@ export function CardFilter(props: {
           </Button>
         </DialogActions>
       </Dialog>
-    </StyledPaper>
+    </Paper>
   )
 }
