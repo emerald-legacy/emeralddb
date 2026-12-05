@@ -44,7 +44,10 @@ export function OpLists(): JSX.Element {
   const chosenFormat = sortedFormats.find((f) => f.id === format)
   const ruleDocument = ruleDocuments[format]
 
-  const allCards = !filterClan ? cards : cards.filter((c) => c.allowed_clans?.includes(filterClan))
+  // Neutral cards stay, as their bans apply to every clan
+  const allCards = !filterClan
+    ? cards
+    : cards.filter((c) => c.faction === filterClan || c.faction === 'neutral')
 
   // Cards that are rotated out of or not part of the card pool are left out of the lists
   const cardLegalities = chosenFormat ? legality.data?.cards : undefined
@@ -154,7 +157,11 @@ export function OpLists(): JSX.Element {
             )}
             {bannedCards.length === 0 && restrictedCards.length === 0 && (
               <Grid size={12}>
-                <Typography>This format has no banned or restricted cards.</Typography>
+                <Typography>
+                  {filterClan
+                    ? 'This clan has no banned or restricted cards in this format.'
+                    : 'This format has no banned or restricted cards.'}
+                </Typography>
               </Grid>
             )}
           </Grid>

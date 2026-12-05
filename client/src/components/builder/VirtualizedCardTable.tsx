@@ -93,6 +93,7 @@ function cellContent(row: TableCardData, columnType: keyof TableCardData): JSX.E
       return (
         <CardQuantitySelector
           deckLimit={row.quantityForId.deckLimit}
+          title={row.quantityForId.title}
           quantity={row.quantityForId.quantity}
           onQuantityChange={row.quantityForId.onQuantityChange}
         />
@@ -246,6 +247,7 @@ export interface TableCardData {
   quantityForId: {
     quantity: number
     deckLimit: number
+    title?: string | undefined
     onQuantityChange: (newQuantity: number) => void
   }
   nameFactionType: {

@@ -15,6 +15,8 @@ import { schema as createRulingSchema } from './createRuling'
 import { schema as updateRulingSchema } from './updateRuling'
 import { schema as createCommentSchema } from './createDecklistComment'
 import { schema as updateCommentSchema } from './updateDecklistComment'
+import { schema as updateCollectionSchema } from './updateCollection'
+import { schema as acknowledgePacksSchema } from './acknowledgePacks'
 
 type Schema = Parameters<typeof validate>[0]
 
@@ -460,4 +462,48 @@ test('createPack accepts null optional fields', (t) => {
 test('createPack rejects an id or a size in the body', (t) => {
   assertRejected(t, createPackSchema, { id: 'p', name: 'Pack', position: 1, cycle_id: 'core' })
   assertRejected(t, createPackSchema, { size: 1, name: 'Pack', position: 1, cycle_id: 'core' })
+})
+
+// --- updateCollection / acknowledgePacks ------------------------------------
+
+test('updateCollection accepts owned packs with 1 to 3 copies', (t) => {
+  assertAccepted(t, updateCollectionSchema, { packs: [] })
+  assertAccepted(t, updateCollectionSchema, {
+    packs: [
+      { pack_id: 'core', quantity: 3 },
+      { pack_id: 'tears', quantity: 1 },
+    ],
+  })
+})
+
+test('updateCollection rejects other quantities, duplicates and unknown fields', (t) => {
+  assertRejected(t, updateCollectionSchema, { packs: [{ pack_id: 'core', quantity: 0 }] }, '0')
+  assertRejected(t, updateCollectionSchema, { packs: [{ pack_id: 'core', quantity: 4 }] }, '4')
+  assertRejected(t, updateCollectionSchema, { packs: [{ pack_id: 'core', quantity: 1.5 }] }, '1.5')
+  assertRejected(
+    t,
+    updateCollectionSchema,
+    {
+      packs: [
+        { pack_id: 'core', quantity: 1 },
+        { pack_id: 'core', quantity: 2 },
+      ],
+    },
+    'duplicate'
+  )
+  assertRejected(
+    t,
+    updateCollectionSchema,
+    { packs: [{ pack_id: 'core', quantity: 1, owner: 'x' }] },
+    'unknown pack field'
+  )
+  assertRejected(t, updateCollectionSchema, { packs: [], user_id: 'x' }, 'unknown field')
+  assertRejected(t, updateCollectionSchema, {}, 'missing packs')
+})
+
+test('acknowledgePacks accepts a list of unique pack ids', (t) => {
+  assertAccepted(t, acknowledgePacksSchema, { pack_ids: ['core', 'tears'] })
+  assertRejected(t, acknowledgePacksSchema, { pack_ids: ['core', 'core'] }, 'duplicate')
+  assertRejected(t, acknowledgePacksSchema, { pack_ids: [1] }, 'number')
+  assertRejected(t, acknowledgePacksSchema, {}, 'missing')
 })

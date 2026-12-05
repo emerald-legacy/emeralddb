@@ -20,6 +20,7 @@ export const ResourceQueries = {
   allCardLegalities: ['card-legality'] as const,
   auth0Config: ['auth0-config'] as const,
   betaUrl: ['beta-url'] as const,
+  collection: (userId: string) => ['collection', userId] as const,
 }
 
 export async function refreshCards(queryClient: QueryClient, cardIds: string[]): Promise<void> {
