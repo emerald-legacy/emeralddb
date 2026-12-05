@@ -121,6 +121,7 @@ function VirtualizedCardImages(props: {
             >
               <CardQuantitySelector
                 deckLimit={card.quantityForId.deckLimit}
+                title={card.quantityForId.title}
                 quantity={card.quantityForId.quantity}
                 onQuantityChange={card.quantityForId.onQuantityChange}
               />
@@ -240,10 +241,14 @@ export function BuilderCardList(props: {
   }
 
   const tableData: TableCardData[] = filteredAndSortedCards.map((card) => {
+    const formatLimit = copiesOf(card)
+    const owned = props.pool.ownedCopies(card.id)
+    const ownedIsLimit = props.pool.onlyCollection && owned < formatLimit
     return {
       quantityForId: {
         quantity: props.selectedCards[card.id] || 0,
-        deckLimit: copiesOf(card),
+        deckLimit: ownedIsLimit ? owned : formatLimit,
+        title: ownedIsLimit ? `You own ${owned === 1 ? '1 copy' : `${owned} copies`}` : undefined,
         onQuantityChange: (newQuantity: number) => changeCardQuantity(card.id, newQuantity),
       },
       nameFactionType: {
