@@ -1,16 +1,11 @@
 import {
-  Box,
   Button,
   Checkbox,
-  Chip,
-  FormControl,
   FormControlLabel,
-  InputLabel,
   MenuItem,
-  Select,
   Stack,
   Switch,
-  Typography,
+  TextField,
 } from '@mui/material'
 import type { JSX } from 'react'
 import { ClanToggleButtons } from '../ClanToggleButtons'
@@ -31,102 +26,97 @@ export function DeckListFilters<Sort extends string>(props: {
   stacked: boolean
 }): JSX.Element {
   const { filters, onFiltersChange, ownDecks } = props
+  const fieldWidth = props.stacked ? undefined : 200
+  const clearButton = activeFilterCount(filters) > 0 && (
+    <Button color="secondary" onClick={() => onFiltersChange(NO_FILTERS)} sx={{ flex: 'none' }}>
+      Clear Filters
+    </Button>
+  )
   return (
-    <Stack spacing={2}>
-      <Box>
-        <Typography variant="subtitle2" gutterBottom>
-          Format
-        </Typography>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-          {props.formatOptions.map((option) => {
-            const selected = filters.format === option.id
-            return (
-              <Chip
-                key={option.id}
-                label={`${option.name} (${option.count})`}
-                color={selected ? 'secondary' : 'default'}
-                variant={selected ? 'filled' : 'outlined'}
-                aria-pressed={selected}
-                onClick={() => onFiltersChange({ ...filters, format: option.id })}
-              />
-            )
-          })}
-        </Stack>
-      </Box>
-      <Box>
-        <Typography variant="subtitle2" gutterBottom>
-          Clan
-        </Typography>
+    <Stack spacing={1}>
+      <Stack
+        direction={props.stacked ? 'column' : 'row'}
+        spacing={1}
+        sx={{ alignItems: props.stacked ? 'stretch' : 'center', flexWrap: 'wrap', rowGap: 1 }}
+      >
         <ClanToggleButtons
           selected={filters.clans}
           onChange={(clans) => onFiltersChange({ ...filters, clans })}
         />
-      </Box>
-      <Stack
-        direction={props.stacked ? 'column' : 'row'}
-        spacing={props.stacked ? 0 : 2}
-        sx={{ flexWrap: 'wrap', alignItems: props.stacked ? 'stretch' : 'center' }}
-      >
-        {ownDecks && (
-          <>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  color="secondary"
-                  checked={filters.hideIllegal}
-                  onChange={(e) => onFiltersChange({ ...filters, hideIllegal: e.target.checked })}
-                />
-              }
-              label="Hide illegal decks"
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  color="secondary"
-                  checked={filters.publishedOnly}
-                  onChange={(e) => onFiltersChange({ ...filters, publishedOnly: e.target.checked })}
-                />
-              }
-              label="Only published decks"
-            />
-            <FormControlLabel
-              control={
-                <Switch
-                  color="secondary"
-                  checked={ownDecks.grouped}
-                  onChange={(e) => ownDecks.onGroupedChange(e.target.checked)}
-                />
-              }
-              label="Group by format"
-            />
-          </>
-        )}
-        <FormControl size="small" sx={{ minWidth: 160, mt: props.stacked ? 1 : 0 }}>
-          <InputLabel id="deck-sort-label">Sort by</InputLabel>
-          <Select
-            labelId="deck-sort-label"
-            label="Sort by"
-            value={props.sort}
-            onChange={(e) => {
-              const sort = props.sortOptions.find((option) => option.id === e.target.value)
-              if (sort) {
-                props.onSortChange(sort.id)
-              }
-            }}
-          >
-            {props.sortOptions.map((option) => (
-              <MenuItem key={option.id} value={option.id}>
-                {option.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        {activeFilterCount(filters) > 0 && (
-          <Button color="secondary" onClick={() => onFiltersChange(NO_FILTERS)}>
-            Clear Filters
-          </Button>
-        )}
+        <TextField
+          select
+          size="small"
+          label="Format"
+          value={filters.format}
+          onChange={(e) => onFiltersChange({ ...filters, format: e.target.value })}
+          sx={{ width: fieldWidth }}
+        >
+          {props.formatOptions.map((option) => (
+            <MenuItem key={option.id} value={option.id}>
+              {option.id === 'all' ? 'All formats' : option.name} ({option.count})
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label="Sort by"
+          value={props.sort}
+          onChange={(e) => {
+            const sort = props.sortOptions.find((option) => option.id === e.target.value)
+            if (sort) {
+              props.onSortChange(sort.id)
+            }
+          }}
+          sx={{ width: fieldWidth }}
+        >
+          {props.sortOptions.map((option) => (
+            <MenuItem key={option.id} value={option.id}>
+              {option.label}
+            </MenuItem>
+          ))}
+        </TextField>
+        {!ownDecks && clearButton}
       </Stack>
+      {ownDecks && (
+        <Stack
+          direction={props.stacked ? 'column' : 'row'}
+          spacing={props.stacked ? 0 : 2}
+          sx={{ flexWrap: 'wrap', alignItems: props.stacked ? 'stretch' : 'center' }}
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                color="secondary"
+                checked={filters.hideIllegal}
+                onChange={(e) => onFiltersChange({ ...filters, hideIllegal: e.target.checked })}
+              />
+            }
+            label="Hide illegal decks"
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                color="secondary"
+                checked={filters.publishedOnly}
+                onChange={(e) => onFiltersChange({ ...filters, publishedOnly: e.target.checked })}
+              />
+            }
+            label="Only published decks"
+          />
+          <FormControlLabel
+            control={
+              <Switch
+                color="secondary"
+                checked={ownDecks.grouped}
+                onChange={(e) => ownDecks.onGroupedChange(e.target.checked)}
+              />
+            }
+            label="Group by format"
+          />
+          {clearButton}
+        </Stack>
+      )}
     </Stack>
   )
 }

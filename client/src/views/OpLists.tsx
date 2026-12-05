@@ -1,6 +1,6 @@
 import { useUiStore } from '../providers/UiStoreProvider'
 import { useState, type JSX } from 'react'
-import { Box, Chip, Grid, List, ListItem, Paper, Stack, Typography } from '@mui/material'
+import { Grid, List, ListItem, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import { Loading } from '../components/Loading'
 import { ClanToggleButtons } from '../components/ClanToggleButtons'
 import { OrganizedPlayList } from '../components/OrganizedPlayList'
@@ -80,42 +80,35 @@ export function OpLists(): JSX.Element {
         </Grid>
         <Grid size={12}>
           <Paper variant="outlined" sx={{ p: 2 }}>
-            <Stack spacing={2}>
-              <Box>
-                <Typography variant="subtitle2" gutterBottom>
-                  Format
-                </Typography>
-                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-                  {sortedFormats.map((f) => {
-                    const selected = f.id === format
-                    return (
-                      <Chip
-                        key={f.id}
-                        label={f.name}
-                        color={selected ? 'secondary' : 'default'}
-                        variant={selected ? 'filled' : 'outlined'}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setFormat(f.id)
-                          navigate(`/rules/organized-play/${f.id}`)
-                        }}
-                      />
-                    )
-                  })}
-                </Stack>
-              </Box>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              sx={{ alignItems: { xs: 'stretch', sm: 'center' }, flexWrap: 'wrap', rowGap: 1 }}
+            >
               {chosenFormat && (
-                <Box>
-                  <Typography variant="subtitle2" gutterBottom>
-                    Playable by clan
-                  </Typography>
-                  <ClanToggleButtons
-                    selected={filterClan ? [filterClan] : []}
-                    onChange={(selected) => setFilterClan(selected[0] ?? '')}
-                    exclusive
-                  />
-                </Box>
+                <ClanToggleButtons
+                  selected={filterClan ? [filterClan] : []}
+                  onChange={(selected) => setFilterClan(selected[0] ?? '')}
+                  exclusive
+                />
               )}
+              <TextField
+                select
+                size="small"
+                label="Format"
+                value={chosenFormat ? format : ''}
+                onChange={(e) => {
+                  setFormat(e.target.value)
+                  navigate(`/rules/organized-play/${e.target.value}`)
+                }}
+                sx={{ width: { sm: 240 } }}
+              >
+                {sortedFormats.map((f) => (
+                  <MenuItem key={f.id} value={f.id}>
+                    {f.name}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Stack>
           </Paper>
         </Grid>
