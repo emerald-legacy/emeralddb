@@ -11,6 +11,7 @@ import {
   Step,
   StepLabel,
   Stepper,
+  Switch,
   Typography,
 } from '@mui/material'
 import { useState, type JSX, type ReactNode } from 'react'
@@ -21,6 +22,24 @@ import { JigokuImportButton } from './JigokuImportButton'
 import { EmeraldDBImportButton } from './EmeraldDBImportButton'
 import { CardFactionIcon } from '../card/CardFactionIcon'
 import { FormatWithInfo } from '../format/FormatWithInfo'
+import type { CardPool } from '../../hooks/useCardPool'
+
+function PoolSwitch(props: { pool: CardPool }): JSX.Element | null {
+  if (!props.pool.available) {
+    return null
+  }
+  return (
+    <FormControlLabel
+      control={
+        <Switch
+          checked={props.pool.onlyCollection}
+          onChange={(event) => props.pool.setOnlyCollection(event.target.checked)}
+        />
+      }
+      label="Only my collection"
+    />
+  )
+}
 
 function StartChoice(props: {
   title: string
@@ -44,6 +63,7 @@ function StartChoice(props: {
 }
 
 export function DeckBuilderWizard(props: {
+  pool: CardPool
   onComplete: (
     format: string,
     primaryClan: string,
@@ -63,6 +83,7 @@ export function DeckBuilderWizard(props: {
   const chosenFormat = format && relevantFormats.find((f) => f.id === format)
   const strongholds = cards
     .filter((c) => c.faction === primaryClan && c.type === 'stronghold')
+    .filter((c) => props.pool.inPool(c.id))
     .filter((c) => {
       if (!chosenFormat) {
         return true
@@ -72,7 +93,9 @@ export function DeckBuilderWizard(props: {
       }
       return chosenFormat.legal_packs.some((packId) => c.versions.some((v) => v.pack_id === packId))
     })
-  const roles = cards.filter((c) => c.type === 'role' && !c.text?.includes('Draft format only.'))
+  const roles = cards.filter(
+    (c) => c.type === 'role' && !c.text?.includes('Draft format only.') && props.pool.inPool(c.id)
+  )
 
   const host = window.location.host
   const isProduction = !host.includes('localhost') && !host.includes('beta-')
@@ -223,6 +246,19 @@ export function DeckBuilderWizard(props: {
             <Typography variant="h6" align="center">
               Choose Stronghold
             </Typography>
+            <PoolSwitch pool={props.pool} />
+            {strongholds.length === 0 && props.pool.onlyCollection && (
+              <Stack sx={{ alignItems: 'center', gap: 1, my: 2 }}>
+                <Typography>Your collection has no stronghold of this clan.</Typography>
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  onClick={() => props.pool.setOnlyCollection(false)}
+                >
+                  Use All Cards
+                </Button>
+              </Stack>
+            )}
             <RadioGroup
               value={stronghold}
               onChange={(e) => setStronghold((e.target as HTMLInputElement).value)}
@@ -263,6 +299,7 @@ export function DeckBuilderWizard(props: {
             <Typography variant="h6" align="center">
               Choose Role
             </Typography>
+            <PoolSwitch pool={props.pool} />
             <Grid
               container
               spacing={{ xs: 0, sm: 2 }}

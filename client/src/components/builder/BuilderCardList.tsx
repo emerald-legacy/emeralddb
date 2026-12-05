@@ -18,6 +18,7 @@ import { type UiStore, useUiStore } from '../../providers/UiStoreProvider'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { applyFilters, CardFilter, FilterState } from '../CardFilter'
 import { useCopyLimits, useFormatLegality } from '../../hooks/useFormatLegality'
+import type { CardPool } from '../../hooks/useCardPool'
 import { ColumnData, TableCardData, VirtualizedCardTable } from './VirtualizedCardTable'
 import Autocomplete from '@mui/material/Autocomplete'
 import { CardQuantitySelector } from './CardQuantitySelector'
@@ -137,6 +138,7 @@ export function BuilderCardList(props: {
   onCardChange: (newCards: Record<string, number>) => void
   showAllCards: boolean
   setShowAllCards: (show: boolean) => void
+  pool: CardPool
   format: string
   primaryClan: string | undefined
 }): JSX.Element {
@@ -417,6 +419,17 @@ export function BuilderCardList(props: {
               }
               label="Show Illegal Cards"
             />
+            {props.pool.available && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={props.pool.onlyCollection}
+                    onChange={(e) => props.pool.setOnlyCollection(e.target.checked)}
+                  />
+                }
+                label="Only My Collection"
+              />
+            )}
           </Grid>
           {!isSmOrSmaller && displayMode === DisplayMode.LIST && (
             <Grid size={{ xs: 12, md: 6 }}>
