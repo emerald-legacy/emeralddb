@@ -20,6 +20,7 @@ export { getCycle, getAllCycles, insertOrUpdateCycle } from './private/cycle'
 export { getPack, getAllPacks, insertOrUpdatePack } from './private/pack'
 export {
   getAllCardsInPacks,
+  getCardsInPacks,
   getAllCardVersions,
   getAllCardsInPack,
   deleteCardInPack,

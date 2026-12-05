@@ -184,3 +184,21 @@ export interface CardFormatsLegality {
   card: string
   formats: Record<string, CardLegality>
 }
+
+export interface CollectionPack {
+  pack_id: string
+  // 0: not owned
+  quantity: number
+  max_quantity: number
+  // Ownable, and the player hasn't been told about it yet
+  is_new: boolean
+}
+
+export interface Collection {
+  // null: never set up
+  updated_at: string | null
+  // Every pack the player can own
+  packs: CollectionPack[]
+  // Owned copies per card id; cards that aren't owned are left out
+  card_copies: Record<string, number>
+}

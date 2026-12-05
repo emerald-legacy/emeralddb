@@ -19,6 +19,8 @@ export type {
   CardLegality,
   FormatLegality,
   CardFormatsLegality,
+  Collection,
+  CollectionPack,
 } from './private/baseTypes'
 export type {
   CardWithVersions,
@@ -45,6 +47,9 @@ export type {
   CardInPacks$delete,
   Users$me,
   Users$update,
+  Collection$get,
+  Collection$update,
+  Collection$acknowledge,
   Formats$findAll,
   Formats$legality,
   Formats$insertOrUpdate,

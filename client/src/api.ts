@@ -1,5 +1,8 @@
 import type {
   CardInPacks$delete,
+  Collection$acknowledge,
+  Collection$get,
+  Collection$update,
   CardInPacks$insertOrUpdate,
   Cards$create,
   Cards$delete,
@@ -256,6 +259,11 @@ export const privateApi = {
   User: {
     current: endpoint<Users$me>('GET', '/users/me', true),
     update: endpoint<Users$update>('PUT', '/users/me', true),
+  },
+  Collection: {
+    get: endpoint<Collection$get>('GET', '/users/me/collection', true),
+    update: endpoint<Collection$update>('PUT', '/users/me/collection', true),
+    acknowledge: endpoint<Collection$acknowledge>('POST', '/users/me/collection/acknowledge', true),
   },
   Card: {
     update: endpoint<Cards$update>('PUT', '/cards/{cardId}', true),
