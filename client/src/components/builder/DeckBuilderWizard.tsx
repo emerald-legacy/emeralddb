@@ -4,6 +4,7 @@ import {
   Button,
   FormControlLabel,
   Grid,
+  Paper,
   Radio,
   RadioGroup,
   Stack,
@@ -12,7 +13,7 @@ import {
   Stepper,
   Typography,
 } from '@mui/material'
-import { useState, type JSX } from 'react'
+import { useState, type JSX, type ReactNode } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { clans } from '../../utils/enums'
 import { CardLink } from '../card/CardLink'
@@ -20,6 +21,27 @@ import { JigokuImportButton } from './JigokuImportButton'
 import { EmeraldDBImportButton } from './EmeraldDBImportButton'
 import { CardFactionIcon } from '../card/CardFactionIcon'
 import { FormatWithInfo } from '../format/FormatWithInfo'
+
+function StartChoice(props: {
+  title: string
+  text: string
+  choices: number
+  children: ReactNode
+}): JSX.Element {
+  return (
+    <Grid size={{ xs: 12, sm: 12 / props.choices }}>
+      <Paper variant="outlined" sx={{ p: 2, height: '100%', boxSizing: 'border-box' }}>
+        <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
+          <Box>
+            <Typography variant="h6">{props.title}</Typography>
+            <Typography color="text.secondary">{props.text}</Typography>
+          </Box>
+          {props.children}
+        </Stack>
+      </Paper>
+    </Grid>
+  )
+}
 
 export function DeckBuilderWizard(props: {
   onComplete: (
@@ -95,31 +117,49 @@ export function DeckBuilderWizard(props: {
     }
   }
 
+  const choiceCount = isProduction ? 2 : 3
+
   function sortFormats(a: Format, b: Format): number {
     return a.position - b.position || a.id.localeCompare(b.id)
   }
 
   return (
     <Stack spacing={2} sx={{ justifyContent: 'center', alignItems: 'center' }}>
-      {/* A third and a half of a row with 16px gaps */}
-      <Box hidden={step > -1} sx={{ width: { xs: '100%', md: 'calc((100% - 32px) / 3)' } }}>
+      <Box hidden={step > -1} sx={{ width: '100%', maxWidth: 960 }}>
         <Typography variant="h4" align="center" sx={{ mb: 2 }}>
           Create New Deck
         </Typography>
-        <Stack spacing={1}>
-          <Button fullWidth variant="contained" color="secondary" onClick={() => setStep(0)}>
-            Start From Scratch
-          </Button>
-          <Typography align="center"> --- OR --- </Typography>
-          {!isProduction && (
-            <EmeraldDBImportButton
+        <Grid container spacing={2}>
+          <StartChoice
+            title="Start From Scratch"
+            text="Pick a format, clan, stronghold and role, then add cards."
+            choices={choiceCount}
+          >
+            <Button fullWidth variant="contained" color="secondary" onClick={() => setStep(0)}>
+              Start From Scratch
+            </Button>
+          </StartChoice>
+          <StartChoice
+            title="Import From Jigoku"
+            text="Paste a deck that you exported from Jigoku."
+            choices={choiceCount}
+          >
+            <JigokuImportButton
               onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
             />
+          </StartChoice>
+          {!isProduction && (
+            <StartChoice
+              title="Import From EmeraldDB"
+              text="Copy a deck from emeralddb.org by its link."
+              choices={choiceCount}
+            >
+              <EmeraldDBImportButton
+                onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
+              />
+            </StartChoice>
           )}
-          <JigokuImportButton
-            onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
-          />
-        </Stack>
+        </Grid>
       </Box>
       <Box hidden={step < 0} sx={{ width: '100%' }}>
         <Typography variant="h4" align="center" sx={{ mb: 2 }}>

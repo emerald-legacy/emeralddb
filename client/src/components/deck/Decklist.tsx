@@ -1,5 +1,13 @@
 import { DecklistViewModel } from '@5rdb/api'
-import { Box, Button, Grid, Stack, Switch, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  Grid,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { errorMessage, privateApi } from '../../api'
@@ -145,6 +153,31 @@ function ProvinceCardSubListWithTitle(props: {
         onQuantityChange={props.onQuantityChange}
       />
     </>
+  )
+}
+
+function SortToggle(props: { byName: boolean; onChange: (byName: boolean) => void }): JSX.Element {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', my: 0.5 }}>
+      <Typography variant="subtitle2">Sort by</Typography>
+      <ToggleButtonGroup
+        size="small"
+        exclusive
+        value={props.byName ? 'name' : 'cost'}
+        onChange={(_, value: string | null) => {
+          if (value) {
+            props.onChange(value === 'name')
+          }
+        }}
+      >
+        <ToggleButton value="cost" sx={{ py: 0, px: 1 }}>
+          Cost
+        </ToggleButton>
+        <ToggleButton value="name" sx={{ py: 0, px: 1 }}>
+          Name
+        </ToggleButton>
+      </ToggleButtonGroup>
+    </Stack>
   )
 }
 
@@ -317,17 +350,7 @@ export function Decklist(props: {
             ? `Minimum: ${limits.dynastyDeck.minimum}, Maximum: ${limits.dynastyDeck.maximum}`
             : '…'}
         </Typography>
-        <Stack component="label" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography variant="subtitle2">Sort By Cost</Typography>
-          <Box>
-            <Switch
-              size="small"
-              checked={sortDynByName}
-              onChange={() => setSortDynByName(!sortDynByName)}
-            />
-          </Box>
-          <Typography variant="subtitle2">Sort By Name</Typography>
-        </Stack>
+        <SortToggle byName={sortDynByName} onChange={setSortDynByName} />
         <DeckCardSubListWithTitle
           cards={dynastyCharacters}
           title="Characters"
@@ -361,17 +384,7 @@ export function Decklist(props: {
             ? `Minimum: ${limits.conflictDeck.minimum}, Maximum: ${limits.conflictDeck.maximum}`
             : '…'}
         </Typography>
-        <Stack component="label" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Typography variant="subtitle2">Sort By Cost</Typography>
-          <Box>
-            <Switch
-              size="small"
-              checked={sortConfByName}
-              onChange={() => setSortConfByName(!sortConfByName)}
-            />
-          </Box>
-          <Typography variant="subtitle2">Sort By Name</Typography>
-        </Stack>
+        <SortToggle byName={sortConfByName} onChange={setSortConfByName} />
         <DeckCardSubListWithTitle
           cards={conflictEvents}
           title="Events"

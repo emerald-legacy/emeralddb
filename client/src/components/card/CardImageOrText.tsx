@@ -1,4 +1,4 @@
-import { Fab } from '@mui/material'
+import { Box, Fab } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { CardInformation } from './CardInformation'
@@ -50,7 +50,10 @@ export function CardImageOrText(props: {
       {cardImage ? (
         <img src={getImageUrl(cardImage)} style={{ maxWidth: '100%', height: 'auto' }} />
       ) : (
-        <CardInformation cardWithVersions={card} currentVersion={cardVersion} />
+        // As tall as a card image, so the rows of a grid line up; the zoom button shows all
+        <Box sx={{ aspectRatio: '5 / 7', overflow: 'hidden' }}>
+          <CardInformation cardWithVersions={card} currentVersion={cardVersion} />
+        </Box>
       )}
       {showFab && (
         <Fab className={classes.fab} color={'secondary'} size="small" onClick={handleClick}>

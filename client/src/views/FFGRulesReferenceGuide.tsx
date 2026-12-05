@@ -44,9 +44,9 @@ const Root = styled('div')(({ theme }) => ({
   },
 
   [`& .${classes.fab}`]: {
-    position: 'absolute',
-    bottom: theme.spacing(0.5),
-    right: theme.spacing(0.5),
+    position: 'fixed',
+    bottom: theme.spacing(2),
+    right: theme.spacing(2),
   },
 }))
 
@@ -6598,7 +6598,11 @@ export function FFGRulesReferenceGuide(): JSX.Element {
                     <TableOfContents />
                   </DialogContent>
                   <DialogActions>
-                    <Button onClick={() => setShowTable(false)} color="secondary">
+                    <Button
+                      variant="outlined"
+                      color="secondary"
+                      onClick={() => setShowTable(false)}
+                    >
                       Close
                     </Button>
                   </DialogActions>

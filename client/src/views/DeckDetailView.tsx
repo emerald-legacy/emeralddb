@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material'
+import { Box, Card, CardContent, Grid, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useParams } from 'react-router'
 import { Loading } from '../components/Loading'
 import { RequestError } from '../components/RequestError'
@@ -10,12 +10,13 @@ import { DecklistComments } from '../components/deck/DecklistComments'
 import { DeckStatisticsDisplay } from '../components/deck/DeckStatisticsDisplay'
 import { useUiStore } from '../providers/UiStoreProvider'
 
-import type { JSX } from 'react'
+import { useState, type JSX } from 'react'
 
 export function DeckDetailView(): JSX.Element {
   const params = useParams<{ id: string }>()
   const query = useDecklist(params.id!)
   const { cards, packs } = useUiStore()
+  const [tab, setTab] = useState<'comments' | 'statistics'>('comments')
 
   if (query.isPending) {
     return <Loading />
@@ -26,6 +27,7 @@ export function DeckDetailView(): JSX.Element {
 
   const decklist = query.data
   document.title = `${decklist.name} (v${decklist.version_number})`
+  const shownTab = decklist.published_date ? tab : 'statistics'
   return (
     <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
       <Grid container spacing={2}>
@@ -46,15 +48,15 @@ export function DeckDetailView(): JSX.Element {
                 <Typography>
                   <b>Description:</b>
                 </Typography>
-                <Box
-                  sx={{
-                    border: '1px solid',
-                    borderRadius: '4px',
-                    p: 2,
-                    borderColor: getColorForFactionId(decklist.primary_clan || ''),
-                  }}
-                >
-                  {decklist.description ? (
+                {decklist.description ? (
+                  <Box
+                    sx={{
+                      border: '1px solid',
+                      borderRadius: '4px',
+                      p: 2,
+                      borderColor: getColorForFactionId(decklist.primary_clan || ''),
+                    }}
+                  >
                     <Typography>
                       {decklist.description.split('\n').map((line, key) => (
                         <span key={key}>
@@ -63,28 +65,43 @@ export function DeckDetailView(): JSX.Element {
                         </span>
                       ))}
                     </Typography>
-                  ) : (
-                    <Typography>No description provided</Typography>
-                  )}
-                </Box>
+                  </Box>
+                ) : (
+                  <Typography color="text.secondary">No description.</Typography>
+                )}
               </CardContent>
             </Card>
-            <Box hidden={!decklist.published_date}>
-              <Card>
-                <CardContent>
-                  <DecklistComments decklistId={decklist.id} />
-                </CardContent>
-              </Card>
-            </Box>
             <Card>
+              {decklist.published_date && (
+                <Tabs
+                  value={shownTab}
+                  onChange={(_, value: 'comments' | 'statistics') => setTab(value)}
+                  variant="fullWidth"
+                  sx={{
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                    '& .MuiTab-root.Mui-selected': {
+                      bgcolor: 'secondary.light',
+                      color: 'secondary.contrastText',
+                    },
+                  }}
+                >
+                  <Tab label="Comments" value="comments" />
+                  <Tab label="Statistics" value="statistics" />
+                </Tabs>
+              )}
               <CardContent>
-                <DeckStatisticsDisplay
-                  cards={decklist.cards}
-                  allCards={cards}
-                  allPacks={packs}
-                  format={decklist.format}
-                  cardPackIds={decklist.card_pack_ids}
-                />
+                {shownTab === 'comments' ? (
+                  <DecklistComments decklistId={decklist.id} />
+                ) : (
+                  <DeckStatisticsDisplay
+                    cards={decklist.cards}
+                    allCards={cards}
+                    allPacks={packs}
+                    format={decklist.format}
+                    cardPackIds={decklist.card_pack_ids}
+                  />
+                )}
               </CardContent>
             </Card>
           </Stack>

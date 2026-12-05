@@ -40,12 +40,12 @@ function initialFilter(primaryClan: string | undefined, format: string): FilterS
     sides: sides,
     text: '',
     traits: [],
-    action: '',
-    keyword: '',
+    actions: [],
+    keywords: [],
     elements: [],
     roleRestrictions: [],
     cycles: [],
-    numericValues: [],
+    stats: {},
     format: format,
     restricted: 'true',
     banned: 'false',
@@ -147,7 +147,6 @@ export function BuilderCardList(props: {
   const formatLegality = useFormatLegality(filter?.format || undefined)
   const isSmOrSmaller = useMediaQuery('(max-width:600px)')
   const [showTraits, setShowTraits] = useState(true)
-  const [showFilters, setShowFilters] = useState(true)
   const [sortMode, setSortMode] = useState<SortMode>(SortMode.COST)
   const [displayMode, setDisplayMode] = useState<DisplayMode>(DisplayMode.LIST)
   const [order, setOrder] = useState<'Ascending' | 'Descending'>('Ascending')
@@ -230,7 +229,7 @@ export function BuilderCardList(props: {
           <CardInformation cardWithVersions={modalCard} clickable currentVersion={cardVersion} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCardModalOpen(false)} variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setCardModalOpen(false)}>
             Close
           </Button>
         </DialogActions>
@@ -352,14 +351,12 @@ export function BuilderCardList(props: {
 
   return (
     <>
-      {showFilters && (
-        <CardFilter
-          onFilterChanged={(filter) => updateFilter(filter)}
-          filterState={filter}
-          deckbuilder
-        />
-      )}
-      <Paper style={{ padding: '10px 16px', marginTop: showFilters ? 8 : 0 }}>
+      <CardFilter
+        onFilterChanged={(filter) => updateFilter(filter)}
+        filterState={filter}
+        deckbuilder
+      />
+      <Paper style={{ padding: '10px 16px', marginTop: 8 }}>
         <Grid container spacing={1.5}>
           <Grid size={{ xs: 12, md: 4 }}>
             <Autocomplete
@@ -377,39 +374,6 @@ export function BuilderCardList(props: {
                 <TextField {...params} size="small" label="Display Mode" variant="outlined" />
               )}
               onChange={(e, value) => setDisplayMode(value?.mode || DisplayMode.LIST)}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
-            {showFilters ? (
-              <Button
-                variant="contained"
-                color="secondary"
-                fullWidth
-                onClick={() => setShowFilters(false)}
-              >
-                Hide Filters
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                color="secondary"
-                fullWidth
-                onClick={() => setShowFilters(true)}
-              >
-                Show Filters
-              </Button>
-            )}
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={props.showAllCards}
-                  onChange={(e) => props.setShowAllCards(e.target.checked)}
-                  name="checkedA"
-                />
-              }
-              label="Show Illegal Cards"
             />
           </Grid>
           <Grid size={{ xs: 12, md: 4 }}>
@@ -442,11 +406,23 @@ export function BuilderCardList(props: {
               onChange={(e, value) => setOrder(value === 'Descending' ? 'Descending' : 'Ascending')}
             />
           </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={props.showAllCards}
+                  onChange={(e) => props.setShowAllCards(e.target.checked)}
+                  name="checkedA"
+                />
+              }
+              label="Show Illegal Cards"
+            />
+          </Grid>
           {!isSmOrSmaller && displayMode === DisplayMode.LIST && (
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
               {showTraits ? (
                 <Button
-                  variant="contained"
+                  variant="outlined"
                   color="secondary"
                   fullWidth
                   onClick={() => setShowTraits(false)}
@@ -455,7 +431,7 @@ export function BuilderCardList(props: {
                 </Button>
               ) : (
                 <Button
-                  variant="contained"
+                  variant="outlined"
                   color="secondary"
                   fullWidth
                   onClick={() => setShowTraits(true)}

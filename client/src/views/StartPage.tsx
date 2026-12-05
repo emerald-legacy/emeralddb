@@ -1,10 +1,27 @@
 import React from 'react'
 import styles from './StartPage.module.css'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
+
+const TILES = [
+  {
+    to: '/cards',
+    title: 'Cards',
+    text: 'Explore the full card database, including all cycles and packs.',
+  },
+  { to: '/decks', title: 'Decks', text: 'View and share public decklists.' },
+  {
+    to: '/builder',
+    title: 'Builder',
+    text: 'Build your own decks with our powerful deckbuilder tool.',
+  },
+  {
+    to: '/rules',
+    title: 'Rules',
+    text: 'Access the complete rules reference and search for specific rulings.',
+  },
+]
 
 const StartPage = () => {
-  const navigate = useNavigate()
-
   return (
     <div className={styles.startPage}>
       <header className={styles.header}>
@@ -16,52 +33,27 @@ const StartPage = () => {
       </header>
       <main className={styles.mainContent}>
         <section className={styles.features}>
-          <div
-            className={styles.feature}
-            onClick={() => navigate('/cards')}
-            style={{ cursor: 'pointer' }}
-          >
-            <h2>Cards</h2>
-            <p>Explore the full card database, including all cycles and packs.</p>
-          </div>
-          <div
-            className={styles.feature}
-            onClick={() => navigate('/decks')}
-            style={{ cursor: 'pointer' }}
-          >
-            <h2>Decks</h2>
-            <p>View and share public decklists.</p>
-          </div>
-          <div
-            className={styles.feature}
-            onClick={() => navigate('/builder')}
-            style={{ cursor: 'pointer' }}
-          >
-            <h2>Builder</h2>
-            <p>Build your own decks with our powerful deckbuilder tool.</p>
-          </div>
-          <div
-            className={styles.feature}
-            onClick={() => navigate('/rules')}
-            style={{ cursor: 'pointer' }}
-          >
-            <h2>Rules</h2>
-            <p>Access the complete rules reference and search for specific rulings.</p>
-          </div>
+          {TILES.map((tile) => (
+            <Link key={tile.to} to={tile.to} className={styles.feature}>
+              <h2>{tile.title}</h2>
+              <p>{tile.text}</p>
+            </Link>
+          ))}
         </section>
         <div className={styles.releaseNotesContainer}>
           <section className={styles.releaseNotes}>
             <h2>What's new?</h2>
             <ul>
               <li>
-                You can now search for artists. You don't need to know all the special characters
-                (Jeremie Moran will find Jérémie Morán)
+                Your decks in the builder: search, filter by format and clan, grouped by format,
+                with illegal decks marked
               </li>
+              <li>The published decks have the same search and filters</li>
               <li>
-                You can now filter cards for <b>Triggered Abilities</b> and <i>Keywords</i>
+                The card list can be sorted in <b>binder order</b>: by clan, card type and cost
               </li>
-              <li>Deck list overview shows stronghold and role of each deck</li>
-              <li>Completely new deck statistics available! Check them out!</li>
+              <li>You stay logged in, also in Safari, Firefox and Brave</li>
+              <li>A documented public API for tools and bots</li>
             </ul>
             <p>
               If you want to know more or want to report a bug or an idea, visit{' '}

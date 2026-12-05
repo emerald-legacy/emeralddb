@@ -95,9 +95,6 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
 
   return (
     <Stack spacing={1}>
-      <Typography>
-        <b>Comments:</b>
-      </Typography>
       <Box hidden={!isLoggedIn()}>
         {isEditMode ? (
           <Grid container spacing={1}>
@@ -114,7 +111,8 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
             </Grid>
             <Grid size={6}>
               <Button
-                variant="contained"
+                variant="outlined"
+                color="secondary"
                 onClick={() => {
                   setIsEditMode(false)
                   setNewComment('')
@@ -151,6 +149,9 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
           </Button>
         )}
       </Box>
+      {commentsWithChildren.length === 0 && (
+        <Typography color="text.secondary">No comments yet.</Typography>
+      )}
       {commentsWithChildren.map((comment) => (
         <DecklistComment
           key={comment.id}

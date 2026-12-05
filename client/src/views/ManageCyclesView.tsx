@@ -25,7 +25,9 @@ import { Loading } from '../components/Loading'
 import { useUiStore } from '../providers/UiStoreProvider'
 import { toSlugId } from '../utils/slugIdUtils'
 import CachedIcon from '@mui/icons-material/Cached'
+import { EmeraldDBLink } from '../components/EmeraldDBLink'
 import DownloadIcon from '@mui/icons-material/Download'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 
 const PREFIX = 'ManageCyclesView'
 
@@ -264,15 +266,18 @@ export function ManageCyclesView(): JSX.Element {
                     )}
                     {cycle.name}
                   </Typography>
-                  <Button
-                    variant="contained"
-                    color="error"
-                    size="small"
-                    onClick={() => confirmRotateCycle(cycle.id)}
-                    disabled={cycle.rotated}
-                  >
-                    Rotate Cycle
-                  </Button>
+                  <Tooltip title={cycle.rotated ? 'Rotated' : 'Rotate Cycle'}>
+                    <span>
+                      <IconButton
+                        color="error"
+                        onClick={() => confirmRotateCycle(cycle.id)}
+                        disabled={cycle.rotated}
+                        aria-label={`Rotate ${cycle.name}`}
+                      >
+                        <CachedIcon fontSize="large" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
                 </Box>
                 {packsForCycle(cycle.id).map((pack) => (
                   <Box
@@ -283,18 +288,20 @@ export function ManageCyclesView(): JSX.Element {
                       alignItems: 'center',
                       flexWrap: 'wrap',
                       gap: 1,
-                      ml: 4,
+                      ml: { xs: 0, sm: 4 },
                       mb: 1,
                       p: 1,
                       bgcolor: 'action.hover',
                       borderRadius: 1,
                     }}
                   >
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ color: 'secondary.main', fontWeight: 500 }}>
                       {pack.rotated && (
                         <CachedIcon style={{ color: 'red', fontSize: 14, marginRight: 8 }} />
                       )}
-                      {pack.name}
+                      <EmeraldDBLink href={`/admin/pack/${pack.id}/cards`}>
+                        {pack.name}
+                      </EmeraldDBLink>
                     </Typography>
                     <Box
                       sx={{
@@ -302,25 +309,18 @@ export function ManageCyclesView(): JSX.Element {
                         gap: 1,
                         alignItems: 'center',
                         ml: 'auto',
-                        '& .MuiButton-root': { whiteSpace: 'nowrap' },
                       }}
                     >
-                      <Button
-                        variant="outlined"
-                        color="secondary"
-                        size="small"
-                        onClick={() => navigate(`/admin/pack/${pack.id}/edit`)}
-                      >
-                        Edit Pack
-                      </Button>
-                      <Button
-                        variant="outlined"
-                        color="secondary"
-                        size="small"
-                        onClick={() => navigate(`/admin/pack/${pack.id}/cards`)}
-                      >
-                        Edit Pack Cards
-                      </Button>
+                      <Tooltip title="Edit Pack">
+                        <IconButton
+                          color="secondary"
+                          size="small"
+                          onClick={() => navigate(`/admin/pack/${pack.id}/edit`)}
+                          aria-label={`Edit ${pack.name}`}
+                        >
+                          <EditOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Download JSON">
                         <IconButton
                           color="secondary"
@@ -348,7 +348,7 @@ export function ManageCyclesView(): JSX.Element {
                     </Box>
                   </Box>
                 ))}
-                <Box sx={{ ml: 4, mt: 2 }}>
+                <Box sx={{ ml: { xs: 0, sm: 4 }, mt: 2 }}>
                   <Button
                     variant="contained"
                     color="secondary"
@@ -394,7 +394,7 @@ export function ManageCyclesView(): JSX.Element {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setPackModalOpen(false)} variant="outlined">
+          <Button variant="outlined" color="secondary" onClick={() => setPackModalOpen(false)}>
             Close
           </Button>
           <Button variant="contained" color="secondary" onClick={() => createPack()}>
@@ -446,7 +446,7 @@ export function ManageCyclesView(): JSX.Element {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setCycleModalOpen(false)} variant="outlined">
+          <Button variant="outlined" color="secondary" onClick={() => setCycleModalOpen(false)}>
             Close
           </Button>
           <Button variant="contained" color="secondary" onClick={() => createCycle()}>
