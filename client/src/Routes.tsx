@@ -12,6 +12,9 @@ const CardDetailView = lazy(() =>
   import('./views/CardDetailView').then((m) => ({ default: m.CardDetailView }))
 )
 const CardsView = lazy(() => import('./views/CardsView').then((m) => ({ default: m.CardsView })))
+const CollectionView = lazy(() =>
+  import('./views/CollectionView').then((m) => ({ default: m.CollectionView }))
+)
 const CreateCardView = lazy(() =>
   import('./views/CreateCardView').then((m) => ({ default: m.CreateCardView }))
 )
@@ -110,6 +113,14 @@ export function Routes(): JSX.Element {
           element={
             <AuthenticatedRoute>
               <BuilderView />
+            </AuthenticatedRoute>
+          }
+        />
+        <Route
+          path="/collection"
+          element={
+            <AuthenticatedRoute>
+              <CollectionView />
             </AuthenticatedRoute>
           }
         />
