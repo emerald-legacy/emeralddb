@@ -18,6 +18,17 @@ import type {
   User,
 } from '@5rdb/api'
 
+export interface UserCollectionRow {
+  user_id: string
+  updated_at: string | null
+  acknowledged_pack_ids: string[]
+}
+
+export interface OwnedPack {
+  pack_id: string
+  quantity: number
+}
+
 // The server's trust boundary: Knex returns whatever the database sends. Keep in line with
 // the migrations.
 declare module 'knex/types/tables' {
@@ -40,6 +51,12 @@ declare module 'knex/types/tables' {
     packs: Knex.CompositeTableType<Omit<Pack, 'size'>, PackInput, Partial<PackInput>>
     rulings: Knex.CompositeTableType<Ruling, Clearable<Ruling>, Partial<Ruling>>
     traits: Trait
+    user_collections: Knex.CompositeTableType<
+      UserCollectionRow,
+      Partial<UserCollectionRow> & Pick<UserCollectionRow, 'user_id'>,
+      Partial<Omit<UserCollectionRow, 'user_id'>>
+    >
+    user_packs: Knex.CompositeTableType<OwnedPack & { user_id: string }>
     // public_id has a database default. Known mismatch: name and roles are nullable.
     users: Knex.CompositeTableType<
       User,

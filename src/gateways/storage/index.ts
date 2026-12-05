@@ -47,4 +47,11 @@ export {
   deleteComment,
 } from './private/decklist_comment'
 export { getAllFormats, insertOrUpdateFormat } from './private/formats'
+export {
+  getCollectionState,
+  getOwnedPacks,
+  replaceOwnedPacks,
+  markCollectionSaved,
+  acknowledgePacks,
+} from './private/collection'
 export { inTransaction } from './private/transaction'
