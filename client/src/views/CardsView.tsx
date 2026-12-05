@@ -501,7 +501,6 @@ export function CardsView(): JSX.Element {
           <CardFilter
             onFilterChanged={onFilterChanged}
             resultCount={filteredCards.length}
-            fullWidth
             filterState={filter || initialState}
           />
           <Typography color="text.secondary">{cardCount}</Typography>
@@ -563,7 +562,6 @@ export function CardsView(): JSX.Element {
           <CardFilter
             onFilterChanged={onFilterChanged}
             resultCount={filteredCards.length}
-            fullWidth
             filterState={filter || initialState}
           />
           <Typography color="text.secondary">{cardCount}</Typography>
@@ -606,7 +604,6 @@ export function CardsView(): JSX.Element {
         <CardFilter
           onFilterChanged={onFilterChanged}
           resultCount={filteredCards.length}
-          fullWidth
           filterState={filter || initialState}
         />
         <Typography color="text.secondary">{cardCount}</Typography>

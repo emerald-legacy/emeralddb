@@ -31,7 +31,7 @@ export function ClanToggleButtons(props: {
             value={clan.id}
             aria-label={clan.name}
             sx={{
-              px: 1.25,
+              px: props.fullWidth ? 0.5 : 1.25,
               '&.Mui-selected, &.Mui-selected:hover': {
                 bgcolor: getColorForFactionId(clan.id),
                 color: 'common.white',

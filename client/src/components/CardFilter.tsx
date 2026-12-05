@@ -1,23 +1,20 @@
-import { useEffect, useReducer, useState, type JSX, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, useState, type JSX, type ReactNode } from 'react'
+import { CardLegalityReason, CardWithVersions, Cycle, FormatLegality, Pack, Trait } from '@5rdb/api'
 import {
-  CardLegalityReason,
-  CardWithVersions,
-  FormatLegality,
-  Trait,
-  RoleRestriction,
-} from '@5rdb/api'
-import {
+  Autocomplete,
   Box,
   Button,
-  Collapse,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Drawer,
-  Grid,
   InputAdornment,
+  MenuItem,
   Paper,
+  Popover,
+  Slider,
   Stack,
   TextField,
   ToggleButton,
@@ -27,36 +24,26 @@ import {
   useMediaQuery,
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
+import TuneIcon from '@mui/icons-material/Tune'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import { ClanToggleButtons } from './ClanToggleButtons'
 import { factions, cardTypes, sides, elements, roleRestrictions } from '../utils/enums'
 import { CardTypeIcon } from './card/CardTypeIcon'
-import Autocomplete, { AutocompleteRenderInputParams } from '@mui/material/Autocomplete'
 import { useUiStore } from '../providers/UiStoreProvider'
 import { CycleList } from './CycleList'
 import useDebounce from '../hooks/useDebounce'
 import { deepEqual } from '../utils/deepEqual'
-import { CardValueFilter, ValueFilterType } from './CardValueFilter'
 import { ElementSymbol } from './card/ElementSymbol'
-
-enum NumericCardValue {
-  COST,
-  MILITARY,
-  POLITICAL,
-  STRENGTH,
-  GLORY,
-  INFLUENCE,
-}
-
-interface NumericFilterTypeAndValue {
-  type: ValueFilterType
-  value: string
-}
-
-interface NumericValueFilter {
-  name: NumericCardValue
-  typeAndValue: NumericFilterTypeAndValue
-}
+import {
+  isFullRange,
+  matchesStatRanges,
+  parseStatQuery,
+  Stat,
+  StatRange,
+  StatRanges,
+  statRangeText,
+  stats,
+} from './cardStats'
 
 export interface FilterState {
   text: string
@@ -64,137 +51,63 @@ export interface FilterState {
   cardTypes: string[]
   sides: string[]
   traits: string[]
-  action: string
-  keyword: string
+  actions: string[]
+  keywords: string[]
   elements: string[]
   roleRestrictions: string[]
   packs: string[]
   cycles: string[]
   isUnique: string
-  numericValues: NumericValueFilter[]
+  stats: StatRanges
   format: string
   restricted: 'true' | 'false' | 'only'
   banned: 'true' | 'false' | 'only'
   illegal: 'true' | 'false'
 }
 
-enum FilterType {
-  FILTER_ALL,
-  FILTER_TEXT,
-  FILTER_FACTIONS,
-  FILTER_CARD_TYPES,
-  FILTER_SIDES,
-  FILTER_TRAITS,
-  FILTER_ACTION,
-  FILTER_KEYWORD,
-  FILTER_ELEMENTS,
-  FILTER_ROLE_RESTRICTIONS,
-  FILTER_PACKS,
-  FILTER_CYCLES,
-  FILTER_PACKS_AND_CYCLES,
-  FILTER_IS_UNIQUE,
-  FILTER_FORMAT,
-  FILTER_RESTRICTED,
-  FILTER_BANNED,
-  FILTER_NUMERIC_VALUES,
-  FILTER_ILLEGAL,
-  FILTER_RESET,
-}
-
 type FilterAction =
-  | { type: FilterType.FILTER_ALL; filter: FilterState }
-  | { type: FilterType.FILTER_TEXT; text: string }
-  | { type: FilterType.FILTER_FACTIONS; factions: string[] }
-  | { type: FilterType.FILTER_CARD_TYPES; cardTypes: string[] }
-  | { type: FilterType.FILTER_SIDES; sides: string[] }
-  | { type: FilterType.FILTER_TRAITS; traits: string[] }
-  | { type: FilterType.FILTER_ACTION; action: string }
-  | { type: FilterType.FILTER_KEYWORD; keyword: string }
-  | { type: FilterType.FILTER_ELEMENTS; elements: string[] }
-  | { type: FilterType.FILTER_ROLE_RESTRICTIONS; restrictions: string[] }
-  | { type: FilterType.FILTER_PACKS; packs: string[] }
-  | { type: FilterType.FILTER_CYCLES; cycles: string[] }
-  | { type: FilterType.FILTER_PACKS_AND_CYCLES; packs: string[]; cycles: string[] }
-  | { type: FilterType.FILTER_IS_UNIQUE; isUnique: string }
-  | { type: FilterType.FILTER_FORMAT; format: string }
-  | { type: FilterType.FILTER_RESTRICTED; showRestricted: 'true' | 'false' | 'only' }
-  | { type: FilterType.FILTER_BANNED; showBanned: 'true' | 'false' | 'only' }
-  | { type: FilterType.FILTER_ILLEGAL; showIllegal: 'true' | 'false' }
-  | { type: FilterType.FILTER_NUMERIC_VALUES; numericValues: NumericValueFilter[] }
-  | { type: FilterType.FILTER_RESET }
+  { type: 'replace'; filter: FilterState } | { type: 'change'; changes: Partial<FilterState> }
 
-function checkSingleValue(
-  cardValue: string | number | null,
-  filter: NumericFilterTypeAndValue
-): boolean {
-  if (cardValue === null || cardValue === '') {
-    return false
-  }
-  const value = String(cardValue)
-  switch (filter.type) {
-    case ValueFilterType.EQUAL: {
-      return value === filter.value
-    }
-    case ValueFilterType.GREATER: {
-      const inputNumber = Number.parseInt(value)
-      const filterNumber = Number.parseInt(filter.value)
-      if (isNaN(inputNumber) || isNaN(filterNumber)) {
-        return false
-      }
-      return inputNumber > filterNumber
-    }
-    case ValueFilterType.LOWER: {
-      const inputNumber = Number.parseInt(value)
-      const filterNumber = Number.parseInt(filter.value)
-      if (isNaN(inputNumber) || isNaN(filterNumber)) {
-        return false
-      }
-      return inputNumber < filterNumber
-    }
-  }
-}
+const triggeredAbilities: { name: string; searchText: string; icon?: string }[] = [
+  { name: 'Action', searchText: '<b>Action:</b>' },
+  { name: 'Conflict Action', searchText: '<b>Conflict Action:</b>' },
+  {
+    name: 'Conflict Action',
+    searchText: '<b>[conflict-military] Conflict Action:</b>',
+    icon: 'conflict-military',
+  },
+  {
+    name: 'Conflict Action',
+    searchText: '<b>[conflict-political] Conflict Action:</b>',
+    icon: 'conflict-political',
+  },
+  { name: 'Reaction', searchText: '<b>Reaction:</b>' },
+  { name: 'Forced Reaction', searchText: '<b>Forced Reaction:</b>' },
+  { name: 'Interrupt', searchText: '<b>Interrupt:</b>' },
+  { name: 'Forced Interrupt', searchText: '<b>Forced Interrupt:</b>' },
+  { name: 'Duel Challenge', searchText: '<b>Duel Challenge:</b>' },
+  { name: 'Duel Focus', searchText: '<b>Duel Focus:</b>' },
+  { name: 'Duel Strike', searchText: '<b>Duel Strike:</b>' },
+]
 
-function checkMultipleValues(
-  values: (string | null)[],
-  filter: NumericFilterTypeAndValue
-): boolean {
-  return values?.some((value) => checkSingleValue(value, filter))
-}
-
-function filterNumericCardValues(card: CardWithVersions, filters: NumericValueFilter[]): boolean {
-  return filters.every((filter) => {
-    if (filter.typeAndValue === undefined) {
-      return true
-    } else {
-      switch (filter.name) {
-        case NumericCardValue.COST:
-          return checkSingleValue(card.cost, filter.typeAndValue)
-        case NumericCardValue.INFLUENCE:
-          return checkSingleValue(card.influence_cost, filter.typeAndValue)
-        case NumericCardValue.MILITARY: {
-          let military = card.military
-          if (card.type === 'character' && !military) {
-            military = '-'
-          }
-          return checkMultipleValues([military, card.military_bonus], filter.typeAndValue)
-        }
-        case NumericCardValue.POLITICAL: {
-          let political = card.political
-          if (card.type === 'character' && !political) {
-            political = '-'
-          }
-          return checkMultipleValues([political, card.political_bonus], filter.typeAndValue)
-        }
-        case NumericCardValue.GLORY:
-          return checkSingleValue(card.glory, filter.typeAndValue)
-        case NumericCardValue.STRENGTH:
-          return checkMultipleValues([card.strength, card.strength_bonus], filter.typeAndValue)
-      }
-    }
-    // Needed for eslint /shrug
-    return true
-  })
-}
+const keywords = [
+  'Ancestral',
+  'Composure',
+  'Courtesy',
+  'Covert',
+  'Disguised',
+  'Eminent',
+  'Legendary',
+  'Limited',
+  'No attachments',
+  'No duels',
+  'Pride',
+  'Rally',
+  'Restricted',
+  'Sincerity',
+  'Support',
+  'Thriving',
+]
 
 function replaceSpecialCharacters(text: string): string {
   return text
@@ -284,51 +197,49 @@ export function applyFilters(
       }
     }
   }
-  if (filter.factions && filter.factions.length > 0) {
-    filteredCards = filteredCards.filter((c) => filter.factions?.includes(c.faction))
+  if (filter.factions.length > 0) {
+    filteredCards = filteredCards.filter((c) => filter.factions.includes(c.faction))
   }
-  if (filter.cardTypes && filter.cardTypes.length > 0) {
-    filteredCards = filteredCards.filter((c) => filter.cardTypes?.includes(c.type))
+  if (filter.cardTypes.length > 0) {
+    filteredCards = filteredCards.filter((c) => filter.cardTypes.includes(c.type))
   }
-  if (filter.sides && filter.sides.length > 0) {
-    filteredCards = filteredCards.filter((c) => filter.sides?.includes(c.side))
+  if (filter.sides.length > 0) {
+    filteredCards = filteredCards.filter((c) => filter.sides.includes(c.side))
   }
-  if (filter.traits && filter.traits.length > 0) {
+  if (filter.traits.length > 0) {
     filteredCards = filteredCards.filter((c) =>
-      filter.traits?.every((trait) => c.traits?.includes(trait))
+      filter.traits.every((trait) => c.traits?.includes(trait))
     )
   }
-  if (filter.action) {
-    const variants = buildTriggeredAbilityVariants(filter.action)
+  for (const action of filter.actions) {
+    const variants = buildTriggeredAbilityVariants(action)
     filteredCards = filteredCards.filter((c) =>
       variants.some((variant) => c.text?.includes(variant))
     )
   }
-  if (filter.keyword) {
-    const keywordRegex = new RegExp(`\\b${filter.keyword}\\b`)
+  for (const keyword of filter.keywords) {
+    const keywordRegex = new RegExp(`\\b${keyword}\\b`)
     filteredCards = filteredCards.filter((c) => c.text && keywordRegex.test(c.text))
   }
-  if (filter.elements && filter.elements.length > 0) {
+  if (filter.elements.length > 0) {
     filteredCards = filteredCards.filter((c) =>
-      filter.elements?.find((element) => c.elements?.includes(element))
+      filter.elements.some((element) => c.elements?.includes(element))
     )
   }
-  if (filter.roleRestrictions && filter.roleRestrictions.length > 0) {
+  if (filter.roleRestrictions.length > 0) {
     filteredCards = filteredCards.filter((c) =>
-      filter.roleRestrictions?.find((restriction) => c.role_restrictions.includes(restriction))
+      filter.roleRestrictions.some((restriction) => c.role_restrictions.includes(restriction))
     )
   }
-  if (filter.packs && filter.packs.length > 0) {
+  if (filter.packs.length > 0) {
     filteredCards = filteredCards.filter((c) =>
-      c.versions?.some((version) => filter.packs?.includes(version.pack_id))
+      c.versions?.some((version) => filter.packs.includes(version.pack_id))
     )
   }
   if (filter.isUnique) {
     filteredCards = filteredCards.filter((c) => c.is_unique === (filter.isUnique === 'true'))
   }
-  if (filter.numericValues) {
-    filteredCards = filteredCards.filter((c) => filterNumericCardValues(c, filter.numericValues))
-  }
+  filteredCards = filteredCards.filter((c) => matchesStatRanges(c, filter.stats))
   if (filter.text) {
     const query = replaceSpecialCharacters(filter.text)
     filteredCards = filteredCards.filter(
@@ -352,12 +263,12 @@ export const initialState: FilterState = {
   sides: [],
   text: '',
   traits: [],
-  action: '',
-  keyword: '',
+  actions: [],
+  keywords: [],
   elements: [],
   roleRestrictions: [],
   cycles: [],
-  numericValues: [],
+  stats: {},
   format: '',
   restricted: 'true',
   banned: 'false',
@@ -365,79 +276,251 @@ export const initialState: FilterState = {
   isUnique: '',
 }
 
-function filterReducer(state: FilterState, action: FilterAction): FilterState {
-  switch (action.type) {
-    case FilterType.FILTER_ALL:
-      return { ...action.filter }
-    case FilterType.FILTER_TEXT:
-      return { ...state, text: action.text }
-    case FilterType.FILTER_FACTIONS:
-      return { ...state, factions: action.factions }
-    case FilterType.FILTER_CARD_TYPES: {
-      const elements = action.cardTypes.includes('province') ? state.elements : []
-      return { ...state, cardTypes: action.cardTypes, elements: elements }
-    }
-    case FilterType.FILTER_SIDES:
-      return { ...state, sides: action.sides }
-    case FilterType.FILTER_TRAITS:
-      return { ...state, traits: action.traits }
-    case FilterType.FILTER_ACTION:
-      return { ...state, action: action.action }
-    case FilterType.FILTER_KEYWORD:
-      return { ...state, keyword: action.keyword }
-    case FilterType.FILTER_ELEMENTS:
-      return { ...state, elements: action.elements }
-    case FilterType.FILTER_ROLE_RESTRICTIONS:
-      return { ...state, roleRestrictions: action.restrictions }
-    case FilterType.FILTER_PACKS:
-      return { ...state, packs: action.packs }
-    case FilterType.FILTER_CYCLES:
-      return { ...state, cycles: action.cycles }
-    case FilterType.FILTER_PACKS_AND_CYCLES:
-      return { ...state, packs: action.packs, cycles: action.cycles }
-    case FilterType.FILTER_IS_UNIQUE:
-      return { ...state, isUnique: action.isUnique }
-    case FilterType.FILTER_FORMAT:
-      return { ...state, format: action.format }
-    case FilterType.FILTER_RESTRICTED:
-      return { ...state, restricted: action.showRestricted }
-    case FilterType.FILTER_BANNED:
-      return { ...state, banned: action.showBanned }
-    case FilterType.FILTER_ILLEGAL:
-      return { ...state, illegal: action.showIllegal }
-    case FilterType.FILTER_NUMERIC_VALUES:
-      return { ...state, numericValues: [...action.numericValues] }
-    case FilterType.FILTER_RESET:
-      return initialState
-  }
+const moreFiltersReset: Partial<FilterState> = {
+  isUnique: '',
+  roleRestrictions: [],
+  elements: [],
+  packs: [],
+  cycles: [],
+  illegal: 'false',
+  restricted: 'true',
+  banned: 'false',
 }
 
-function renderTriggeredAbilityInputWithIcon(
-  params: AutocompleteRenderInputParams,
-  selectedOption: { icon?: string } | undefined
-): JSX.Element {
-  return (
-    <TextField
-      {...params}
-      size="small"
-      label="Triggered Ability"
-      variant="outlined"
-      slotProps={{
-        ...params.slotProps,
-        input: {
-          ...params.slotProps.input,
-          startAdornment: selectedOption?.icon ? (
-            <>
-              <span className={`icon icon-${selectedOption.icon}`} style={{ marginRight: 2 }} />
-              {params.slotProps.input.startAdornment}
-            </>
-          ) : (
-            params.slotProps.input.startAdornment
-          ),
-        },
-      }}
-    />
+function filterReducer(state: FilterState, action: FilterAction): FilterState {
+  return action.type === 'replace' ? action.filter : { ...state, ...action.changes }
+}
+
+function without(items: string[], item: string): string[] {
+  return items.filter((candidate) => candidate !== item)
+}
+
+function toggled(items: string[], item: string): string[] {
+  return items.includes(item) ? without(items, item) : [...items, item]
+}
+
+function withRange(ranges: StatRanges, stat: Stat, range: StatRange): StatRanges {
+  const next = { ...ranges }
+  if (isFullRange(stat, range)) {
+    delete next[stat.id]
+  } else {
+    next[stat.id] = range
+  }
+  return next
+}
+
+interface QueryItem {
+  key: string
+  group: string
+  kind?: string
+  label: string
+  icon?: string
+  change: (state: FilterState) => Partial<FilterState>
+}
+
+function filterChips(
+  state: FilterState,
+  traits: Trait[],
+  packs: Pack[],
+  cycles: Cycle[]
+): QueryItem[] {
+  const chips: QueryItem[] = []
+  state.traits.forEach((id) =>
+    chips.push({
+      key: `trait-${id}`,
+      group: '',
+      kind: 'Trait',
+      label: traits.find((trait) => trait.id === id)?.name ?? id,
+      change: (s) => ({ traits: without(s.traits, id) }),
+    })
   )
+  state.keywords.forEach((keyword) =>
+    chips.push({
+      key: `keyword-${keyword}`,
+      group: '',
+      kind: 'Keyword',
+      label: keyword,
+      change: (s) => ({ keywords: without(s.keywords, keyword) }),
+    })
+  )
+  state.actions.forEach((searchText) => {
+    const ability = triggeredAbilities.find((candidate) => candidate.searchText === searchText)
+    chips.push({
+      key: `action-${searchText}`,
+      group: '',
+      kind: 'Ability',
+      label: ability?.name ?? searchText,
+      icon: ability?.icon,
+      change: (s) => ({ actions: without(s.actions, searchText) }),
+    })
+  })
+  stats.forEach((stat) => {
+    const range = state.stats[stat.id]
+    if (range) {
+      chips.push({
+        key: `stat-${stat.id}`,
+        group: '',
+        label: `${stat.name} ${statRangeText(stat, range)}`,
+        change: (s) => ({ stats: withRange(s.stats, stat, [stat.min, stat.max]) }),
+      })
+    }
+  })
+  if (state.isUnique) {
+    chips.push({
+      key: 'unique',
+      group: '',
+      label: state.isUnique === 'true' ? 'Unique' : 'Not unique',
+      change: () => ({ isUnique: '' }),
+    })
+  }
+  state.roleRestrictions.forEach((id) =>
+    chips.push({
+      key: `role-${id}`,
+      group: '',
+      kind: 'Role',
+      label: roleRestrictions.find((role) => role.id === id)?.name ?? id,
+      change: (s) => ({ roleRestrictions: without(s.roleRestrictions, id) }),
+    })
+  )
+  state.elements.forEach((id) =>
+    chips.push({
+      key: `element-${id}`,
+      group: '',
+      kind: 'Element',
+      label: elements.find((element) => element.id === id)?.name ?? id,
+      icon: `element-${id}`,
+      change: (s) => ({ elements: without(s.elements, id) }),
+    })
+  )
+  state.cycles.forEach((id) => {
+    const cyclePacks = packs.filter((pack) => pack.cycle_id === id).map((pack) => pack.id)
+    chips.push({
+      key: `cycle-${id}`,
+      group: '',
+      kind: 'Cycle',
+      label: cycles.find((cycle) => cycle.id === id)?.name ?? id,
+      change: (s) => ({
+        cycles: without(s.cycles, id),
+        packs: s.packs.filter((pack) => !cyclePacks.includes(pack)),
+      }),
+    })
+  })
+  state.packs.forEach((id) => {
+    const pack = packs.find((candidate) => candidate.id === id)
+    if (pack && state.cycles.includes(pack.cycle_id)) {
+      return
+    }
+    chips.push({
+      key: `pack-${id}`,
+      group: '',
+      kind: 'Pack',
+      label: pack?.name ?? id,
+      change: (s) => ({ packs: without(s.packs, id) }),
+    })
+  })
+  return chips
+}
+
+function querySuggestions(
+  text: string,
+  state: FilterState,
+  traits: Trait[],
+  packs: Pack[]
+): QueryItem[] {
+  const query = replaceSpecialCharacters(text)
+  if (!query) {
+    return []
+  }
+  const matching = <Item,>(items: Item[], name: (item: Item) => string, limit = 5): Item[] =>
+    items
+      .filter((item) => replaceSpecialCharacters(name(item)).includes(query))
+      .sort(
+        (a, b) =>
+          Number(!replaceSpecialCharacters(name(a)).startsWith(query)) -
+          Number(!replaceSpecialCharacters(name(b)).startsWith(query))
+      )
+      .slice(0, limit)
+
+  const suggestions: QueryItem[] = []
+  const parsed = parseStatQuery(text)
+  if (parsed && !isFullRange(parsed.stat, parsed.range)) {
+    suggestions.push({
+      key: `stat-${parsed.stat.id}`,
+      group: 'Stat',
+      label: `${parsed.stat.name} ${statRangeText(parsed.stat, parsed.range)}`,
+      change: (s) => ({ stats: withRange(s.stats, parsed.stat, parsed.range) }),
+    })
+  }
+  matching(
+    traits.filter((trait) => !state.traits.includes(trait.id)),
+    (trait) => trait.name
+  ).forEach((trait) =>
+    suggestions.push({
+      key: `trait-${trait.id}`,
+      group: 'Traits',
+      label: trait.name,
+      change: (s) => ({ traits: [...s.traits, trait.id] }),
+    })
+  )
+  matching(
+    keywords.filter((keyword) => !state.keywords.includes(keyword)),
+    (keyword) => keyword
+  ).forEach((keyword) =>
+    suggestions.push({
+      key: `keyword-${keyword}`,
+      group: 'Keywords',
+      label: keyword,
+      change: (s) => ({ keywords: [...s.keywords, keyword] }),
+    })
+  )
+  matching(
+    triggeredAbilities.filter((ability) => !state.actions.includes(ability.searchText)),
+    (ability) => ability.name
+  ).forEach((ability) =>
+    suggestions.push({
+      key: `action-${ability.searchText}`,
+      group: 'Triggered abilities',
+      label: ability.name,
+      icon: ability.icon,
+      change: (s) => ({ actions: [...s.actions, ability.searchText] }),
+    })
+  )
+  matching(
+    roleRestrictions.filter((role) => !state.roleRestrictions.includes(role.id)),
+    (role) => role.name
+  ).forEach((role) =>
+    suggestions.push({
+      key: `role-${role.id}`,
+      group: 'Role restrictions',
+      label: role.name,
+      change: (s) => ({ roleRestrictions: [...s.roleRestrictions, role.id] }),
+    })
+  )
+  matching(
+    packs.filter((pack) => !state.packs.includes(pack.id)),
+    (pack) => pack.name
+  ).forEach((pack) =>
+    suggestions.push({
+      key: `pack-${pack.id}`,
+      group: 'Packs',
+      label: pack.name,
+      change: (s) => ({ packs: [...s.packs, pack.id] }),
+    })
+  )
+  return suggestions
+}
+
+const pressedSx = {
+  '&.Mui-selected, &.Mui-selected:hover': {
+    bgcolor: 'grey.700',
+    color: 'common.white',
+  },
+}
+
+function ItemIcon(props: { icon?: string }): JSX.Element | null {
+  return props.icon ? (
+    <span className={`icon icon-${props.icon}`} style={{ marginRight: 4 }} />
+  ) : null
 }
 
 // Several can be pressed; onToggle gets the one that changed
@@ -446,11 +529,13 @@ function ToggleRow<Item extends { id: string; name: string }>(props: {
   selected: string[]
   onToggle: (id: string) => void
   render: (item: Item, selected: boolean) => ReactNode
+  disabled?: boolean
 }): JSX.Element {
   return (
     <ToggleButtonGroup
       size="small"
       value={props.selected}
+      disabled={props.disabled}
       onChange={(_, next: string[]) => {
         const changed =
           next.find((id) => !props.selected.includes(id)) ??
@@ -466,13 +551,7 @@ function ToggleRow<Item extends { id: string; name: string }>(props: {
           key={item.id}
           value={item.id}
           aria-label={item.name}
-          sx={{
-            px: 1.25,
-            '&.Mui-selected, &.Mui-selected:hover': {
-              bgcolor: 'grey.700',
-              color: 'common.white',
-            },
-          }}
+          sx={{ px: 0.75, ...pressedSx }}
         >
           <Tooltip title={item.name}>
             <Box component="span" sx={{ display: 'flex', alignItems: 'center', minHeight: 22 }}>
@@ -485,132 +564,135 @@ function ToggleRow<Item extends { id: string; name: string }>(props: {
   )
 }
 
-function sameItems(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((item) => b.includes(item))
+function ChoiceRow<Id extends string>(props: {
+  options: { id: Id; name: string }[]
+  value: Id
+  onChange: (id: Id) => void
+  disabled?: boolean
+  label: string
+}): JSX.Element {
+  return (
+    <ToggleButtonGroup
+      size="small"
+      exclusive
+      fullWidth
+      disabled={props.disabled}
+      aria-label={props.label}
+      value={props.value}
+      onChange={(_, next: Id | null) => {
+        if (next !== null) {
+          props.onChange(next)
+        }
+      }}
+    >
+      {props.options.map((option) => (
+        <ToggleButton key={option.id} value={option.id} sx={pressedSx}>
+          {option.name}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  )
+}
+
+function PanelGroup(props: { label: string; children: ReactNode }): JSX.Element {
+  return (
+    <Stack spacing={0.5}>
+      <Typography variant="body2" color="text.secondary">
+        {props.label}
+      </Typography>
+      {props.children}
+    </Stack>
+  )
+}
+
+function FilterPanel(props: {
+  title: string
+  open: boolean
+  anchor: HTMLElement | null
+  asSheet: boolean
+  resultCount?: number
+  onClose: () => void
+  onReset: () => void
+  children: ReactNode
+}): JSX.Element {
+  const content = (
+    <Stack spacing={2} sx={{ p: 2, width: props.asSheet ? undefined : 420 }}>
+      <Typography variant="h6">{props.title}</Typography>
+      {props.children}
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+        <Button color="secondary" onClick={props.onReset} sx={{ flex: 'none' }}>
+          Reset
+        </Button>
+        {props.asSheet ? (
+          <Button variant="contained" color="secondary" fullWidth onClick={props.onClose}>
+            {props.resultCount === undefined
+              ? 'Done'
+              : `Show ${props.resultCount} ${props.resultCount === 1 ? 'Card' : 'Cards'}`}
+          </Button>
+        ) : (
+          <Button color="secondary" onClick={props.onClose}>
+            Done
+          </Button>
+        )}
+      </Stack>
+    </Stack>
+  )
+  return props.asSheet ? (
+    <Drawer anchor="bottom" open={props.open} onClose={props.onClose}>
+      <Box sx={{ maxHeight: '85vh', overflowY: 'auto' }}>{content}</Box>
+    </Drawer>
+  ) : (
+    <Popover
+      open={props.open}
+      anchorEl={props.anchor}
+      onClose={props.onClose}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      slotProps={{ paper: { sx: { mt: 1 } } }}
+    >
+      {content}
+    </Popover>
+  )
 }
 
 export function CardFilter(props: {
   filterState: FilterState | undefined
   onFilterChanged: (filter: FilterState) => void
-  fullWidth?: boolean
   deckbuilder?: boolean
-  // For the phone drawer's button
   resultCount?: number
 }): JSX.Element {
-  const { traits, relevantFormats } = useUiStore()
+  const { traits, relevantFormats, packs, cycles } = useUiStore()
   const [initialFilterState, setInitialFilterState] = useState<FilterState>(
     props.filterState || initialState
   )
   const [filterState, dispatchFilter] = useReducer(filterReducer, initialFilterState)
+  // The builder's starting filters depend on the deck, so Clear Filters goes back to them
+  const [startingState] = useState(initialFilterState)
   const [searchTerm, setSearchTerm] = useState(props.filterState?.text || '')
-  const [showFilters, setShowFilters] = useState(false)
+  const [openPanel, setOpenPanel] = useState<'stats' | 'more'>()
+  const [packModalOpen, setPackModalOpen] = useState(false)
+  const statsButton = useRef<HTMLButtonElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
   const isSmOrBigger = useMediaQuery('(min-width:600px)')
-  // The builder's starting types depend on the format, so changes count against them
-  const [startingCardTypes] = useState(initialFilterState.cardTypes)
-
-  const yesNoOptions: { id: 'true' | 'false'; name: string }[] = [
-    { id: 'true', name: 'Yes' },
-    { id: 'false', name: 'No' },
-  ]
-
-  const illegalOptions: { id: 'true' | 'false'; name: string }[] = [
-    { id: 'true', name: 'All Packs' },
-    { id: 'false', name: 'Only Legal Packs' },
-  ]
-
-  const restrictedBannedOptions: { id: 'true' | 'false' | 'only'; name: string }[] = [
-    { id: 'true', name: 'Yes' },
-    { id: 'false', name: 'No' },
-    { id: 'only', name: 'Only' },
-  ]
-
-  const triggeredAbilityOptions: { id: string; name: string; searchText: string; icon?: string }[] =
-    [
-      { id: 'action:', name: 'Action', searchText: '<b>Action:</b>' },
-      { id: 'conflict-action:', name: 'Conflict Action', searchText: '<b>Conflict Action:</b>' },
-      {
-        id: 'conflict-military-action:',
-        name: 'Conflict Action',
-        searchText: '<b>[conflict-military] Conflict Action:</b>',
-        icon: 'conflict-military',
-      },
-      {
-        id: 'conflict-political-action:',
-        name: 'Conflict Action',
-        searchText: '<b>[conflict-political] Conflict Action:</b>',
-        icon: 'conflict-political',
-      },
-      { id: 'reaction:', name: 'Reaction', searchText: '<b>Reaction:</b>' },
-      { id: 'forced-reaction:', name: 'Forced Reaction', searchText: '<b>Forced Reaction:</b>' },
-      { id: 'interrupt:', name: 'Interrupt', searchText: '<b>Interrupt:</b>' },
-      { id: 'forced-interrupt:', name: 'Forced Interrupt', searchText: '<b>Forced Interrupt:</b>' },
-      { id: 'duel-challenge:', name: 'Duel Challenge', searchText: '<b>Duel Challenge:</b>' },
-      { id: 'duel-focus:', name: 'Duel Focus', searchText: '<b>Duel Focus:</b>' },
-      { id: 'duel-strike:', name: 'Duel Strike', searchText: '<b>Duel Strike:</b>' },
-    ]
-
-  const keywordOptions: { id: string; name: string; searchText: string }[] = [
-    { id: 'ancestral', name: 'Ancestral', searchText: 'Ancestral' },
-    { id: 'composure', name: 'Composure', searchText: 'Composure' },
-    { id: 'courtesy', name: 'Courtesy', searchText: 'Courtesy' },
-    { id: 'covert', name: 'Covert', searchText: 'Covert' },
-    { id: 'disguised', name: 'Disguised', searchText: 'Disguised' },
-    { id: 'eminent', name: 'Eminent', searchText: 'Eminent' },
-    { id: 'legendary', name: 'Legendary', searchText: 'Legendary' },
-    { id: 'limited', name: 'Limited', searchText: 'Limited' },
-    { id: 'no-attachments', name: 'No attachments', searchText: 'No attachments' },
-    { id: 'no-duels', name: 'No duels', searchText: 'No duels' },
-    { id: 'pride', name: 'Pride', searchText: 'Pride' },
-    { id: 'rally', name: 'Rally', searchText: 'Rally' },
-    { id: 'restricted', name: 'Restricted', searchText: 'Restricted' },
-    { id: 'sincerity', name: 'Sincerity', searchText: 'Sincerity' },
-    { id: 'support', name: 'Support', searchText: 'Support' },
-    { id: 'thriving', name: 'Thriving', searchText: 'Thriving' },
-  ]
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500)
   useEffect(() => {
-    dispatchFilter({ type: FilterType.FILTER_TEXT, text: debouncedSearchTerm })
+    dispatchFilter({ type: 'change', changes: { text: debouncedSearchTerm } })
   }, [debouncedSearchTerm])
-
-  const [packModalOpen, setPackModalOpen] = useState(false)
 
   if (props.filterState && !deepEqual(initialFilterState, props.filterState)) {
     if (props.filterState.text) {
       setSearchTerm(props.filterState.text)
     }
-    dispatchFilter({ type: FilterType.FILTER_ALL, filter: props.filterState })
+    dispatchFilter({ type: 'replace', filter: props.filterState })
     setInitialFilterState(props.filterState)
   }
 
   useEffect(() => props.onFilterChanged(filterState), [filterState])
 
-  const builderFilterCount =
-    (sameItems(filterState.cardTypes, startingCardTypes) ? 0 : 1) +
-    filterState.elements.length +
-    filterState.numericValues.length +
-    filterState.traits.length +
-    filterState.roleRestrictions.length +
-    filterState.packs.length +
-    filterState.cycles.length +
-    (filterState.action ? 1 : 0) +
-    (filterState.keyword ? 1 : 0) +
-    (filterState.isUnique ? 1 : 0)
-
-  const cardListFilterCount =
-    filterState.factions.length +
-    filterState.cardTypes.length +
-    filterState.sides.length +
-    filterState.elements.length +
-    filterState.numericValues.length +
-    filterState.traits.length +
-    filterState.roleRestrictions.length +
-    filterState.packs.length +
-    filterState.cycles.length +
-    (filterState.action ? 1 : 0) +
-    (filterState.keyword ? 1 : 0) +
-    (filterState.isUnique ? 1 : 0) +
-    (filterState.format ? 1 : 0)
+  function change(changes: Partial<FilterState>) {
+    dispatchFilter({ type: 'change', changes })
+  }
 
   const visibleFactions = props.deckbuilder
     ? factions.filter((faction) => faction.id !== 'shadowlands')
@@ -622,488 +704,374 @@ export function CardFilter(props: {
     ? sides.filter((side) => side.id !== 'treaty')
     : sides.filter((side) => side.id !== 'treaty' && side.id !== 'role')
 
-  function updateFilteredPacksAndCycles(newPackIds: string[], newCycleIds: string[]) {
-    dispatchFilter({
-      type: FilterType.FILTER_PACKS_AND_CYCLES,
-      packs: newPackIds,
-      cycles: newCycleIds,
-    })
+  const resetState = props.deckbuilder ? { ...startingState, text: '' } : initialState
+  const canClear = searchTerm !== '' || !deepEqual({ ...filterState, text: '' }, resetState)
+  function clearFilters() {
+    setSearchTerm('')
+    dispatchFilter({ type: 'replace', filter: resetState })
   }
 
-  function toggleItemInArray(items: string[], id: string): string[] {
-    const newItems = [...items]
-    if (newItems.includes(id)) {
-      const index = newItems.indexOf(id)
-      newItems.splice(index, 1)
-    } else {
-      newItems.push(id)
-    }
-    return newItems
+  const provincesExcluded =
+    filterState.cardTypes.length > 0 && !filterState.cardTypes.includes('province')
+  function changeCardTypes(id: string) {
+    const next = toggled(filterState.cardTypes, id)
+    const keepElements = next.length === 0 || next.includes('province')
+    change({ cardTypes: next, elements: keepElements ? filterState.elements : [] })
   }
 
-  function toggleCardTypeFilter(id: string) {
-    const newCardTypes = toggleItemInArray(filterState.cardTypes, id)
-    dispatchFilter({ type: FilterType.FILTER_CARD_TYPES, cardTypes: newCardTypes })
-  }
+  const formatName = relevantFormats.find((format) => format.id === filterState.format)?.name
+  const statCount = Object.keys(filterState.stats).length
+  const moreCount =
+    (filterState.isUnique ? 1 : 0) +
+    filterState.roleRestrictions.length +
+    filterState.elements.length +
+    (filterState.packs.length > 0 ? 1 : 0) +
+    (filterState.format
+      ? Number(filterState.illegal !== 'false') +
+        Number(filterState.restricted !== 'true') +
+        Number(filterState.banned !== 'false')
+      : 0)
 
-  function toggleElementFilter(id: string) {
-    const newElements = toggleItemInArray(filterState.elements, id)
-    dispatchFilter({ type: FilterType.FILTER_ELEMENTS, elements: newElements })
-  }
+  const chips = filterChips(filterState, traits, packs, cycles)
+  const suggestions = querySuggestions(searchTerm, filterState, traits, packs)
+  const placeholder =
+    props.deckbuilder || !isSmOrBigger
+      ? 'Search, or try cost<3'
+      : 'Search names, text, traits and artists, or try cost<3'
 
-  function toggleSideFilter(id: string) {
-    const newSides = toggleItemInArray(filterState.sides, id)
-    dispatchFilter({ type: FilterType.FILTER_SIDES, sides: newSides })
-  }
-
-  function updateNumericFilter(
-    valueType: NumericCardValue,
-    filterType: ValueFilterType,
-    value: string
-  ) {
-    const newFilters = [...filterState.numericValues]
-    const index = newFilters.findIndex((filter) => filter.name === valueType)
-    if (index >= 0) {
-      newFilters.splice(index, 1)
-    }
-    if (value) {
-      newFilters.push({ name: valueType, typeAndValue: { type: filterType, value: value } })
-    }
-    dispatchFilter({ type: FilterType.FILTER_NUMERIC_VALUES, numericValues: newFilters })
-  }
-
-  const findTraits = (stringTraits?: string[]) => {
-    const result: Trait[] = []
-    if (stringTraits) {
-      stringTraits.forEach((stringTrait) => {
-        const traitItem = traits.find((item) => item.id === stringTrait)
-        if (traitItem) {
-          result.push(traitItem)
-        }
-      })
-    }
-    return result
-  }
-
-  const findRoleRestrictions = (stringRestrictions?: string[]) => {
-    const result: RoleRestriction[] = []
-    if (stringRestrictions) {
-      stringRestrictions.forEach((stringRestriction) => {
-        const restrictionItem = roleRestrictions.find((item) => item.id === stringRestriction)
-        if (restrictionItem) {
-          result.push(restrictionItem)
-        }
-      })
-    }
-    return result
-  }
-
-  const clanRow = (
-    <ClanToggleButtons
-      fullWidth
-      options={visibleFactions}
-      selected={filterState.factions}
-      onChange={(selected) =>
-        dispatchFilter({ type: FilterType.FILTER_FACTIONS, factions: selected })
+  const queryBar = (
+    <Autocomplete<QueryItem, true, true, true>
+      multiple
+      freeSolo
+      disableClearable
+      autoHighlight
+      options={suggestions}
+      filterOptions={(items) => items}
+      groupBy={(item) => item.group}
+      getOptionLabel={(item) => (typeof item === 'string' ? item : item.label)}
+      getOptionKey={(item) => (typeof item === 'string' ? item : item.key)}
+      isOptionEqualToValue={(option, value) =>
+        typeof value !== 'string' && option.key === value.key
       }
-    />
-  )
-  const deckRow = (
-    <ToggleRow
-      items={visibleSides}
-      selected={filterState.sides}
-      onToggle={toggleSideFilter}
-      render={(side) => side.name}
-    />
-  )
-  const panel = (
-    <Grid container spacing={1}>
-      <Grid size={{ xs: 12, md: props.fullWidth ? 6 : 12 }}>
-        <Stack spacing={1}>
-          {!props.deckbuilder && clanRow}
-          <ToggleRow
-            items={visibleCardtypes}
-            selected={filterState.cardTypes}
-            onToggle={toggleCardTypeFilter}
-            render={(type, selected) => (
-              <CardTypeIcon type={type.id} defaultColor={selected ? 'white' : 'black'} />
-            )}
-          />
-          {!props.deckbuilder && deckRow}
-          {filterState.cardTypes.includes('province') && (
-            <ToggleRow
-              items={elements}
-              selected={filterState.elements}
-              onToggle={toggleElementFilter}
-              render={(element) => (
-                <ElementSymbol element={element.id} withoutName={props.deckbuilder || false} />
-              )}
+      value={chips}
+      inputValue={searchTerm}
+      onInputChange={(_, value, reason) => {
+        if (reason === 'input') {
+          setSearchTerm(value)
+        }
+      }}
+      onChange={(_, __, reason, details) => {
+        const option = details?.option
+        if (reason === 'removeOption' && typeof option === 'object') {
+          change(option.change(filterState))
+          return
+        }
+        // MUI commits the typed text on Enter in freeSolo, so Enter takes the first suggestion here
+        const item =
+          reason === 'createOption'
+            ? suggestions[0]
+            : reason === 'selectOption' && typeof option === 'object'
+              ? option
+              : undefined
+        if (item) {
+          setSearchTerm('')
+          change({ ...item.change(filterState), text: '' })
+        }
+      }}
+      renderValue={(items, getItemProps) =>
+        items.map((item, index) => {
+          const { key, ...itemProps } = getItemProps({ index })
+          return typeof item === 'string' ? null : (
+            <Chip
+              key={key}
+              size="small"
+              label={
+                <>
+                  {item.kind && (
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
+                      {item.kind}:{' '}
+                    </Box>
+                  )}
+                  <ItemIcon icon={item.icon} />
+                  {item.label}
+                </>
+              }
+              {...itemProps}
             />
-          )}
-          <Grid container spacing={1}>
-            <Grid size={{ xs: 6, sm: 4 }}>
-              <CardValueFilter
-                valueLabel={<span className={`icon icon-conflict-military`} />}
-                onFilterChange={(type, value) =>
-                  updateNumericFilter(NumericCardValue.MILITARY, type, value)
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4 }}>
-              <CardValueFilter
-                valueLabel={<span className={`icon icon-conflict-political`} />}
-                onFilterChange={(type, value) =>
-                  updateNumericFilter(NumericCardValue.POLITICAL, type, value)
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4 }}>
-              <CardValueFilter
-                valueLabel={<span>Cost:</span>}
-                onFilterChange={(type, value) =>
-                  updateNumericFilter(NumericCardValue.COST, type, value)
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4 }}>
-              <CardValueFilter
-                valueLabel={<span>Inf:</span>}
-                onFilterChange={(type, value) =>
-                  updateNumericFilter(NumericCardValue.INFLUENCE, type, value)
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4 }}>
-              <CardValueFilter
-                valueLabel={<span>Glory:</span>}
-                onFilterChange={(type, value) =>
-                  updateNumericFilter(NumericCardValue.GLORY, type, value)
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4 }}>
-              <CardValueFilter
-                valueLabel={<span>Str:</span>}
-                onFilterChange={(type, value) =>
-                  updateNumericFilter(NumericCardValue.STRENGTH, type, value)
-                }
-              />
-            </Grid>
-          </Grid>
-        </Stack>
-      </Grid>
-      <Grid size={{ xs: 12, md: props.fullWidth ? 6 : 12 }}>
-        <Stack spacing={1}>
-          <Grid container spacing={1}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-traits"
-                autoHighlight
-                multiple
-                options={[...traits].sort((a, b) => a.name.localeCompare(b.name))}
-                getOptionLabel={(option) => option.name}
-                value={findTraits(filterState.traits)}
-                renderInput={(params) => (
-                  <TextField {...params} size="small" label="Traits" variant="outlined" />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_TRAITS,
-                    traits: value.map((item) => item.id),
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-triggered-ability"
-                autoHighlight
-                options={triggeredAbilityOptions}
-                getOptionLabel={(option) => option.name}
-                value={
-                  triggeredAbilityOptions.find(
-                    (option) => option.searchText === filterState.action
-                  ) || null
-                }
-                renderOption={(props, option) => (
-                  <li {...props} key={option.id}>
-                    {option.icon && (
-                      <span className={`icon icon-${option.icon}`} style={{ marginRight: 8 }} />
-                    )}
-                    {option.name}
-                  </li>
-                )}
-                renderInput={(params) =>
-                  renderTriggeredAbilityInputWithIcon(
-                    params,
-                    triggeredAbilityOptions.find(
-                      (option) => option.searchText === filterState.action
-                    )
-                  )
-                }
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_ACTION,
-                    action: value?.searchText || '',
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-keyword"
-                autoHighlight
-                options={keywordOptions}
-                getOptionLabel={(option) => option.name}
-                value={
-                  keywordOptions.find((option) => option.searchText === filterState.keyword) || null
-                }
-                renderInput={(params) => (
-                  <TextField {...params} size="small" label="Keyword" variant="outlined" />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_KEYWORD,
-                    keyword: value?.searchText || '',
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-is-unique"
-                autoHighlight
-                options={yesNoOptions}
-                getOptionLabel={(option) => option?.name || ''}
-                value={yesNoOptions.find((option) => option.id === filterState.isUnique)}
-                renderInput={(params) => (
-                  <TextField {...params} size="small" label="Is Unique" variant="outlined" />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_IS_UNIQUE,
-                    isUnique: value?.id || '',
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-role-restriction-in"
-                autoHighlight
-                options={roleRestrictions}
-                multiple
-                getOptionLabel={(option) => option?.name || ''}
-                value={findRoleRestrictions(filterState.roleRestrictions)}
-                renderInput={(params) => (
-                  <TextField {...params} size="small" label="Role Restriction" variant="outlined" />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_ROLE_RESTRICTIONS,
-                    restrictions: value.map((item) => item.id),
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-format"
-                autoHighlight
-                options={[...relevantFormats].sort((a, b) => a.position - b.position)}
-                getOptionLabel={(option) => option.name}
-                value={relevantFormats.find((format) => format.id === filterState.format) ?? null}
-                renderInput={(params) => (
-                  <TextField {...params} size="small" label="Format" variant="outlined" />
-                )}
-                onChange={(_, value) =>
-                  dispatchFilter({ type: FilterType.FILTER_FORMAT, format: value?.id ?? '' })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-is-illegal"
-                autoHighlight
-                options={illegalOptions}
-                disabled={!filterState.format}
-                getOptionLabel={(option) => option?.name || ''}
-                value={illegalOptions.find((option) => option.id === filterState.illegal)}
-                renderInput={(params) => (
-                  <TextField {...params} size="small" label="Pack Legality" variant="outlined" />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_ILLEGAL,
-                    showIllegal: value?.id || 'true',
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-restricted-in"
-                disabled={!filterState.format}
-                autoHighlight
-                options={restrictedBannedOptions}
-                getOptionLabel={(option) => option?.name || ''}
-                value={restrictedBannedOptions.find(
-                  (option) => option.id === filterState.restricted
-                )}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    size="small"
-                    label="Show Restricted Cards"
-                    variant="outlined"
-                  />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_RESTRICTED,
-                    showRestricted: value?.id || 'true',
-                  })
-                }
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Autocomplete
-                id="combo-box-banned-in"
-                autoHighlight
-                options={restrictedBannedOptions}
-                disabled={!filterState.format}
-                getOptionLabel={(option) => option?.name || ''}
-                value={restrictedBannedOptions.find((option) => option.id === filterState.banned)}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    size="small"
-                    label="Show Banned Cards"
-                    variant="outlined"
-                  />
-                )}
-                onChange={(e, value) =>
-                  dispatchFilter({
-                    type: FilterType.FILTER_BANNED,
-                    showBanned: value?.id || 'false',
-                  })
-                }
-              />
-            </Grid>
-          </Grid>
-          <Button
-            fullWidth
-            variant="outlined"
-            color="secondary"
-            onClick={() => setPackModalOpen(true)}
-          >
-            Filter Packs
-            {filterState.packs.length > 0 && ` (${filterState.packs.length})`}
-          </Button>
-        </Stack>
-      </Grid>
-    </Grid>
+          )
+        })
+      }
+      renderOption={(optionProps, item) => {
+        const { key, ...otherProps } = optionProps
+        return (
+          <li key={key} {...otherProps}>
+            <ItemIcon icon={item.icon} />
+            {item.label}
+          </li>
+        )
+      }}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          size="small"
+          placeholder={chips.length > 0 ? undefined : placeholder}
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search cards' },
+            input: {
+              ...params.slotProps.input,
+              startAdornment: (
+                <>
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                  {params.slotProps.input.startAdornment}
+                </>
+              ),
+            },
+          }}
+        />
+      )}
+      sx={{ flex: '1 1 320px' }}
+    />
   )
-  const filterCount = props.deckbuilder ? builderFilterCount : cardListFilterCount
-  const filterButtonLabel = props.deckbuilder
-    ? showFilters
-      ? 'Fewer Filters'
-      : `More Filters${filterCount > 0 ? ` (${filterCount})` : ''}`
-    : `Filters${filterCount > 0 ? ` (${filterCount})` : ''}`
-  const inDrawer = !props.deckbuilder && !isSmOrBigger
 
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Stack spacing={1}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <TextField
-            fullWidth
-            size="small"
-            placeholder={
-              props.deckbuilder || !isSmOrBigger
-                ? 'Search'
-                : 'Search for card name, ability text, artist...'
-            }
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            slotProps={{
-              htmlInput: { 'aria-label': 'Search cards' },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon />
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-          <Button
-            variant="outlined"
-            color="secondary"
-            startIcon={<FilterListIcon />}
-            onClick={() => setShowFilters(!showFilters)}
-            sx={{ flex: 'none' }}
-          >
-            {filterButtonLabel}
-          </Button>
-          {!props.deckbuilder && filterCount > 0 && isSmOrBigger && (
-            <Button
-              color="secondary"
-              onClick={() => dispatchFilter({ type: FilterType.FILTER_RESET })}
-              sx={{ flex: 'none' }}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+          {queryBar}
+          {!props.deckbuilder && (
+            <TextField
+              select
+              size="small"
+              label="Format"
+              value={filterState.format}
+              onChange={(e) => change({ format: e.target.value })}
+              sx={{ flex: { xs: '1 1 160px', sm: '0 0 220px' } }}
+              slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             >
+              <MenuItem value="">All formats</MenuItem>
+              {[...relevantFormats]
+                .sort((a, b) => a.position - b.position)
+                .map((format) => (
+                  <MenuItem key={format.id} value={format.id}>
+                    {format.name}
+                  </MenuItem>
+                ))}
+            </TextField>
+          )}
+          {canClear && (
+            <Button color="secondary" onClick={clearFilters} sx={{ flex: 'none', height: 40 }}>
               Clear Filters
             </Button>
           )}
-        </Stack>
-        {props.deckbuilder && (
-          <Stack spacing={1}>
-            {clanRow}
-            {deckRow}
-          </Stack>
-        )}
-        {!inDrawer && <Collapse in={showFilters}>{panel}</Collapse>}
-      </Stack>
-      <Drawer
-        anchor="bottom"
-        open={inDrawer && showFilters}
-        onClose={() => setShowFilters(false)}
-        ModalProps={{ keepMounted: true }}
-      >
-        <Stack spacing={2} sx={{ p: 2, maxHeight: '85vh', overflowY: 'auto' }}>
-          <Typography variant="h6">Filters</Typography>
-          {inDrawer && panel}
-          <Stack direction="row" spacing={1}>
-            {filterCount > 0 && (
-              <Button
-                color="secondary"
-                onClick={() => dispatchFilter({ type: FilterType.FILTER_RESET })}
-                sx={{ flex: 'none' }}
-              >
-                Clear Filters
-              </Button>
-            )}
-            <Button
-              variant="contained"
-              color="secondary"
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ flex: `1 1 ${visibleFactions.length * 40}px` }}>
+            <ClanToggleButtons
               fullWidth
-              onClick={() => setShowFilters(false)}
+              options={visibleFactions}
+              selected={filterState.factions}
+              onChange={(selected) => change({ factions: selected })}
+            />
+          </Box>
+          <Box sx={{ flex: `1 1 ${visibleCardtypes.length * 38}px` }}>
+            <ToggleRow
+              items={visibleCardtypes}
+              selected={filterState.cardTypes}
+              onToggle={changeCardTypes}
+              render={(type, selected) => (
+                <CardTypeIcon type={type.id} defaultColor={selected ? 'white' : 'black'} />
+              )}
+            />
+          </Box>
+          <Box sx={{ flex: `1 1 ${visibleSides.length * 80}px` }}>
+            <ToggleRow
+              items={visibleSides}
+              selected={filterState.sides}
+              onToggle={(id) => change({ sides: toggled(filterState.sides, id) })}
+              render={(side) => side.name}
+            />
+          </Box>
+          <Stack direction="row" spacing={1} sx={{ flex: '1 1 240px' }}>
+            <Button
+              ref={statsButton}
+              fullWidth
+              variant="outlined"
+              color="secondary"
+              startIcon={<TuneIcon />}
+              aria-expanded={openPanel === 'stats'}
+              onClick={() => setOpenPanel('stats')}
             >
-              {props.resultCount === undefined
-                ? 'Done'
-                : `Show ${props.resultCount} ${props.resultCount === 1 ? 'Card' : 'Cards'}`}
+              Stats{statCount > 0 && ` (${statCount})`}
+            </Button>
+            <Button
+              ref={moreButton}
+              fullWidth
+              variant="outlined"
+              color="secondary"
+              startIcon={<FilterListIcon />}
+              aria-expanded={openPanel === 'more'}
+              onClick={() => setOpenPanel('more')}
+            >
+              More{moreCount > 0 && ` (${moreCount})`}
             </Button>
           </Stack>
-        </Stack>
-      </Drawer>
+        </Box>
+      </Stack>
+      <FilterPanel
+        title="Stats"
+        open={openPanel === 'stats'}
+        anchor={statsButton.current}
+        asSheet={!isSmOrBigger}
+        resultCount={props.resultCount}
+        onClose={() => setOpenPanel(undefined)}
+        onReset={() => change({ stats: {} })}
+      >
+        {stats.map((stat) => {
+          const range = filterState.stats[stat.id]
+          return (
+            <Stack key={stat.id} direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+              <Typography sx={{ width: 96, flex: 'none' }}>
+                <ItemIcon icon={stat.icon} />
+                {stat.name}
+              </Typography>
+              <Slider
+                size="small"
+                color="secondary"
+                min={stat.min}
+                max={stat.max}
+                step={1}
+                marks
+                disableSwap
+                value={range ?? [stat.min, stat.max]}
+                getAriaLabel={(index) => `${stat.name} ${index === 0 ? 'from' : 'to'}`}
+                onChange={(_, next) => {
+                  if (Array.isArray(next)) {
+                    change({ stats: withRange(filterState.stats, stat, [next[0], next[1]]) })
+                  }
+                }}
+                sx={range ? undefined : { color: 'grey.500' }}
+              />
+              <Typography
+                sx={{ width: 80, flex: 'none', textAlign: 'right' }}
+                color={range ? 'text.primary' : 'text.secondary'}
+              >
+                {range ? statRangeText(stat, range) : 'Any'}
+              </Typography>
+            </Stack>
+          )
+        })}
+      </FilterPanel>
+      <FilterPanel
+        title="More filters"
+        open={openPanel === 'more'}
+        anchor={moreButton.current}
+        asSheet={!isSmOrBigger}
+        resultCount={props.resultCount}
+        onClose={() => setOpenPanel(undefined)}
+        onReset={() => change(moreFiltersReset)}
+      >
+        <PanelGroup label="Unique">
+          <ChoiceRow
+            label="Unique"
+            options={[
+              { id: '', name: 'Any' },
+              { id: 'true', name: 'Unique' },
+              { id: 'false', name: 'Not unique' },
+            ]}
+            value={filterState.isUnique}
+            onChange={(isUnique) => change({ isUnique })}
+          />
+        </PanelGroup>
+        <PanelGroup label="Role restriction">
+          <ToggleRow
+            items={roleRestrictions}
+            selected={filterState.roleRestrictions}
+            onToggle={(id) =>
+              change({ roleRestrictions: toggled(filterState.roleRestrictions, id) })
+            }
+            render={(role) =>
+              elements.some((element) => element.id === role.id) ? (
+                <Box component="span" sx={{ fontSize: 18 }}>
+                  <ElementSymbol element={role.id} withoutName />
+                </Box>
+              ) : (
+                role.name
+              )
+            }
+          />
+        </PanelGroup>
+        <PanelGroup label="Province element">
+          <ToggleRow
+            items={elements}
+            selected={filterState.elements}
+            disabled={provincesExcluded}
+            onToggle={(id) => change({ elements: toggled(filterState.elements, id) })}
+            render={(element) => (
+              <Box component="span" sx={{ fontSize: 18 }}>
+                <ElementSymbol element={element.id} withoutName />
+              </Box>
+            )}
+          />
+        </PanelGroup>
+        <PanelGroup label={formatName ? `In ${formatName}` : 'In a format (choose one first)'}>
+          <Stack spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="body2" sx={{ width: 80, flex: 'none' }}>
+                Packs
+              </Typography>
+              <ChoiceRow
+                label="Packs"
+                disabled={!filterState.format}
+                options={[
+                  { id: 'false', name: 'Legal' },
+                  { id: 'true', name: 'All' },
+                ]}
+                value={filterState.illegal}
+                onChange={(illegal) => change({ illegal })}
+              />
+            </Stack>
+            {(['restricted', 'banned'] as const).map((field) => (
+              <Stack key={field} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography variant="body2" sx={{ width: 80, flex: 'none' }}>
+                  {field === 'restricted' ? 'Restricted' : 'Banned'}
+                </Typography>
+                <ChoiceRow
+                  label={field === 'restricted' ? 'Restricted cards' : 'Banned cards'}
+                  disabled={!filterState.format}
+                  options={[
+                    { id: 'true', name: 'Show' },
+                    { id: 'false', name: 'Hide' },
+                    { id: 'only', name: 'Only' },
+                  ]}
+                  value={filterState[field]}
+                  onChange={(value) =>
+                    change(field === 'restricted' ? { restricted: value } : { banned: value })
+                  }
+                />
+              </Stack>
+            ))}
+          </Stack>
+        </PanelGroup>
+        <Button
+          fullWidth
+          variant="outlined"
+          color="secondary"
+          onClick={() => setPackModalOpen(true)}
+        >
+          Choose Packs{filterState.packs.length > 0 && ` (${filterState.packs.length})`}
+        </Button>
+      </FilterPanel>
       <Dialog open={packModalOpen} onClose={() => setPackModalOpen(false)} disableScrollLock>
-        <DialogTitle id="form-dialog-title">Filter Packs</DialogTitle>
+        <DialogTitle id="form-dialog-title">Choose Packs</DialogTitle>
         <DialogContent>
           <div>
             <CycleList
               withCheckbox
               rootLabel="All Packs"
-              onSelection={updateFilteredPacksAndCycles}
+              onSelection={(packIds, cycleIds) => change({ packs: packIds, cycles: cycleIds })}
               selectedPacks={filterState.packs}
               selectedCycles={filterState.cycles}
             />
