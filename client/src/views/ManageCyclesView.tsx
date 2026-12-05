@@ -235,7 +235,7 @@ export function ManageCyclesView(): JSX.Element {
             </Box>
           </Grid>
           {cycles.map((cycle) => (
-            <Grid size={6} key={cycle.id}>
+            <Grid size={{ xs: 12, md: 6 }} key={cycle.id}>
               <Box
                 sx={{
                   border: '1px solid',
@@ -281,6 +281,8 @@ export function ManageCyclesView(): JSX.Element {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 1,
                       ml: 4,
                       mb: 1,
                       p: 1,
@@ -294,7 +296,15 @@ export function ManageCyclesView(): JSX.Element {
                       )}
                       {pack.name}
                     </Typography>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        gap: 1,
+                        alignItems: 'center',
+                        ml: 'auto',
+                        '& .MuiButton-root': { whiteSpace: 'nowrap' },
+                      }}
+                    >
                       <Button
                         variant="outlined"
                         color="secondary"
@@ -322,15 +332,19 @@ export function ManageCyclesView(): JSX.Element {
                           <DownloadIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Button
-                        variant="outlined"
-                        color="error"
-                        size="small"
-                        onClick={() => confirmRotatePack(pack.id)}
-                        disabled={pack.rotated}
-                      >
-                        Rotate Pack
-                      </Button>
+                      <Tooltip title={pack.rotated ? 'Rotated' : 'Rotate Pack'}>
+                        {/* A disabled button fires no events, so the tooltip needs the span */}
+                        <span>
+                          <IconButton
+                            color="error"
+                            onClick={() => confirmRotatePack(pack.id)}
+                            disabled={pack.rotated}
+                            aria-label={`Rotate ${pack.name}`}
+                          >
+                            <CachedIcon />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
                     </Box>
                   </Box>
                 ))}
