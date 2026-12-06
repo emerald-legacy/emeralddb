@@ -32,7 +32,7 @@ import { errorMessage, privateApi, refreshCache } from '../api'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import { toSlugId } from '../utils/slugIdUtils'
-import { getImageUrl } from '../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../utils/imageUrl'
 
 const PREFIX = 'CardDetailView'
 
@@ -256,7 +256,12 @@ export function CardDetailView(): JSX.Element {
                 <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <img
                     src={getImageUrl(chosenVersion.image_url)}
-                    style={{ maxWidth: imageWidth, width: '100%', height: 'auto' }}
+                    style={{
+                      maxWidth: imageWidth,
+                      width: '100%',
+                      height: 'auto',
+                      borderRadius: cardCorners,
+                    }}
                   />
                 </Box>
               )}
