@@ -7,6 +7,10 @@ export async function getAllCardsInPacks(): Promise<CardInPack[]> {
   return db()(TABLE).select()
 }
 
+export async function getCardsInPacks(packIds: string[]): Promise<CardInPack[]> {
+  return db()(TABLE).whereIn('pack_id', packIds)
+}
+
 export async function getAllCardVersions(cardId: string): Promise<CardInPack[]> {
   return db()(TABLE).where('card_id', cardId)
 }

@@ -26,6 +26,11 @@ import { CardFactionIcon } from '../card/CardFactionIcon'
 import { getImageUrl } from '../../utils/imageUrl'
 import { attemptFor, SaveAttempt } from '../builder/saveDecklist'
 import { ResourceQueries } from '../../hooks/resourceQueries'
+import { useCardPool } from '../../hooks/useCardPool'
+
+function cappedLimit(cap: { limit: number; title?: string }) {
+  return { deckLimit: cap.limit, title: cap.title }
+}
 
 export function DeckCardSubList(props: {
   cards: CardWithQuantity[]
@@ -36,6 +41,7 @@ export function DeckCardSubList(props: {
   sortByName: boolean
 }): JSX.Element {
   const copiesOf = useCopyLimits(props.onQuantityChange ? props.format : undefined)
+  const pool = useCardPool()
   let list
   if (!props.sortByName) {
     list = props.cards.sort(
@@ -50,7 +56,7 @@ export function DeckCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange ? (
             <CardQuantitySelector
-              deckLimit={copiesOf(card)}
+              {...cappedLimit(pool.copyLimit(card.id, copiesOf(card)))}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />
@@ -79,6 +85,7 @@ export function ProvinceCardSubList(props: {
   cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
+  const pool = useCardPool()
   const list = props.cards.sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>
@@ -86,7 +93,7 @@ export function ProvinceCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange && (
             <CardQuantitySelector
-              deckLimit={1}
+              {...cappedLimit(pool.copyLimit(card.id, 1))}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />

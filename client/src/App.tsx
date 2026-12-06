@@ -6,6 +6,7 @@ import {
 } from '@mui/material/styles'
 import { BrowserRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { NewPacksDialog } from './components/NewPacksDialog'
 import { HeaderBar } from './components/HeaderBar'
 import { Auth0ProviderWithHistory } from './providers/Auth0ProviderWithHistory'
 import { UiStoreProvider } from './providers/UiStoreProvider'
@@ -89,6 +90,7 @@ export default function App(): JSX.Element {
                   >
                     <UserProvider>
                       <HeaderBar />
+                      <NewPacksDialog />
                       <Toolbar variant="dense" />
                       <Container maxWidth={false} style={{ paddingTop: 15 }}>
                         <Grid

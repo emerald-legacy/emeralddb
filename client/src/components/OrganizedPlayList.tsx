@@ -19,6 +19,7 @@ export function OrganizedPlayList(props: {
       name: faction.name,
       cards: props.cards.filter((c) => c.faction === faction.id),
     }))
+    .filter((faction) => faction.cards.length > 0)
 
   cardsByFaction.sort((a, b) => {
     if (a.id === 'neutral') {

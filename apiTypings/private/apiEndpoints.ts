@@ -13,6 +13,7 @@ import {
   DecklistComment,
   FormatLegality,
   CardFormatsLegality,
+  Collection,
 } from './baseTypes'
 import {
   CardWithVersions,
@@ -126,6 +127,20 @@ export interface Users$me {
 export interface Users$update {
   request: { body: { name: string } }
   response: User
+}
+
+export interface Collection$get {
+  response: Collection
+}
+
+export interface Collection$update {
+  request: { body: { packs: { pack_id: string; quantity: number }[] } }
+  response: Collection
+}
+
+export interface Collection$acknowledge {
+  request: { body: { pack_ids: string[] } }
+  response: Collection
 }
 
 export interface Decks$create {

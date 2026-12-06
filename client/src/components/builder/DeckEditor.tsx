@@ -24,6 +24,7 @@ import {
 import { useRef, useState, type JSX } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { BuilderCardList } from './BuilderCardList'
+import { useCardPool } from '../../hooks/useCardPool'
 import { Decklist } from '../deck/Decklist'
 import { errorMessage, privateApi } from '../../api'
 import { refreshDecks } from '../../hooks/resourceQueries'
@@ -132,6 +133,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   const isMdOrBigger = useMediaQuery('(min-width:900px)')
   const view = isMdOrBigger && currentView === ViewTypes.DECK ? ViewTypes.EDITOR : currentView
   const [showAllCards, setShowAllCards] = useState(false)
+  const pool = useCardPool()
   const [isSaving, setIsSaving] = useState(false)
   // Reused for unchanged content, so a second click or a retry doesn't save a second version
   const lastSaveAttempt = useRef<SaveAttempt | undefined>(undefined)
@@ -176,6 +178,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   if (!props.existingDecklist && decklist.format === '') {
     return (
       <DeckBuilderWizard
+        pool={pool}
         onComplete={setWizardResult}
         onImport={(decklist: DecklistViewModel) => {
           setDecklist(decklist)
@@ -185,7 +188,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     )
   }
 
-  const filteredCards = showAllCards ? cards : prefilterCards(cards, deckLegality.data?.cards)
+  const filteredCards = (
+    showAllCards ? cards : prefilterCards(cards, deckLegality.data?.cards)
+  ).filter((card) => pool.inPool(card.id))
 
   async function saveDeck(decklist: DecklistViewModel) {
     setIsSaving(true)
@@ -365,6 +370,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                       }
                       showAllCards={showAllCards}
                       setShowAllCards={setShowAllCards}
+                      pool={pool}
                       format={decklist.format}
                       primaryClan={primaryClan}
                     />

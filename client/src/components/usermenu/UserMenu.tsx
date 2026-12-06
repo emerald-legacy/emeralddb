@@ -13,6 +13,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useState, type JSX } from 'react'
+import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
 import { errorMessage, privateApi, refreshCache } from '../../api'
@@ -35,6 +36,7 @@ export function UserMenu(): JSX.Element {
   const { currentUser, setCurrentUser, userError, retryUser } = useCurrentUser()
   const queryClient = useQueryClient()
   const { enqueueSnackbar } = useSnackbar()
+  const navigate = useNavigate()
 
   const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget)
@@ -91,6 +93,14 @@ export function UserMenu(): JSX.Element {
           onClose={handleClose}
         >
           <MenuItem onClick={handleClose}>Logged in as: {currentUser.name}</MenuItem>
+          <MenuItem
+            onClick={() => {
+              handleClose()
+              void navigate('/collection')
+            }}
+          >
+            My Collection
+          </MenuItem>
           <MenuItem>
             <Button
               variant="contained"
