@@ -97,6 +97,10 @@ export function DeckBuilderWizard(props: {
     (c) => c.type === 'role' && !c.text?.includes('Draft format only.') && props.pool.inPool(c.id)
   )
 
+  // A choice that the collection switch hid doesn't count
+  const chosenStronghold = strongholds.some((c) => c.id === stronghold) ? stronghold : ''
+  const chosenRole = roles.some((c) => c.id === role) ? role : ''
+
   const host = window.location.host
   const isProduction = !host.includes('localhost') && !host.includes('beta-')
 
@@ -104,8 +108,8 @@ export function DeckBuilderWizard(props: {
     if (
       (step === 0 && format === '') ||
       (step === 1 && primaryClan === '') ||
-      (step === 2 && stronghold === '') ||
-      (step === 3 && role === '')
+      (step === 2 && chosenStronghold === '') ||
+      (step === 3 && chosenRole === '')
     ) {
       return true
     }
@@ -115,11 +119,11 @@ export function DeckBuilderWizard(props: {
 
   const completeWizard = () => {
     const strongholdAndRole: Record<string, number> = {}
-    if (stronghold !== '') {
-      strongholdAndRole[stronghold] = 1
+    if (chosenStronghold !== '') {
+      strongholdAndRole[chosenStronghold] = 1
     }
-    if (role !== '') {
-      strongholdAndRole[role] = 1
+    if (chosenRole !== '') {
+      strongholdAndRole[chosenRole] = 1
     }
     props.onComplete(format, primaryClan, strongholdAndRole)
   }
@@ -249,7 +253,9 @@ export function DeckBuilderWizard(props: {
             <PoolSwitch pool={props.pool} />
             {strongholds.length === 0 && props.pool.onlyCollection && (
               <Stack sx={{ alignItems: 'center', gap: 1, my: 2 }}>
-                <Typography>Your collection has no stronghold of this clan.</Typography>
+                <Typography>
+                  Your collection has no stronghold of this clan for this format.
+                </Typography>
                 <Button
                   variant="outlined"
                   color="secondary"
@@ -260,7 +266,7 @@ export function DeckBuilderWizard(props: {
               </Stack>
             )}
             <RadioGroup
-              value={stronghold}
+              value={chosenStronghold}
               onChange={(e) => setStronghold((e.target as HTMLInputElement).value)}
               onMouseLeave={() => setHoveredCardId(null)}
             >
@@ -316,7 +322,7 @@ export function DeckBuilderWizard(props: {
                 }}
               >
                 <RadioGroup
-                  value={role}
+                  value={chosenRole}
                   onChange={(e) => setRole((e.target as HTMLInputElement).value)}
                   sx={{ width: 320 }}
                 >
@@ -363,7 +369,7 @@ export function DeckBuilderWizard(props: {
                 }}
               >
                 <RadioGroup
-                  value={role}
+                  value={chosenRole}
                   onChange={(e) => setRole((e.target as HTMLInputElement).value)}
                   sx={{ width: 320 }}
                 >

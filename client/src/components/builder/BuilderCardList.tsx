@@ -241,14 +241,12 @@ export function BuilderCardList(props: {
   }
 
   const tableData: TableCardData[] = filteredAndSortedCards.map((card) => {
-    const formatLimit = copiesOf(card)
-    const owned = props.pool.ownedCopies(card.id)
-    const ownedIsLimit = props.pool.onlyCollection && owned < formatLimit
+    const { limit, title } = props.pool.copyLimit(card.id, copiesOf(card))
     return {
       quantityForId: {
         quantity: props.selectedCards[card.id] || 0,
-        deckLimit: ownedIsLimit ? owned : formatLimit,
-        title: ownedIsLimit ? `You own ${owned === 1 ? '1 copy' : `${owned} copies`}` : undefined,
+        deckLimit: limit,
+        title,
         onQuantityChange: (newQuantity: number) => changeCardQuantity(card.id, newQuantity),
       },
       nameFactionType: {
