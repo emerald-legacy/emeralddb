@@ -1,29 +1,31 @@
 import { getCard, updateCard } from '../gateways/storage/index'
-import * as Express from 'express'
 import { ValidatedRequest } from '../middlewares/validator'
-import { Card } from '@5rdb/api'
+import { Card, Cards$update } from '@5rdb/api'
 import { validateCardInput } from './validators/validateCardInput'
-import { cardBodySchema } from './validators/cardBodySchema'
+import { cardFieldsSchema } from './validators/cardBodySchema'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
-  body: cardBodySchema,
+  body: cardFieldsSchema,
 }
 
 export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Express.Response
-): Promise<Card | undefined> {
-  console.log('Update card ' + req.body.id)
-  const existingCard = await getCard(req.body.id)
+  req: ValidatedRequest<typeof schema, Cards$update['request']['params']>
+): Promise<Card> {
+  const card = { ...req.body, id: req.params.cardId }
+  console.log('Update card ' + card.id)
+  const existingCard = await getCard(card.id)
   if (!existingCard) {
-    res.status(400).send(`Card with id ${req.body.id} doesn't exist.`)
-    return
+    throw new HttpError(404, `Card with id ${card.id} doesn't exist.`)
   }
-  const validationErrors = await validateCardInput(req.body)
+  const validationErrors = await validateCardInput(card)
   if (validationErrors.length > 0) {
-    res.status(400).send(validationErrors)
-    return
+    throw new HttpError(400, validationErrors)
   }
 
-  return updateCard(req.body)
+  const updated = await updateCard(card)
+  if (!updated) {
+    throw new HttpError(404, `Card with id ${card.id} doesn't exist.`)
+  }
+  return updated
 }

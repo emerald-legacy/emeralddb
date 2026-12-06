@@ -1,6 +1,9 @@
 import { Pack, Cycle, Trait, CardWithVersions, Format, CardInPack } from '@5rdb/api'
 import { createContext, ReactNode, useContext, useMemo, type JSX } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Box, Button, Typography } from '@mui/material'
+import { errorMessage, publicApi, refreshCache } from '../api'
+import { ResourceQueries } from '../hooks/resourceQueries'
 
 export interface UiStore {
   cards: CardWithVersions[]
@@ -39,46 +42,38 @@ export const UiStoreQueries = {
   PUBLISHED_DECKLISTS: ['published-decklists'] as const,
 }
 
-// Helper function to fetch data with cache-busting
-async function fetchWithCacheBusting<T>(endpoint: string): Promise<T> {
-  const timestamp = Date.now()
-  const response = await fetch(`${endpoint}?_t=${timestamp}`, {
-    cache: 'no-store',
-    headers: {
-      'Cache-Control': 'no-cache',
-    },
-  })
-  return (await response.json()) as T
-}
-
 export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   const queryClient = useQueryClient()
 
-  // Use TanStack Query for all data fetching with automatic caching
-  const { data: cards = [] } = useQuery<CardWithVersions[]>({
+  const cardsQuery = useQuery({
     queryKey: UiStoreQueries.CARDS,
-    queryFn: () => fetchWithCacheBusting<CardWithVersions[]>('/api/cards'),
+    queryFn: () => publicApi.Card.findAll().then((response) => response.data()),
   })
-
-  const { data: packs = [] } = useQuery<Pack[]>({
+  const packsQuery = useQuery({
     queryKey: UiStoreQueries.PACKS,
-    queryFn: () => fetchWithCacheBusting<Pack[]>('/api/packs'),
+    queryFn: () => publicApi.Pack.findAll().then((response) => response.data()),
   })
-
-  const { data: cycles = [] } = useQuery<Cycle[]>({
+  const cyclesQuery = useQuery({
     queryKey: UiStoreQueries.CYCLES,
-    queryFn: () => fetchWithCacheBusting<Cycle[]>('/api/cycles'),
+    queryFn: () => publicApi.Cycle.findAll().then((response) => response.data()),
   })
-
-  const { data: traits = [] } = useQuery<Trait[]>({
+  const traitsQuery = useQuery({
     queryKey: UiStoreQueries.TRAITS,
-    queryFn: () => fetchWithCacheBusting<Trait[]>('/api/traits'),
+    queryFn: () => publicApi.Trait.findAll().then((response) => response.data()),
   })
-
-  const { data: formats = [], isLoading: formatsLoading } = useQuery<Format[]>({
+  const formatsQuery = useQuery({
     queryKey: UiStoreQueries.FORMATS,
-    queryFn: () => fetchWithCacheBusting<Format[]>('/api/formats'),
+    queryFn: () => publicApi.Format.findAll().then((response) => response.data()),
   })
+  const queries = [cardsQuery, packsQuery, cyclesQuery, traitsQuery, formatsQuery]
+  const cards = cardsQuery.data ?? []
+  const packs = packsQuery.data ?? []
+  const cycles = cyclesQuery.data ?? []
+  const traits = traitsQuery.data ?? []
+  const formats = formatsQuery.data ?? []
+  const formatsLoading = formatsQuery.isLoading
+  // Only a failed first load: a failed refetch keeps its data
+  const failedQuery = queries.find((query) => query.error && query.data === undefined)
 
   // Compute relevant formats
   const relevantFormats = useMemo(() => formats.filter((format) => format.supported), [formats])
@@ -86,13 +81,16 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   // Check if any query is loading
   const isLoading = formatsLoading
 
-  // Replace toggleReload with query invalidation
   const invalidateData = async () => {
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.CARDS })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.PACKS })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
-    queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
+    await refreshCache('/cards', '/packs', '/cycles', '/traits', '/formats')
+
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.CARDS })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PACKS })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allFormatLegalities })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allCardLegalities })
 
     await Promise.all([
       queryClient.refetchQueries({ queryKey: UiStoreQueries.CARDS, exact: true }),
@@ -147,7 +145,26 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
         isLoading,
       }}
     >
-      {props.children}
+      {failedQuery ? (
+        // Every page needs this data; without it, they would show a spinner forever
+        <Box sx={{ p: 4, textAlign: 'center' }}>
+          <Typography variant="h6" gutterBottom>
+            EmeraldDB couldn't load its card data
+          </Typography>
+          <Typography gutterBottom>{errorMessage(failedQuery.error)}</Typography>
+          <Button
+            variant="contained"
+            color="secondary"
+            onClick={() =>
+              queries.filter((query) => query.error).forEach((query) => query.refetch())
+            }
+          >
+            Try again
+          </Button>
+        </Box>
+      ) : (
+        props.children
+      )}
     </UiStoreContext.Provider>
   )
 }

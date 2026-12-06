@@ -4,82 +4,91 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "yarn build:clean && yarn build:server && yarn build:client",
+    "build": "yarn build:clean && yarn build:server && yarn build:docs && yarn build:client",
     "build:clean": "rimraf dist",
     "build:client": "cd client && yarn install && yarn build && cd .. && cp -r client/build dist/public",
     "build:server": "tsc",
+    "build:docs": "REDOCLY_TELEMETRY=off redocly build-docs openapi.yml --output dist/api-docs/index.html --title 'EmeraldDB API' --inlineBundle --openapi.disableTelemetry=true && REDOCLY_TELEMETRY=off redocly bundle openapi.yml --output dist/api-docs/openapi.json && cp openapi.yml dist/api-docs/openapi.yml",
+    "build:test": "rimraf .ava-build && tsc -p tsconfig.test.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:openapi": "REDOCLY_TELEMETRY=off redocly lint openapi.yml",
     "migrate:latest": "knex migrate:latest",
     "migrate:make": "knex migrate:make",
-    "start:all:dev": "concurrently \"yarn start:server:dev\" \"cd client && yarn start\"",
+    "start:all:dev": "concurrently \"yarn start:server:dev\" \"node bin/wait-for-port.mjs 8080 && cd client && yarn start\"",
     "start:server:dev": "cross-env NODE_ENV=development sh bin/watch.sh",
     "start": "NODE_ENV=production yarn migrate:latest && node dist/index.js",
     "test": "yarn lint && yarn test:unit && yarn build && ava",
-    "test:unit": "yarn build:clean && ava",
-    "test:unit:watch": "ava --watch",
-    "heroku-prebuild": "cd client && yarn heroku-prebuild && cd .."
+    "test:unit": "yarn build:clean && yarn build:test && ava",
+    "test:contract": "yarn build:test && ava --config ava.contract.config.mjs",
+    "test:unit:watch": "yarn build:test && concurrently --raw \"tsc -p tsconfig.test.json --watch --preserveWatchOutput\" \"ava --watch\"",
+    "import:prod": "tsc -p tsconfig.scripts.json && node .scripts-build/scripts/importFromProd.js"
   },
   "engines": {
-    "node": ">=22.11.0"
+    "node": "26.x"
   },
   "volta": {
-    "node": "25.0.0"
+    "node": "26.13.1",
+    "yarn": "4.18.1"
   },
+  "packageManager": "yarn@4.18.1",
   "license": "MIT",
   "dependencies": {
-    "@5rdb/api": "file:./apiTypings",
-    "@discordjs/builders": "^1.14.1",
-    "@discordjs/rest": "^2.6.3",
-    "@sentry/node": "^11.0.0",
-    "@types/cors": "^2.8.6",
-    "@types/express": "^5.0.6",
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/lodash": "^4.17.25",
-    "@types/node": "^26.6.2",
-    "@types/passport": "^1.0.17",
-    "@typescript-eslint/eslint-plugin": "^8.70.1",
-    "@typescript-eslint/parser": "^8.70.1",
-    "compression": "^1.8.2",
-    "concurrently": "^10.0.5",
-    "cors": "^2.8.6",
-    "cross-env": "^10.1.0",
-    "discord-api-types": "^0.38.55",
-    "discord.js": "^14.27.0",
-    "dotenv": "^18.0.3",
-    "eslint": "^10.11.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.6",
-    "eslint-plugin-security": "^4.0.1",
-    "express": "^5.2.1",
-    "express-jwt": "^8.5.1",
-    "fuse.js": "^7.5.0",
-    "helmet": "^8.3.0",
-    "joi": "^18.2.9",
-    "jsonwebtoken": "^9.0.3",
-    "jwks-rsa": "^4.1.0",
-    "knex": "^3.3.0",
-    "passport": "^0.7.0",
-    "pg": "^8.23.0",
-    "prettier": "^3.9.9",
-    "source-map-support": "^0.5.21",
-    "typescript": "^6.0.3",
-    "uuid": "^14.0.2",
-    "yarn": "^1.22.22"
+    "@5rdb/api": "link:./apiTypings",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/lodash": "4.17.27",
+    "@types/node": "26.6.6",
+    "@typescript-eslint/eslint-plugin": "8.73.0",
+    "@typescript-eslint/parser": "8.73.0",
+    "compression": "1.8.2",
+    "concurrently": "10.0.7",
+    "cors": "2.8.6",
+    "cross-env": "10.1.0",
+    "discord.js": "14.28.1",
+    "dotenv": "18.0.10",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-security": "4.2.1",
+    "express": "5.3.0",
+    "express-jwt": "8.5.1",
+    "express-rate-limit": "8.7.4",
+    "fuse.js": "7.5.0",
+    "helmet": "8.3.0",
+    "joi": "18.3.2",
+    "jwks-rsa": "4.1.0",
+    "knex": "3.3.0",
+    "pg": "8.23.1",
+    "pg-types": "2.2.0",
+    "postgres-date": "1.0.7",
+    "prettier": "3.10.1",
+    "source-map-support": "0.5.21",
+    "typescript": "6.0.3",
+    "uuid": "14.0.3"
   },
   "ava": {
-    "extensions": [
-      "ts"
+    "files": [
+      "src/**/*.test.ts",
+      "client/src/**/*.test.ts"
     ],
-    "require": [
-      "ts-node/register"
-    ]
+    "typescript": {
+      "rewritePaths": {
+        "src/": ".ava-build/src/",
+        "client/src/": ".ava-build/client/src/"
+      },
+      "compile": false
+    }
   },
   "devDependencies": {
-    "@types/compression": "^1.8.1",
-    "ava": "^7.0.0",
-    "nodemon": "^3.1.14",
-    "rimraf": "^6.1.3",
-    "ts-node": "^10.9.2"
+    "@ava/typescript": "7.0.0",
+    "@redocly/cli": "2.85.0",
+    "@types/compression": "1.8.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "ava": "8.4.0",
+    "nodemon": "3.1.14",
+    "rimraf": "6.1.4",
+    "yaml": "2.9.1"
   }
 }

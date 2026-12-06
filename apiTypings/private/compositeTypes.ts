@@ -1,4 +1,12 @@
-import { Card, CardInPack, Deck, Decklist, DecklistComment, Ruling } from './baseTypes'
+import {
+  Card,
+  CardInPack,
+  Deck,
+  DeckValidation,
+  Decklist,
+  DecklistComment,
+  Ruling,
+} from './baseTypes'
 
 export type CardWithVersions = Card & {
   versions: Omit<CardInPack, 'card_id'>[]
@@ -13,14 +21,22 @@ export type DeckWithVersions = Deck & {
   forkedFrom?: Decklist
 }
 
+// The latest version's validation, so the deck list can show and filter illegal decks;
+// null for a deck without versions
+export type UserDeck = DeckWithVersions & {
+  latest_validation: Pick<DeckValidation, 'valid' | 'errors'> | null
+}
+
 export type DecklistWithUser = Decklist & {
   username: string
 }
 
 export type DecklistViewModel = Omit<
   Decklist,
-  'deck_id' | 'created_at' | 'published_date' | 'user_id'
+  'deck_id' | 'created_at' | 'published_date' | 'owner_id'
 >
+
+export type CardReference = Pick<Card, 'id' | 'name'>
 
 export type PublishedDecklist = Pick<
   DecklistWithUser,
@@ -44,6 +60,6 @@ export type DecklistWithExtraInfo = Decklist & {
 }
 
 export type PublishedDecklistWithExtraInfo = PublishedDecklist & {
-  stronghold?: Card
-  role?: Card
+  stronghold?: CardReference
+  role?: CardReference
 }

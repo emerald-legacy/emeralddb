@@ -2,11 +2,12 @@ export {
   getCard,
   getAllCards,
   getCards,
+  getCardsOfTypes,
   insertOrUpdateCard,
   updateCard,
   deleteCard,
 } from './private/card'
-export { getTrait, getAllTraits, insertOrUpdateTrait } from './private/trait'
+export { getTrait, getTraits, getAllTraits, insertOrUpdateTrait } from './private/trait'
 export {
   getRuling,
   getAllRulings,
@@ -19,13 +20,14 @@ export { getCycle, getAllCycles, insertOrUpdateCycle } from './private/cycle'
 export { getPack, getAllPacks, insertOrUpdatePack } from './private/pack'
 export {
   getAllCardsInPacks,
+  getCardsInPacks,
   getAllCardVersions,
   getAllCardsInPack,
   deleteCardInPack,
   insertOrUpdateCardInPack,
 } from './private/card_in_pack'
-export { getUser, insertUser, updateUser, getOrInsertDBUser } from './private/user'
-export { getAllDecks, getDeck, getDecksForUser, insertDeck, deleteDeck } from './private/deck'
+export { getUser, getUserNames, insertUser, updateUser, getOrInsertDBUser } from './private/user'
+export { getAllDecks, getDeck, getDecksForOwner, insertDeckOnce, deleteDeck } from './private/deck'
 export {
   getDecklist,
   getAllDecklistsForDeck,
@@ -33,6 +35,7 @@ export {
   getAllDecklists,
   updateCardsInDecklist,
   insertDecklist,
+  insertDecklistOnce,
   publishDecklist,
   unpublishDecklist,
   deleteDecklist,
@@ -45,3 +48,11 @@ export {
   deleteComment,
 } from './private/decklist_comment'
 export { getAllFormats, insertOrUpdateFormat } from './private/formats'
+export {
+  getCollectionState,
+  getOwnedPacks,
+  replaceOwnedPacks,
+  markCollectionSaved,
+  acknowledgePacks,
+} from './private/collection'
+export { inTransaction } from './private/transaction'

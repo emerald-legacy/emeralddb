@@ -1,45 +1,44 @@
 export interface Card {
   id: string
   name: string
-  name_extra?: string | undefined
+  name_extra: string | null
   faction: string
   side: string
   type: string
   is_unique: boolean
   role_restrictions: string[]
-  text?: string | undefined
-  restricted_in?: string[] | undefined
-  banned_in?: string[] | undefined
-  splash_banned_in?: string[] | undefined
-  allowed_clans?: string[] | undefined
-  traits?: string[] | undefined
-  cost?: string | undefined
-  deck_limit: number
-  influence_cost?: number | undefined
+  text: string | null
+  restricted_in: string[] | null
+  banned_in: string[] | null
+  allowed_clans: string[] | null
+  traits: string[] | null
+  cost: string | null
+  deck_limit: number | null
+  influence_cost: number | null
   // Province Card Info
-  elements?: string[] | undefined
-  strength?: string | undefined
+  elements: string[] | null
+  strength: string | null
   // Stronghold Card Info
-  glory?: number | undefined
-  fate?: number | undefined
-  honor?: number | undefined
-  influence_pool?: number | undefined
+  glory: number | null
+  fate: number | null
+  honor: number | null
+  influence_pool: number | null
   // Holding Card Info
-  strength_bonus?: string | undefined
+  strength_bonus: string | null
   // Character Card Info
-  military?: string | undefined
-  political?: string | undefined
+  military: string | null
+  political: string | null
   // Attachment Card Info
-  military_bonus?: string | undefined
-  political_bonus?: string | undefined
+  military_bonus: string | null
+  political_bonus: string | null
 }
 
 export interface Ruling {
   id: number
   card_id: string
   text: string
-  source: string
-  link: string
+  source: string | null
+  link: string | null
 }
 
 export interface Pack {
@@ -47,8 +46,8 @@ export interface Pack {
   name: string
   position: number
   size: number
-  released_at?: Date | undefined
-  publisher_id?: string | undefined
+  released_at: string | null
+  publisher_id: string | null
   cycle_id: string
   rotated: boolean
 }
@@ -56,11 +55,11 @@ export interface Pack {
 export interface CardInPack {
   card_id: string
   pack_id: string
-  flavor?: string | undefined
-  illustrator?: string | undefined
-  image_url?: string | undefined
-  position?: string | undefined
-  quantity?: number | undefined
+  flavor: string | null
+  illustrator: string | null
+  image_url: string | null
+  position: string | null
+  quantity: number | null
   rotated: boolean
 }
 
@@ -86,24 +85,30 @@ export interface RoleRestriction {
 export interface Format {
   id: string
   name: string
-  legal_packs?: string[]
+  legal_packs: string[] | null
   supported: boolean
   position: number
-  maintainer?: string
-  description?: string
-  info_link?: string
+  maintainer: string | null
+  description: string | null
+  info_link: string | null
 }
 
+export type UserRole = 'data_admin' | 'rules_admin'
+
 export interface User {
+  // The Auth0 id: only sent to the user themselves (/users/me)
   id: string
+  // Stands for the user in public responses; reveals nothing about the account
+  public_id: string
   name: string
-  roles: string[]
+  roles: UserRole[]
 }
 
 export interface Deck {
   id: string
-  user_id: string
-  forked_from?: string | undefined
+  // The owner's public_id
+  owner_id: string
+  forked_from: string | null
 }
 
 export interface Decklist {
@@ -111,23 +116,89 @@ export interface Decklist {
   deck_id: string
   format: string
   name: string
-  primary_clan?: string | undefined
-  secondary_clan?: string | undefined
-  description?: string | undefined
+  primary_clan: string | null
+  secondary_clan: string | null
+  description: string | null
   version_number: string
   cards: Record<string, number>
-  card_pack_ids?: Record<string, string> | undefined
-  published_date?: Date | undefined
-  created_at: Date
-  user_id: string
+  card_pack_ids: Record<string, string> | null
+  published_date: string | null
+  created_at: string
+  // The owner's public_id
+  owner_id: string
 }
 
 export interface DecklistComment {
   id: string
   decklist_id: string
-  parent_comment_id?: string
-  user_id: string
+  parent_comment_id: string | null
+  // The author's public_id
+  author_id: string
   comment: string
-  created_at: Date
-  edited_at?: Date
+  created_at: string
+  edited_at: string | null
+}
+
+export interface DeckSize {
+  size: number
+  minimum: number
+  maximum: number
+}
+
+export interface DeckValidationStatistics {
+  influence: { used: number; maximum: number }
+  dynastyDeck: DeckSize
+  conflictDeck: DeckSize
+}
+
+export interface DeckValidation {
+  valid: boolean
+  errors: string[]
+  // Missing for an unknown format
+  statistics?: DeckValidationStatistics
+  primary_clan?: string
+  secondary_clan?: string
+}
+
+/**
+ * not_allowed_in_format: no deck of the format may contain it (Shadowlands and draft cards,
+ * other card types in Skirmish); rotated: out of Emerald Legacy; not_in_card_pool: no
+ * printing in the format's packs; clan, role: not allowed for the deck's clan or role
+ */
+export type CardLegalityReason =
+  'not_allowed_in_format' | 'rotated' | 'not_in_card_pool' | 'banned' | 'clan' | 'role'
+
+export interface CardLegality {
+  legal: boolean
+  reason?: CardLegalityReason
+  restricted?: boolean
+  copies: number
+}
+
+export interface FormatLegality {
+  format: string
+  cards: Record<string, CardLegality>
+}
+
+export interface CardFormatsLegality {
+  card: string
+  formats: Record<string, CardLegality>
+}
+
+export interface CollectionPack {
+  pack_id: string
+  // 0: not owned
+  quantity: number
+  max_quantity: number
+  // Ownable, and the player hasn't been told about it yet
+  is_new: boolean
+}
+
+export interface Collection {
+  // null: never set up
+  updated_at: string | null
+  // Every pack the player can own
+  packs: CollectionPack[]
+  // Owned copies per card id; cards that aren't owned are left out
+  card_copies: Record<string, number>
 }

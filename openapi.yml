@@ -1,0 +1,1230 @@
+openapi: 3.0.3
+info:
+  title: EmeraldDB Public API
+  version: 1.0.0
+  description: |
+    Public, read-only API of EmeraldDB, the card database and deck builder for the Emerald Legacy
+    format of Legend of the Five Rings. No authentication is needed.
+
+    Whether a card may be played comes from `GET /formats/{formatId}/legality` (every card of a
+    format, optionally for a deck's clan and role) and `GET /cards/{cardId}/legality` (one card in
+    every format). The card fields `banned_in` and `restricted_in` hold the raw lists. To check a
+    whole deck, use `POST /decklists/validate`.
+
+    Errors are JSON: `{ "message": "..." }`, for invalid requests a list of messages. Limits per IP
+    address and minute: 1000 reads and 300 deck validations; above that, `429`. Request bodies are
+    limited to 100 KB. All endpoints here allow requests from other sites (CORS).
+
+    This documentation is at https://www.emeralddb.org/api/docs, the specification at
+    https://www.emeralddb.org/api/openapi.yml (also as `openapi.json`).
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+servers:
+  - url: https://www.emeralddb.org/api
+    description: Production
+security: []
+tags:
+  - name: Cards
+    description: Cards with their printings, rulings and legality
+  - name: Packs
+    description: Packs (sets) and their cards
+  - name: Cycles
+    description: Cycles that group packs
+  - name: Formats
+    description: Formats with their card pools, and the legality of every card in a format
+  - name: Traits
+    description: Card traits
+  - name: Rulings
+    description: Rulings on cards
+  - name: Decks
+    description: Decks with all their versions
+  - name: Decklists
+    description: Deck versions (decklists), published decklists and deck validation
+  - name: Comments
+    description: Comments on decklists
+paths:
+  /cards:
+    get:
+      tags:
+        - Cards
+      summary: List all cards with their printings
+      operationId: getCards
+      responses:
+        '200':
+          description: All cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardWithVersions'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /cards/{cardId}/legality:
+    parameters:
+      - $ref: '#/components/parameters/cardId'
+    get:
+      tags:
+        - Cards
+      summary: Legality of a card in every format
+      operationId: getCardLegality
+      responses:
+        '200':
+          description: The card in every format, by format id
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - card
+                  - formats
+                properties:
+                  card:
+                    type: string
+                  formats:
+                    type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/CardLegality'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /cards/{cardId}:
+    parameters:
+      - $ref: '#/components/parameters/cardId'
+    get:
+      tags:
+        - Cards
+      summary: Get a card with printings and rulings
+      operationId: getCard
+      responses:
+        '200':
+          description: Card details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardWithDetails'
+              example:
+                id: way-of-the-crab
+                name: Way of the Crab
+                name_extra: null
+                faction: crab
+                side: conflict
+                type: event
+                is_unique: false
+                text: <b>Action:</b> Sacrifice a <i>(friendly)</i> [clan-crab] character. Choose an opponent – that
+                  player must sacrifice a character. (Max 1 per round.)
+                restricted_in:
+                  - jade-edict
+                banned_in: []
+                allowed_clans:
+                  - crab
+                traits:
+                  - philosophy
+                cost: '1'
+                deck_limit: 3
+                influence_cost: null
+                elements: []
+                strength: null
+                glory: null
+                fate: null
+                honor: null
+                influence_pool: null
+                strength_bonus: null
+                military: null
+                political: null
+                military_bonus: null
+                political_bonus: null
+                role_restrictions: []
+                versions:
+                  - card_id: way-of-the-crab
+                    pack_id: core
+                    flavor: Courage. Duty. Sacrifice.
+                    illustrator: Scott Wade
+                    image_url: http://lcg-cdn.fantasyflightgames.com/l5r/L5C01_137.jpg
+                    position: '137'
+                    quantity: 1
+                    rotated: true
+                rulings:
+                  - id: 166
+                    card_id: way-of-the-crab
+                    link: https://fiveringsdb.com/rules/reference#framework-details
+                    source: RRG "Framework Details"
+                    text: Way of the Crab can be played during an action window in any phase of the round, including the
+                      Dynasty phase (you can use an eligible "**Action:**" ability instead of
+                      playing a character from a province), and the Fate phase (after characters
+                      with no fate are discarded).
+                  - id: 167
+                    card_id: way-of-the-crab
+                    link: https://fiveringsdb.com/rules/reference#cancel
+                    source: RRG "Cancel"
+                    text: Sacrificing a friendly character is the cost of Way of the Crab. By the time the ability's
+                      effects can be cancelled, costs have already been paid, and a friendly
+                      character has already been sacrificed.
+                  - id: 235
+                    card_id: way-of-the-crab
+                    link: null
+                    source: Card
+                    text: Way of the Crab targets an opponent, not a character, so cards like [Above
+                      Question](https://fiveringsdb.com/card/above-question), [Shiba
+                      Yōjimbō](https://fiveringsdb.com/card/shiba-yojimbo), and [Finger of
+                      Jade](https://fiveringsdb.com/card/finger-of-jade) do not protect from this
+                      event.
+                  - id: 216
+                    card_id: way-of-the-crab
+                    link: https://fiveringsdb.com/rules/reference#appendix-iii-card-clarifications
+                    source: 'RRG "Appendix III: Card Clarifications (Reprieve)"'
+                    text: If the pre-dash sacrifice is prevented (e.g. by
+                      [Reprieve](https://fiveringsdb.com/card/reprieve)), the ability is prevented
+                      from initiating. The event remains unplayed in its owner's hand. A failed
+                      initiation attempt does not count towards Limits and Maximums. The opportunity
+                      to act is passed to the opponent.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      description: >
+        The card carries the format ids it is banned or restricted in (`banned_in`, `restricted_in`).
+  /packs:
+    get:
+      tags:
+        - Packs
+      summary: List packs
+      operationId: getPacks
+      responses:
+        '200':
+          description: Packs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pack'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /packs/export/{id}:
+    get:
+      tags:
+        - Packs
+      summary: Export a pack with its cards and printings
+      operationId: exportPack
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pack export
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackExport'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      description: |
+        Never cached, so an export right after a change in the pack has the change.
+  /formats/{formatId}/legality:
+    parameters:
+      - name: formatId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: emerald
+    get:
+      tags:
+        - Formats
+      summary: Legality of every card in a format
+      operationId: getFormatLegality
+      description: >
+        Without parameters, the format's rules: card types, card pool, rotation and bans. With
+        `clan` or `role`, also for a deck of that clan and role: allowed clans and role
+        restrictions. Cards restricted to a role then need the role.
+      parameters:
+        - name: clan
+          in: query
+          schema:
+            type: string
+          example: crab
+        - name: role
+          in: query
+          description: The id of the deck's role card
+          schema:
+            type: string
+          example: keeper-of-water
+      responses:
+        '200':
+          description: Every card by id
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - format
+                  - cards
+                properties:
+                  format:
+                    type: string
+                  cards:
+                    type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/CardLegality'
+              example:
+                format: emerald
+                cards:
+                  doji-whisperer:
+                    legal: true
+                    copies: 3
+                  pillow-book:
+                    legal: true
+                    restricted: true
+                    copies: 3
+                  way-of-the-crab:
+                    legal: false
+                    reason: rotated
+                    copies: 3
+        '400':
+          description: Unknown query parameter, or `role` is not a role card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /formats:
+    get:
+      tags:
+        - Formats
+      summary: List formats
+      operationId: getFormats
+      responses:
+        '200':
+          description: Formats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Format'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /cycles:
+    get:
+      tags:
+        - Cycles
+      summary: List cycles
+      operationId: getCycles
+      responses:
+        '200':
+          description: Cycles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cycle'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /traits:
+    get:
+      tags:
+        - Traits
+      summary: List traits
+      operationId: getTraits
+      responses:
+        '200':
+          description: Traits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Trait'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /rulings:
+    get:
+      tags:
+        - Rulings
+      summary: List rulings
+      operationId: getRulings
+      responses:
+        '200':
+          description: Rulings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ruling'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /decks/{deckId}:
+    parameters:
+      - name: deckId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - Decks
+      summary: Get a deck with all its versions
+      operationId: getDeck
+      responses:
+        '200':
+          description: Deck
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckWithVersions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /decklists:
+    get:
+      tags:
+        - Decklists
+      summary: List published decklists
+      operationId: getPublishedDecklists
+      responses:
+        '200':
+          description: Published decklists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublishedDecklist'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /decklists/validate:
+    post:
+      tags:
+        - Decklists
+      summary: Check whether a deck is legal in a format
+      operationId: validateDecklist
+      description: |
+        The one place where EmeraldDB checks deck rules; its own deck builder and Jigoku use it.
+        Checks the cards allowed in the format, its card pool and rotation, banned and restricted
+        cards, copies per card (2 in Skirmish and Obsidian, otherwise the card's deck limit), clans,
+        role restrictions, deck sizes and influence. `valid` is true when `errors` is empty.
+
+        `primary_clan` and `secondary_clan` are the deck's clans as derived from its cards.
+        `statistics` has the numbers that follow from the rules, for display. Both are missing for
+        an unknown format, which gives `valid: false` with `Illegal format supplied`. Cards with 0
+        copies are ignored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - cards
+                - format
+              properties:
+                cards:
+                  type: object
+                  description: Map of card id to quantity
+                  maxProperties: 200
+                  additionalProperties:
+                    type: integer
+                    minimum: 0
+                    maximum: 10
+                format:
+                  type: string
+              additionalProperties: false
+            example:
+              format: emerald
+              cards:
+                a-new-name: 1
+                way-of-the-crab: 3
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - valid
+                  - errors
+                properties:
+                  valid:
+                    type: boolean
+                  errors:
+                    type: array
+                    items:
+                      type: string
+                  primary_clan:
+                    type: string
+                    description: The stronghold's clan (in Skirmish, the first clan of the dynasty cards); empty for
+                      none. Missing for an unknown format.
+                  secondary_clan:
+                    type: string
+                    description: The first other clan of the conflict cards; empty for none. Missing for an unknown
+                      format.
+                  statistics:
+                    type: object
+                    description: Missing for an unknown format
+                    properties:
+                      influence:
+                        type: object
+                        properties:
+                          used:
+                            type: integer
+                          maximum:
+                            type: integer
+                        required:
+                          - used
+                          - maximum
+                      dynastyDeck:
+                        $ref: '#/components/schemas/DeckSize'
+                      conflictDeck:
+                        $ref: '#/components/schemas/DeckSize'
+                    required:
+                      - influence
+                      - dynastyDeck
+                      - conflictDeck
+              examples:
+                legal:
+                  value:
+                    valid: true
+                    errors: []
+                illegal:
+                  summary: Real response for the request example above
+                  value:
+                    valid: false
+                    errors:
+                      - "'A New Name' requires a different role."
+                      - Too many splash clans.
+                      - 'The deck contains banned cards: A New Name'
+                      - "The deck contains cards from packs that aren't legal in the format: A New
+                        Name, Way of the Crab"
+                      - 'The deck contains cards that are not allowed in that clan: A New Name, Way
+                        of the Crab'
+                      - The dynasty deck must contain between 40 and 45 cards.
+                      - The conflict deck must contain between 40 and 45 cards.
+                      - The conflict deck uses too much influence.
+                      - A deck must contain exactly 5 provinces.
+                      - A deck must contain exactly 1 stronghold.
+                    statistics:
+                      influence:
+                        used: 1
+                        maximum: 0
+                      dynastyDeck:
+                        size: 0
+                        minimum: 40
+                        maximum: 45
+                      conflictDeck:
+                        size: 4
+                        minimum: 40
+                        maximum: 45
+                    primary_clan: ''
+                    secondary_clan: crane
+                unknownFormat:
+                  value:
+                    valid: false
+                    errors:
+                      - Illegal format supplied
+        '400':
+          description: Invalid body, for example a missing `format`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message:
+                  - '"format" is required'
+        '413':
+          description: The body is larger than 100 KB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /decklists/{decklistId}:
+    parameters:
+      - name: decklistId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - Decklists
+      summary: Get a decklist
+      operationId: getDecklist
+      description: |
+        If the id is not a decklist id but a deck id, the latest version of that deck is returned.
+      responses:
+        '200':
+          description: Decklist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecklistWithUser'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /decklists/{decklistId}/comments:
+    get:
+      tags:
+        - Comments
+      summary: List comments of a decklist
+      operationId: getDecklistComments
+      parameters:
+        - name: decklistId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DecklistCommentWithUser'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+components:
+  parameters:
+    cardId:
+      name: cardId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: way-of-the-crab
+  responses:
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Too many requests from this IP address in the last minute
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Card:
+      type: object
+      required:
+        - id
+        - name
+        - name_extra
+        - faction
+        - side
+        - type
+        - is_unique
+        - role_restrictions
+        - text
+        - restricted_in
+        - banned_in
+        - allowed_clans
+        - traits
+        - cost
+        - deck_limit
+        - influence_cost
+        - elements
+        - strength
+        - glory
+        - fate
+        - honor
+        - influence_pool
+        - strength_bonus
+        - military
+        - political
+        - military_bonus
+        - political_bonus
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        name_extra:
+          type: string
+          nullable: true
+        faction:
+          type: string
+        side:
+          type: string
+          enum:
+            - dynasty
+            - conflict
+            - province
+            - role
+            - treaty
+        type:
+          type: string
+        is_unique:
+          type: boolean
+        role_restrictions:
+          type: array
+          items:
+            type: string
+        text:
+          type: string
+          nullable: true
+        restricted_in:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: Format ids
+        banned_in:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: Format ids
+        allowed_clans:
+          type: array
+          nullable: true
+          items:
+            type: string
+        traits:
+          type: array
+          nullable: true
+          items:
+            type: string
+        cost:
+          type: string
+          nullable: true
+        deck_limit:
+          type: integer
+          nullable: true
+        influence_cost:
+          type: integer
+          nullable: true
+        elements:
+          type: array
+          nullable: true
+          items:
+            type: string
+        strength:
+          type: string
+          nullable: true
+        glory:
+          type: integer
+          nullable: true
+        fate:
+          type: integer
+          nullable: true
+        honor:
+          type: integer
+          nullable: true
+        influence_pool:
+          type: integer
+          nullable: true
+        strength_bonus:
+          type: string
+          nullable: true
+        military:
+          type: string
+          nullable: true
+        political:
+          type: string
+          nullable: true
+        military_bonus:
+          type: string
+          nullable: true
+        political_bonus:
+          type: string
+          nullable: true
+    CardInPack:
+      type: object
+      required:
+        - card_id
+        - pack_id
+        - flavor
+        - illustrator
+        - image_url
+        - position
+        - quantity
+        - rotated
+      properties:
+        card_id:
+          type: string
+        pack_id:
+          type: string
+        flavor:
+          type: string
+          nullable: true
+        illustrator:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        position:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          nullable: true
+        rotated:
+          type: boolean
+    CardVersion:
+      type: object
+      description: A printing of a card
+      required:
+        - card_id
+        - pack_id
+        - flavor
+        - illustrator
+        - image_url
+        - position
+        - quantity
+        - rotated
+      properties:
+        card_id:
+          type: string
+        pack_id:
+          type: string
+        flavor:
+          type: string
+          nullable: true
+        illustrator:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        position:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          nullable: true
+        rotated:
+          type: boolean
+    CardWithVersions:
+      allOf:
+        - $ref: '#/components/schemas/Card'
+        - type: object
+          properties:
+            versions:
+              type: array
+              items:
+                $ref: '#/components/schemas/CardVersion'
+          required:
+            - versions
+    CardWithDetails:
+      allOf:
+        - $ref: '#/components/schemas/CardWithVersions'
+        - type: object
+          properties:
+            rulings:
+              type: array
+              items:
+                $ref: '#/components/schemas/Ruling'
+          required:
+            - rulings
+    Ruling:
+      type: object
+      required:
+        - id
+        - card_id
+        - text
+        - source
+        - link
+      properties:
+        id:
+          type: integer
+        card_id:
+          type: string
+        text:
+          type: string
+        source:
+          type: string
+          nullable: true
+        link:
+          type: string
+          nullable: true
+    Pack:
+      type: object
+      required:
+        - id
+        - name
+        - position
+        - size
+        - released_at
+        - publisher_id
+        - cycle_id
+        - rotated
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        position:
+          type: integer
+        size:
+          type: integer
+          description: The number of cards in the pack
+        released_at:
+          type: string
+          format: date-time
+          nullable: true
+        publisher_id:
+          type: string
+          nullable: true
+        cycle_id:
+          type: string
+        rotated:
+          type: boolean
+    PackExport:
+      type: object
+      required:
+        - pack
+        - cards
+        - cardsInPack
+        - traits
+      properties:
+        pack:
+          $ref: '#/components/schemas/Pack'
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        cardsInPack:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardInPack'
+        traits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trait'
+    Cycle:
+      type: object
+      required:
+        - id
+        - name
+        - position
+        - size
+        - rotated
+        - publisher
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        position:
+          type: integer
+        size:
+          type: integer
+        rotated:
+          type: boolean
+        publisher:
+          type: string
+          enum:
+            - ffg
+            - emerald-legacy
+    Trait:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Format:
+      type: object
+      required:
+        - id
+        - name
+        - legal_packs
+        - supported
+        - position
+        - maintainer
+        - description
+        - info_link
+      properties:
+        id:
+          type: string
+          example: emerald
+        name:
+          type: string
+        legal_packs:
+          type: array
+          nullable: true
+          items:
+            type: string
+        supported:
+          type: boolean
+        position:
+          type: integer
+        maintainer:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        info_link:
+          type: string
+          nullable: true
+    Deck:
+      type: object
+      properties:
+        id:
+          type: string
+        owner_id:
+          type: string
+          description: Public id of the deck's owner
+        forked_from:
+          type: string
+          nullable: true
+      required:
+        - id
+        - owner_id
+        - forked_from
+    Decklist:
+      type: object
+      properties:
+        id:
+          type: string
+        deck_id:
+          type: string
+        format:
+          type: string
+        name:
+          type: string
+        primary_clan:
+          type: string
+          nullable: true
+        secondary_clan:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        version_number:
+          type: string
+        cards:
+          type: object
+          description: Card id to quantity (1-3)
+          additionalProperties:
+            type: integer
+            minimum: 1
+            maximum: 3
+        card_pack_ids:
+          type: object
+          nullable: true
+          description: Card id to the pack id of the chosen printing
+          additionalProperties:
+            type: string
+        published_date:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        owner_id:
+          type: string
+          description: Public id of the deck's owner
+      required:
+        - id
+        - deck_id
+        - format
+        - name
+        - primary_clan
+        - secondary_clan
+        - description
+        - version_number
+        - cards
+        - card_pack_ids
+        - published_date
+        - created_at
+        - owner_id
+    DecklistWithUser:
+      allOf:
+        - $ref: '#/components/schemas/Decklist'
+        - type: object
+          properties:
+            username:
+              type: string
+          required:
+            - username
+    DecklistWithExtraInfo:
+      allOf:
+        - $ref: '#/components/schemas/Decklist'
+        - type: object
+          properties:
+            stronghold:
+              $ref: '#/components/schemas/Card'
+            role:
+              $ref: '#/components/schemas/Card'
+    DeckWithVersions:
+      allOf:
+        - $ref: '#/components/schemas/Deck'
+        - type: object
+          properties:
+            versions:
+              type: array
+              items:
+                $ref: '#/components/schemas/DecklistWithExtraInfo'
+            forkedFrom:
+              $ref: '#/components/schemas/Decklist'
+          required:
+            - versions
+    PublishedDecklist:
+      description: |
+        A published decklist in the list of published decklists: a summary without its cards.
+        `GET /decklists/{decklistId}` returns the whole decklist.
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        version_number:
+          type: string
+        format:
+          type: string
+        primary_clan:
+          type: string
+          nullable: true
+        secondary_clan:
+          type: string
+          nullable: true
+        published_date:
+          type: string
+          format: date-time
+        username:
+          type: string
+        stronghold:
+          $ref: '#/components/schemas/CardReference'
+        role:
+          $ref: '#/components/schemas/CardReference'
+      required:
+        - id
+        - name
+        - version_number
+        - format
+        - primary_clan
+        - secondary_clan
+        - published_date
+        - username
+    CardLegality:
+      type: object
+      required:
+        - legal
+        - copies
+      properties:
+        legal:
+          type: boolean
+        reason:
+          type: string
+          description: Why the card isn't legal
+          enum:
+            - not_allowed_in_format
+            - rotated
+            - not_in_card_pool
+            - banned
+            - clan
+            - role
+        restricted:
+          type: boolean
+          description: 'Present, and true, for a restricted card: a deck may contain one restricted card'
+          enum:
+            - true
+        copies:
+          type: integer
+          description: How many copies a deck may contain
+    DeckSize:
+      type: object
+      properties:
+        size:
+          type: integer
+        minimum:
+          type: integer
+        maximum:
+          type: integer
+      required:
+        - size
+        - minimum
+        - maximum
+    CardReference:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+    DecklistComment:
+      type: object
+      properties:
+        id:
+          type: string
+        decklist_id:
+          type: string
+        parent_comment_id:
+          type: string
+          nullable: true
+        author_id:
+          type: string
+          description: Public id of the comment's author
+        comment:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - decklist_id
+        - parent_comment_id
+        - author_id
+        - comment
+        - created_at
+        - edited_at
+    DecklistCommentWithUser:
+      allOf:
+        - $ref: '#/components/schemas/DecklistComment'
+        - type: object
+          properties:
+            username:
+              type: string
+          required:
+            - username
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          description: What went wrong; for invalid requests, one message per problem
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string

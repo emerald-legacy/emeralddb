@@ -6,17 +6,44 @@ import {
   getAllDecklists,
   getAllRulingsForCard,
   getCard,
+  inTransaction,
   updateCardsInDecklist,
 } from '../gateways/storage'
 import * as Express from 'express'
 import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
-import { Card, Cards$delete } from '@5rdb/api'
+import { Card, Cards$delete, Decklist } from '@5rdb/api'
+import { resolveCardPackIds } from './resolveCardPackIds'
+import { HttpError } from '../utils/HttpError'
+import { DEFAULT_DECK_LIMIT } from './validators/cardLegality'
 
 export const schema = {
-  body: Joi.object<Cards$delete['request']['body']>({
-    replacementCardId: Joi.string().allow('', null),
+  query: Joi.object<NonNullable<Cards$delete['request']['query']>>({
+    replacement: Joi.string().allow(''),
   }),
+}
+
+// Capped at the replacement's deck limit, so that the builder can still save the deck
+export function replaceCard(
+  decklist: Pick<Decklist, 'cards' | 'card_pack_ids'>,
+  deletedCardId: string,
+  replacement: Pick<Card, 'id' | 'deck_limit'>,
+  replacementPackId: string | undefined
+): { cards: Record<string, number>; cardPackIds: Record<string, string> | undefined } {
+  const { [deletedCardId]: deletedCopies = 0, ...cards } = decklist.cards
+  cards[replacement.id] = Math.min(
+    (cards[replacement.id] ?? 0) + deletedCopies,
+    replacement.deck_limit ?? DEFAULT_DECK_LIMIT
+  )
+  if (!decklist.card_pack_ids) {
+    return { cards, cardPackIds: undefined }
+  }
+  const { [deletedCardId]: _deletedPackId, ...cardPackIds } = decklist.card_pack_ids
+  const packId = cardPackIds[replacement.id] ?? replacementPackId
+  if (packId) {
+    cardPackIds[replacement.id] = packId
+  }
+  return { cards, cardPackIds }
 }
 
 export async function deleteCardReferences(existingCard: Card): Promise<void> {
@@ -48,42 +75,43 @@ export async function deleteCardReferences(existingCard: Card): Promise<void> {
 }
 
 export async function handler(
-  req: ValidatedRequest<typeof schema>,
+  req: ValidatedRequest<typeof schema, Cards$delete['request']['params']>,
   res: Express.Response
 ): Promise<void> {
   const cardId = req.params.cardId
   console.log('delete card ' + cardId)
   const existingCard = await getCard(cardId)
   if (!existingCard) {
-    res.status(400).send(`Card with id ${cardId} doesn't exist.`)
-    return
+    throw new HttpError(404, `Card with id ${cardId} doesn't exist.`)
   }
-  const replacementCardId = req.body.replacementCardId
-  if (replacementCardId) {
-    const replacementCard = await getCard(replacementCardId)
-    if (!replacementCard) {
-      res.status(400).send(`Replacement Card with id ${replacementCardId} doesn't exists.`)
-      return
+  const replacementCardId = req.query.replacement
+  const replacementCard = replacementCardId ? await getCard(replacementCardId) : undefined
+  if (replacementCardId && !replacementCard) {
+    throw new HttpError(400, `Replacement Card with id ${replacementCardId} doesn't exist.`)
+  }
+  await inTransaction(async () => {
+    if (replacementCard) {
+      const decklists = (await getAllDecklists()).filter(
+        (decklist) => decklist.cards[existingCard.id]
+      )
+      console.log('Decklists with ' + existingCard.id + ': ' + decklists.length)
+      const packIdByFormat = new Map<string, string | undefined>()
+      for (const format of new Set(decklists.map((decklist) => decklist.format))) {
+        const packIds = await resolveCardPackIds([replacementCard.id], format)
+        packIdByFormat.set(format, packIds[replacementCard.id])
+      }
+      for (const decklist of decklists) {
+        const { cards, cardPackIds } = replaceCard(
+          decklist,
+          existingCard.id,
+          replacementCard,
+          packIdByFormat.get(decklist.format)
+        )
+        await updateCardsInDecklist(decklist.id, cards, cardPackIds)
+      }
     }
-    const decklists = (await getAllDecklists()).filter(
-      (decklist) => decklist.cards[existingCard.id]
-    )
-    console.log('Decklists with ' + existingCard.id + ': ' + decklists.length)
-    await Promise.all(
-      decklists.map(async (decklist) => {
-        const newCards = decklist.cards
-        newCards[replacementCard.id] = newCards[existingCard.id]
-        delete newCards[existingCard.id]
-        const newPackIds = decklist.card_pack_ids ? { ...decklist.card_pack_ids } : undefined
-        if (newPackIds) {
-          newPackIds[replacementCard.id] = newPackIds[existingCard.id] || ''
-          delete newPackIds[existingCard.id]
-        }
-        await updateCardsInDecklist(decklist.id, newCards, newPackIds)
-      })
-    )
-  }
-  await deleteCardReferences(existingCard)
-  await deleteCard(existingCard.id)
-  res.status(200).send()
+    await deleteCardReferences(existingCard)
+    await deleteCard(existingCard.id)
+  })
+  res.status(204).end()
 }

@@ -1,176 +1,180 @@
 import { PublishedDecklistWithExtraInfo } from '@5rdb/api'
-import { styled } from '@mui/material/styles'
-import { Paper, useMediaQuery, Tooltip } from '@mui/material'
-import { DataGrid, GridColDef } from '@mui/x-data-grid'
+import {
+  Box,
+  Button,
+  List,
+  Pagination,
+  Paper,
+  Stack,
+  Typography,
+  useMediaQuery,
+} from '@mui/material'
 import { useState, type JSX } from 'react'
-import { publicApi } from '../api'
-import { applyDeckFilters, DeckFilter, DeckFilterState } from '../components/DeckFilter'
-import { EmeraldDBLink } from '../components/EmeraldDBLink'
-import { UiStoreQueries, useUiStore } from '../providers/UiStoreProvider'
-import { getFactionName } from '../utils/factionUtils'
-import { CardFactionIcon } from '../components/card/CardFactionIcon'
 import { useQuery } from '@tanstack/react-query'
+import { publicApi } from '../api'
+import { UiStoreQueries, useUiStore } from '../providers/UiStoreProvider'
+import { DeckFilterPanel } from '../components/deck/DeckFilterPanel'
+import { DeckListFilters } from '../components/deck/DeckListFilters'
+import { DeckRow } from '../components/deck/DeckListRow'
+import {
+  activeFilterCount,
+  DeckFilters,
+  formatOptions,
+  NO_FILTERS,
+} from '../components/deck/deckListFilters'
+import {
+  comparePublishedDecks,
+  matchesPublishedFilters,
+  PUBLISHED_DECK_SORTS,
+  PublishedDeckSort,
+} from '../components/deck/publishedDeckFilters'
 
-const PREFIX = 'DecksView'
+const PAGE_SIZE = 50
 
-const classes = {
-  table: `${PREFIX}-table`,
+function publishedOn(deck: PublishedDecklistWithExtraInfo): string {
+  return deck.published_date
+    ? new Date(deck.published_date).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
+    : ''
 }
-
-const Root = styled('div')(({ theme }) => ({
-  [`& .${classes.table}`]: {
-    marginTop: theme.spacing(1),
-  },
-}))
 
 export function DecksView(): JSX.Element {
   const { formats } = useUiStore()
-  const { data: decks = [] } = useQuery<PublishedDecklistWithExtraInfo[]>({
+  const { data: decks = [], isPending } = useQuery({
     queryKey: UiStoreQueries.PUBLISHED_DECKLISTS,
-    queryFn: () =>
-      publicApi.Decklist.findPublished().then(
-        (response) => response.data() as PublishedDecklistWithExtraInfo[]
-      ),
+    queryFn: () => publicApi.Decklist.findPublished().then((response) => response.data()),
   })
-  const [filter, setFilter] = useState<DeckFilterState | undefined>(undefined)
-  const isMdOrBigger = useMediaQuery('(min-width:600px)')
+  const [filters, setFiltersState] = useState<DeckFilters>(NO_FILTERS)
+  const [sort, setSortState] = useState<PublishedDeckSort>('published')
+  const [page, setPage] = useState(1)
+  const isSmOrBigger = useMediaQuery('(min-width:600px)')
 
-  let sortedDecks = [...decks].sort(
-    (a, b) => new Date(b.published_date!).getTime() - new Date(a.published_date!).getTime()
-  )
-
-  if (filter) {
-    sortedDecks = applyDeckFilters(sortedDecks, filter)
+  function setFilters(newFilters: DeckFilters) {
+    setFiltersState(newFilters)
+    setPage(1)
+  }
+  function setSort(newSort: PublishedDeckSort) {
+    setSortState(newSort)
+    setPage(1)
   }
 
-  const columns: GridColDef[] = [
-    {
-      field: 'name',
-      headerName: 'Name',
-      flex: 3,
-      disableColumnMenu: true,
-      renderCell: (params) => (
-        <span>
-          <EmeraldDBLink href={`/decks/${params.row.id}`}>
-            {params.row.name} (v{params.row.version_number})
-          </EmeraldDBLink>
-        </span>
-      ),
-    },
-    {
-      field: 'clans',
-      headerName: 'Clans',
-      disableColumnMenu: true,
-      flex: 1,
-      valueGetter: (_, row) => row,
-      sortComparator: (v1, v2) => {
-        const deck1 = v1 as unknown as PublishedDecklistWithExtraInfo
-        const deck2 = v2 as unknown as PublishedDecklistWithExtraInfo
-        const mainClan1 = deck1.primary_clan || ''
-        const mainClan2 = deck2.primary_clan || ''
-        const splashClan1 = deck1.secondary_clan || ''
-        const splashClan2 = deck2.secondary_clan || ''
-        return mainClan1.localeCompare(mainClan2) || splashClan1.localeCompare(splashClan2)
-      },
-      renderCell: (params) => (
-        <Tooltip
-          title={`Main: ${getFactionName(params.row.primary_clan) || 'N/A'} / Splash: ${
-            getFactionName(params.row.secondary_clan) || 'N/A'
-          }`}
-        >
-          <span>
-            {params.row.primary_clan && (
-              <CardFactionIcon faction={params.row.primary_clan} colored />
-            )}
-            {params.row.secondary_clan && (
-              <span>
-                {' / '}
-                <CardFactionIcon faction={params.row.secondary_clan} colored />
-              </span>
-            )}
-          </span>
-        </Tooltip>
-      ),
-    },
-    {
-      field: 'stronghold',
-      headerName: 'Stronghold',
-      flex: 2,
-      disableColumnMenu: true,
-      valueGetter: (_, row) => row,
-      sortComparator: (v1, v2) => {
-        const deck1 = v1 as unknown as PublishedDecklistWithExtraInfo
-        const deck2 = v2 as unknown as PublishedDecklistWithExtraInfo
-        const strongholdName1 = deck1.stronghold?.name || ''
-        const strongholdName2 = deck2.stronghold?.name || ''
-        return strongholdName1.localeCompare(strongholdName2)
-      },
-      renderCell: (params) => <span>{params.row.stronghold?.name || 'N/A'}</span>,
-    },
-    {
-      field: 'role',
-      headerName: 'Role',
-      flex: 2,
-      disableColumnMenu: true,
-      valueGetter: (_, row) => row,
-      sortComparator: (v1, v2) => {
-        const deck1 = v1 as unknown as PublishedDecklistWithExtraInfo
-        const deck2 = v2 as unknown as PublishedDecklistWithExtraInfo
-        const roleName1 = deck1.role?.name || ''
-        const roleName2 = deck2.role?.name || ''
-        return roleName1.localeCompare(roleName2)
-      },
-      renderCell: (params) => <span>{params.row.role?.name || 'N/A'}</span>,
-    },
-    {
-      field: 'format',
-      headerName: 'Format',
-      disableColumnMenu: true,
-      flex: 2,
-      renderCell: (params) => (
-        <span>{formats.find((format) => format.id === params.row.format)?.name}</span>
-      ),
-    },
-    {
-      field: 'username',
-      headerName: 'Creator',
-      disableColumnMenu: true,
-      flex: 2,
-    },
-    {
-      field: 'published_date',
-      headerName: 'Published',
-      disableColumnMenu: true,
-      flex: 2,
-      renderCell: (params) => (
-        <span>
-          {params.row.published_date ? new Date(params.row.published_date).toLocaleString() : 'N/A'}
-        </span>
-      ),
-    },
-  ]
+  const withoutFormatFilter = decks.filter((deck) =>
+    matchesPublishedFilters(deck, filters, { ignoreFormat: true })
+  )
+  const shown = withoutFormatFilter
+    .filter((deck) => matchesPublishedFilters(deck, filters))
+    .sort(comparePublishedDecks(sort))
+  const pageCount = Math.ceil(shown.length / PAGE_SIZE)
+  const onPage = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const formatName = (id: string) => formats.find((format) => format.id === id)?.name ?? id
 
   return (
-    <Root>
-      <DeckFilter onFilterChanged={setFilter} filterState={filter} />
-      <Paper className={classes.table}>
-        <DataGrid
-          disableRowSelectionOnClick
-          columns={columns}
-          rows={sortedDecks}
-          pageSizeOptions={[50]}
-          initialState={{
-            pagination: { paginationModel: { pageSize: 50 } },
-          }}
-          autoHeight
-          density="compact"
-          columnVisibilityModel={{
-            format: isMdOrBigger,
-            username: isMdOrBigger,
-            published_date: isMdOrBigger,
-          }}
+    <Box sx={{ pb: 4, maxWidth: 1400, mx: 'auto', px: 1 }}>
+      <Stack spacing={2}>
+        <Typography variant="h4">Decks</Typography>
+        <DeckFilterPanel
+          query={filters.query}
+          onQueryChange={(query) => setFilters({ ...filters, query })}
+          placeholder="Search by name, stronghold, role or creator"
+          filterCount={activeFilterCount({ ...filters, query: '' })}
+          filterControls={
+            <DeckListFilters
+              filters={filters}
+              onFiltersChange={setFilters}
+              formatOptions={formatOptions(
+                formats,
+                decks.map((deck) => deck.format),
+                withoutFormatFilter.map((deck) => deck.format)
+              )}
+              sort={sort}
+              sortOptions={PUBLISHED_DECK_SORTS}
+              onSortChange={setSort}
+              stacked={!isSmOrBigger}
+            />
+          }
+          showFilters={decks.length > 0}
+          shownCount={shown.length}
         />
-      </Paper>
-    </Root>
+        <Typography color="text.secondary">
+          {isPending
+            ? 'Loading decks…'
+            : shown.length === decks.length
+              ? `${decks.length} ${decks.length === 1 ? 'deck' : 'decks'}`
+              : `${shown.length} of ${decks.length} decks`}
+        </Typography>
+        {decks.length > 0 && shown.length === 0 && (
+          <Paper variant="outlined" sx={{ p: 3, textAlign: 'center' }}>
+            <Typography gutterBottom>No decks match these filters.</Typography>
+            <Button color="secondary" onClick={() => setFilters(NO_FILTERS)}>
+              Clear Filters
+            </Button>
+          </Paper>
+        )}
+        {onPage.length > 0 && (
+          <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+            <List disablePadding>
+              {onPage.map((deck) => {
+                const by = [deck.username, publishedOn(deck)]
+                return (
+                  <DeckRow
+                    key={deck.id}
+                    href={`/decks/${deck.id}`}
+                    name={
+                      <>
+                        {deck.name || 'Untitled Deck'}
+                        <Typography component="span" variant="body2" color="text.secondary">
+                          {' '}
+                          v{deck.version_number}
+                        </Typography>
+                      </>
+                    }
+                    primaryClan={deck.primary_clan}
+                    secondaryClan={deck.secondary_clan}
+                    details={[formatName(deck.format), deck.stronghold?.name, deck.role?.name]
+                      .filter(Boolean)
+                      .join(', ')}
+                    badges={
+                      !isSmOrBigger && (
+                        <Typography variant="body2" color="text.secondary" noWrap>
+                          {by.join(', ')}
+                        </Typography>
+                      )
+                    }
+                    trailing={
+                      isSmOrBigger && (
+                        <Box sx={{ textAlign: 'right', minWidth: 120 }}>
+                          <Typography variant="body2">{deck.username}</Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {publishedOn(deck)}
+                          </Typography>
+                        </Box>
+                      )
+                    }
+                    compact={!isSmOrBigger}
+                  />
+                )
+              })}
+            </List>
+          </Paper>
+        )}
+        {pageCount > 1 && (
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+            <Pagination
+              count={pageCount}
+              page={page}
+              onChange={(_, value) => {
+                setPage(value)
+                window.scrollTo(0, 0)
+              }}
+              color="secondary"
+              siblingCount={isSmOrBigger ? 1 : 0}
+            />
+          </Box>
+        )}
+      </Stack>
+    </Box>
   )
 }

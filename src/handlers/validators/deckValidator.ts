@@ -1,6 +1,7 @@
-import { CardWithVersions, Format } from '@5rdb/api'
+import { CardWithVersions, Decklist, DeckValidation, Format } from '@5rdb/api'
 import lodash from 'lodash'
-import { getAllCards, getAllCardsInPacks, getAllFormats } from '../../gateways/storage/index'
+import { getValidationData } from './validationData'
+import { copyLimit, isAllowedInFormat, isInCardPool, roleElements } from './cardLegality'
 
 export type CardWithQuantity = CardWithVersions & {
   quantity: number
@@ -54,11 +55,13 @@ type DeckCards = {
   allDeckCards: CardWithQuantity[]
 }
 
-function extractPrimaryClan(
+// Skirmish decks have no stronghold, so their clan comes from the dynasty cards
+function deriveClans(
   format: string,
   stronghold: CardWithQuantity | null,
-  dynastyCards: CardWithQuantity[]
-): string {
+  dynastyCards: CardWithQuantity[],
+  conflictCards: CardWithQuantity[]
+): { primaryClan: string; secondaryClan: string } {
   let primaryClan = ''
   if (format !== 'skirmish') {
     primaryClan = stronghold?.faction && stronghold.faction !== 'neutral' ? stronghold.faction : ''
@@ -66,10 +69,15 @@ function extractPrimaryClan(
   if (primaryClan === '') {
     primaryClan = dynastyCards.filter((c) => c.faction !== 'neutral')[0]?.faction || ''
   }
-  return primaryClan
+  const secondaryClan =
+    conflictCards.find((c) => c.faction !== primaryClan && c.faction !== 'neutral')?.faction || ''
+  return { primaryClan, secondaryClan }
 }
 
-function splitCardsToDecks(cards: Record<string, number>, allCards: CardWithVersions[]): DeckCards {
+function splitCardsToDecks(
+  cards: Record<string, number>,
+  allCards: readonly CardWithVersions[]
+): DeckCards {
   const strongholds: CardWithQuantity[] = []
   const roles: CardWithQuantity[] = []
   const provinces: CardWithQuantity[] = []
@@ -165,13 +173,34 @@ function splitDynastyCards(cards: CardWithQuantity[]): DynastyCards {
   }
 }
 
-function validateDecklist(
-  stats: DeckStatistics,
-  allDeckCards: CardWithQuantity[],
-  dynastyCards: CardWithQuantity[],
-  conflictCards: CardWithQuantity[]
-): string[] {
+function countCopies(cards: CardWithQuantity[]): number {
+  return cards.reduce((sum, card) => sum + card.quantity, 0)
+}
+
+const SKIRMISH_OWN_ERRORS = ['province', 'stronghold', 'role']
+
+function validateDecklist(stats: DeckStatistics, allDeckCards: CardWithQuantity[]): string[] {
   const validationErrors: string[] = []
+  const tooManyCopies = allDeckCards.filter((c) => c.quantity > copyLimit(c, stats.format))
+  if (tooManyCopies.length > 0) {
+    validationErrors.push(
+      `The deck contains more copies than allowed of: ${tooManyCopies
+        .map((c) => `${c.name} (at most ${copyLimit(c, stats.format)})`)
+        .join(', ')}`
+    )
+  }
+  const notAllowed = allDeckCards.filter(
+    (c) =>
+      !isAllowedInFormat(c, stats.format) &&
+      !(stats.format === 'skirmish' && SKIRMISH_OWN_ERRORS.includes(c.type))
+  )
+  if (notAllowed.length > 0) {
+    validationErrors.push(
+      `The deck contains cards that aren't allowed in the format: ${notAllowed
+        .map((c) => c.name)
+        .join(', ')}`
+    )
+  }
   allDeckCards
     .filter((c) => c.role_restrictions.length > 0)
     .forEach((c) => {
@@ -243,34 +272,29 @@ function validateDecklist(
     if (stats.numberOfRallyCards > 5) {
       validationErrors.push(`The deck contains more than 5 Rally cards.`)
     }
-    const splashBannedCards = conflictCards.filter(
-      (c) => c.splash_banned_in && c.splash_banned_in.length > 0 && c.faction !== stats.primaryClan
-    )
-    if (splashBannedCards.length > 0) {
-      validationErrors.push(
-        `The deck contains splash banned cards: ${splashBannedCards.map((c) => c.name).join(', ')}`
-      )
-    }
   }
 
+  const provinceCount = countCopies(stats.provinces)
+  const strongholdCount = countCopies(stats.strongholds)
+  const roleCount = countCopies(stats.roles)
   if (stats.format === 'skirmish') {
-    if (stats.provinces.length > 0) {
-      validationErrors.push(`Roles are not allowed in Skirmish Format.`)
+    if (provinceCount > 0) {
+      validationErrors.push(`Provinces are not allowed in Skirmish Format.`)
     }
-    if (stats.strongholds.length > 0) {
+    if (strongholdCount > 0) {
       validationErrors.push(`Strongholds are not allowed in Skirmish Format.`)
     }
-    if (stats.roles.length > 0) {
+    if (roleCount > 0) {
       validationErrors.push(`Roles are not allowed in Skirmish Format.`)
     }
   } else {
-    if (stats.provinces.length !== 5) {
+    if (provinceCount !== 5) {
       validationErrors.push(`A deck must contain exactly 5 provinces.`)
     }
-    if (stats.strongholds.length !== 1) {
+    if (strongholdCount !== 1) {
       validationErrors.push(`A deck must contain exactly 1 stronghold.`)
     }
-    if (stats.roles.length > 1) {
+    if (roleCount > 1) {
       validationErrors.push(`A deck may contain only 1 role.`)
     }
     const singleElementProvinces = stats.provinces.filter(
@@ -323,17 +347,11 @@ export const cardsThatModifyInfluence: { id: string; modifier: number }[] = [
 function createDeckStatistics(
   cards: Record<string, number>,
   format: Format,
-  allCardsWithVersions: CardWithVersions[]
+  allCardsWithVersions: readonly CardWithVersions[]
 ): DeckStatistics {
   const formatId = format.id
   const { strongholds, provinces, roles, conflictCards, dynastyCards, allDeckCards } =
     splitCardsToDecks(cards || {}, allCardsWithVersions)
-  const allIllegalCardIds = allCardsWithVersions
-    .filter((c) => !c.versions.some((v) => (format.legal_packs || []).includes(v.pack_id)))
-    .map((c) => c.id)
-  const allRotatedCardIds = allCardsWithVersions
-    .filter((c) => !c.versions.some((v) => !v.rotated))
-    .map((c) => c.id)
   const dynastyCardsWrapper = splitDynastyCards(dynastyCards)
   const conflictCardsWrapper = splitConflictCards(conflictCards)
   const stronghold = strongholds.length > 0 ? strongholds[0] : null
@@ -351,26 +369,25 @@ function createDeckStatistics(
     .map((card) => card.modifier * cards[card.id])
     .reduce((a, b) => a + b, 0)
   const maxInfluence = baseInfluence + extraInfluenceFromRole + extraInfluenceFromCards
-  const roleElements =
-    role?.traits?.filter((trait) =>
-      ['air', 'earth', 'fire', 'water', 'void', 'seeker', 'keeper'].includes(trait)
-    ) || []
+  const roleElementsOfDeck = roleElements(role)
   const isSeeker = role?.traits?.some((trait) => trait === 'seeker') || false
   const numberOfRallyCards = dynastyCards
     .filter((c) => c.text?.includes('Rally.'))
     .map((c) => c.quantity)
     .reduce((a, b) => a + b, 0)
-  const primaryClan = extractPrimaryClan(format.id, stronghold, dynastyCards)
-  const secondaryClan =
-    conflictCards.find((c) => c.faction !== primaryClan && c.faction !== 'neutral')?.faction || ''
+  const { primaryClan, secondaryClan } = deriveClans(
+    format.id,
+    stronghold,
+    dynastyCards,
+    conflictCards
+  )
   const usedInfluence = conflictCards
     .filter((c) => c.faction !== primaryClan)
     .map((c) => (c.influence_cost || 0) * c.quantity)
     .reduce((a, b) => a + b, 0)
   const bannedCards = allDeckCards.filter((c) => c.banned_in?.includes(formatId))
   const restrictedCards = allDeckCards.filter((c) => c.restricted_in?.includes(formatId))
-  const illegalCards = allDeckCards.filter((c) => allIllegalCardIds.includes(c.id))
-  const rotatedCards = allDeckCards.filter((c) => allRotatedCardIds.includes(c.id))
+  const rotatedCards = allDeckCards.filter((c) => !isInCardPool(c, format))
 
   const deckMaximum =
     formatId === 'skirmish' ? 35 : formatId === 'obsidian' ? 45 + numberOfRallyCards : 45
@@ -391,7 +408,7 @@ function createDeckStatistics(
     dynastyCards: dynastyCardsWrapper,
     conflictCards: conflictCardsWrapper,
     isSeeker: isSeeker,
-    roleElements: roleElements,
+    roleElements: roleElementsOfDeck,
     deckMaximum: deckMaximum,
     conflictDeckMinimum: deckMinimum,
     dynastyDeckMinimum: dynastyDeckMinimum,
@@ -401,33 +418,20 @@ function createDeckStatistics(
     secondaryClan: secondaryClan,
     bannedCards: bannedCards,
     restrictedCards: restrictedCards,
-    rotatedCards:
-      formatId === 'emerald' ? lodash.uniq([...illegalCards, ...rotatedCards]) : illegalCards,
+    rotatedCards: rotatedCards,
     validationErrors: [],
   }
 
-  stats.validationErrors = validateDecklist(stats, allDeckCards, dynastyCards, conflictCards)
+  stats.validationErrors = validateDecklist(stats, allDeckCards)
 
   return stats
 }
 
-export async function isDeckValid(
+export async function validateDeck(
   cards: Record<string, number>,
   formatId: string
-): Promise<{ valid: boolean; errors: string[] }> {
-  const allCards = await getAllCards()
-  const allFormats = await getAllFormats()
-  const allCardsWithVersions: CardWithVersions[] = allCards.map((card) => ({
-    ...card,
-    versions: [],
-  }))
-
-  const allCardsInPacks = await getAllCardsInPacks()
-  allCardsInPacks.forEach((cardInPack) =>
-    allCardsWithVersions
-      .find((card) => card.id === cardInPack.card_id)
-      ?.versions.push({ ...cardInPack })
-  )
+): Promise<DeckValidation> {
+  const { cards: allCardsWithVersions, formats: allFormats } = await getValidationData()
   const format = allFormats.find((format) => format.id === formatId)
   if (!format) {
     return {
@@ -435,9 +439,49 @@ export async function isDeckValid(
       errors: ['Illegal format supplied'],
     }
   }
-  const { validationErrors } = createDeckStatistics(cards, format, allCardsWithVersions)
+  const cardsInDeck = Object.fromEntries(
+    Object.entries(cards).filter(([, quantity]) => quantity > 0)
+  )
+  const stats = createDeckStatistics(cardsInDeck, format, allCardsWithVersions)
+  const validationErrors = stats.validationErrors
   return {
     valid: validationErrors.length === 0,
     errors: validationErrors,
+    statistics: {
+      influence: { used: stats.usedInfluence, maximum: stats.maxInfluence },
+      dynastyDeck: {
+        size: stats.dynastyCards.size,
+        minimum: stats.dynastyDeckMinimum,
+        maximum: stats.deckMaximum,
+      },
+      conflictDeck: {
+        size: stats.conflictCards.size,
+        minimum: stats.conflictDeckMinimum,
+        maximum: stats.deckMaximum,
+      },
+    },
+    primary_clan: stats.primaryClan,
+    secondary_clan: stats.secondaryClan,
   }
+}
+
+export async function deckClans(
+  cards: Record<string, number>,
+  formatId: string
+): Promise<Partial<Pick<Decklist, 'primary_clan' | 'secondary_clan'>>> {
+  const { cards: allCardsWithVersions, formats } = await getValidationData()
+  if (!formats.some((format) => format.id === formatId)) {
+    return {}
+  }
+  const { strongholds, dynastyCards, conflictCards } = splitCardsToDecks(
+    cards,
+    allCardsWithVersions
+  )
+  const { primaryClan, secondaryClan } = deriveClans(
+    formatId,
+    strongholds[0] ?? null,
+    dynastyCards,
+    conflictCards
+  )
+  return { primary_clan: primaryClan, secondary_clan: secondaryClan }
 }

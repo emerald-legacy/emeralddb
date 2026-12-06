@@ -9,19 +9,22 @@ import {
   FormControlLabel,
   Grid,
   Paper,
+  Stack,
   TextField,
   useMediaQuery,
 } from '@mui/material'
-import min from 'lodash/min'
 import { useState, useMemo, type JSX } from 'react'
-import { useUiStore } from '../../providers/UiStoreProvider'
+import { type UiStore, useUiStore } from '../../providers/UiStoreProvider'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { applyFilters, CardFilter, FilterState } from '../CardFilter'
+import { useCopyLimits, useFormatLegality } from '../../hooks/useFormatLegality'
+import type { CardPool } from '../../hooks/useCardPool'
 import { ColumnData, TableCardData, VirtualizedCardTable } from './VirtualizedCardTable'
 import Autocomplete from '@mui/material/Autocomplete'
 import { CardQuantitySelector } from './CardQuantitySelector'
 import { CardImageOrText } from '../card/CardImageOrText'
 import { CardInformation } from '../card/CardInformation'
+import { withCardQuantity } from './cardQuantities'
 
 function initialFilter(primaryClan: string | undefined, format: string): FilterState {
   const sides = ['dynasty', 'conflict']
@@ -38,12 +41,12 @@ function initialFilter(primaryClan: string | undefined, format: string): FilterS
     sides: sides,
     text: '',
     traits: [],
-    action: '',
-    keyword: '',
+    actions: [],
+    keywords: [],
     elements: [],
     roleRestrictions: [],
     cycles: [],
-    numericValues: [],
+    stats: {},
     format: format,
     restricted: 'true',
     banned: 'false',
@@ -84,7 +87,7 @@ function VirtualizedCardImages(props: {
   tableData: TableCardData[]
   isSmOrSmaller: boolean
   format: string
-  validCardVersionForFormat: (cardId: string, formatId: string) => any
+  validCardVersionForFormat: UiStore['validCardVersionForFormat']
   onCardClick: (cardId: string) => void
 }): JSX.Element {
   return (
@@ -98,14 +101,7 @@ function VirtualizedCardImages(props: {
         }}
       >
         {props.tableData.map((card) => (
-          <Box
-            key={card.nameFactionType.cardId}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
-          >
+          <Stack key={card.nameFactionType.cardId} sx={{ alignItems: 'center' }}>
             <CardImageOrText
               cardId={card.nameFactionType.cardId}
               cardVersion={props.validCardVersionForFormat(
@@ -125,11 +121,12 @@ function VirtualizedCardImages(props: {
             >
               <CardQuantitySelector
                 deckLimit={card.quantityForId.deckLimit}
+                title={card.quantityForId.title}
                 quantity={card.quantityForId.quantity}
                 onQuantityChange={card.quantityForId.onQuantityChange}
               />
             </Box>
-          </Box>
+          </Stack>
         ))}
       </Box>
     </Box>
@@ -142,24 +139,24 @@ export function BuilderCardList(props: {
   onCardChange: (newCards: Record<string, number>) => void
   showAllCards: boolean
   setShowAllCards: (show: boolean) => void
+  pool: CardPool
   format: string
   primaryClan: string | undefined
 }): JSX.Element {
-  const { traits, relevantFormats, validCardVersionForFormat, cards } = useUiStore()
+  const { traits, validCardVersionForFormat, cards } = useUiStore()
   const [filter, setFilter] = useState<FilterState | undefined>(
     initialFilter(props.primaryClan, props.format)
   )
-  const [selectedCards] = useState<Record<string, number>>(props.selectedCards)
+  const formatLegality = useFormatLegality(filter?.format || undefined)
   const isSmOrSmaller = useMediaQuery('(max-width:600px)')
   const [showTraits, setShowTraits] = useState(true)
-  const [showFilters, setShowFilters] = useState(true)
   const [sortMode, setSortMode] = useState<SortMode>(SortMode.COST)
   const [displayMode, setDisplayMode] = useState<DisplayMode>(DisplayMode.LIST)
   const [order, setOrder] = useState<'Ascending' | 'Descending'>('Ascending')
   const [modalCard, setModalCard] = useState<CardWithVersions | undefined>(undefined)
   const [cardModalOpen, setCardModalOpen] = useState(false)
 
-  const defaultDeckLimit = props.format === 'skirmish' || props.format === 'obsidian' ? 2 : 3
+  const copiesOf = useCopyLimits(props.format)
 
   function sortCards(cards: CardWithVersions[]): CardWithVersions[] {
     return cards.sort((cardA, cardB) => {
@@ -210,18 +207,13 @@ export function BuilderCardList(props: {
   const filteredAndSortedCards = useMemo(() => {
     let filtered = props.prefilteredCards
     if (filter) {
-      filtered = applyFilters(props.prefilteredCards, relevantFormats, filter)
+      filtered = applyFilters(props.prefilteredCards, formatLegality.data?.cards, filter)
     }
     return sortCards(filtered)
-  }, [props.prefilteredCards, relevantFormats, filter, sortMode, order])
+  }, [props.prefilteredCards, formatLegality.data, filter, sortMode, order])
 
   function changeCardQuantity(cardId: string, quantity: number) {
-    if (quantity > 0) {
-      selectedCards[cardId] = quantity
-    } else {
-      delete selectedCards[cardId]
-    }
-    props.onCardChange(selectedCards)
+    props.onCardChange(withCardQuantity(props.selectedCards, cardId, quantity))
   }
 
   const handleImageClick = (cardId: string) => {
@@ -240,7 +232,7 @@ export function BuilderCardList(props: {
           <CardInformation cardWithVersions={modalCard} clickable currentVersion={cardVersion} />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCardModalOpen(false)} variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setCardModalOpen(false)}>
             Close
           </Button>
         </DialogActions>
@@ -249,10 +241,12 @@ export function BuilderCardList(props: {
   }
 
   const tableData: TableCardData[] = filteredAndSortedCards.map((card) => {
+    const { limit, title } = props.pool.copyLimit(card.id, copiesOf(card))
     return {
       quantityForId: {
-        quantity: selectedCards[card.id] || 0,
-        deckLimit: min([card.deck_limit, defaultDeckLimit]) || defaultDeckLimit,
+        quantity: props.selectedCards[card.id] || 0,
+        deckLimit: limit,
+        title,
         onQuantityChange: (newQuantity: number) => changeCardQuantity(card.id, newQuantity),
       },
       nameFactionType: {
@@ -362,14 +356,12 @@ export function BuilderCardList(props: {
 
   return (
     <>
-      {showFilters && (
-        <CardFilter
-          onFilterChanged={(filter) => updateFilter(filter)}
-          filterState={filter}
-          deckbuilder
-        />
-      )}
-      <Paper style={{ padding: '10px 16px', marginTop: showFilters ? 8 : 0 }}>
+      <CardFilter
+        onFilterChanged={(filter) => updateFilter(filter)}
+        filterState={filter}
+        deckbuilder
+      />
+      <Paper style={{ padding: '10px 16px', marginTop: 8 }}>
         <Grid container spacing={1.5}>
           <Grid size={{ xs: 12, md: 4 }}>
             <Autocomplete
@@ -387,39 +379,6 @@ export function BuilderCardList(props: {
                 <TextField {...params} size="small" label="Display Mode" variant="outlined" />
               )}
               onChange={(e, value) => setDisplayMode(value?.mode || DisplayMode.LIST)}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
-            {showFilters ? (
-              <Button
-                variant="contained"
-                color="secondary"
-                fullWidth
-                onClick={() => setShowFilters(false)}
-              >
-                Hide Filters
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                color="secondary"
-                fullWidth
-                onClick={() => setShowFilters(true)}
-              >
-                Show Filters
-              </Button>
-            )}
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={props.showAllCards}
-                  onChange={(e) => props.setShowAllCards(e.target.checked)}
-                  name="checkedA"
-                />
-              }
-              label="Show Illegal Cards"
             />
           </Grid>
           <Grid size={{ xs: 12, md: 4 }}>
@@ -452,11 +411,34 @@ export function BuilderCardList(props: {
               onChange={(e, value) => setOrder(value === 'Descending' ? 'Descending' : 'Ascending')}
             />
           </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={props.showAllCards}
+                  onChange={(e) => props.setShowAllCards(e.target.checked)}
+                  name="checkedA"
+                />
+              }
+              label="Show Illegal Cards"
+            />
+            {props.pool.available && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={props.pool.onlyCollection}
+                    onChange={(e) => props.pool.setOnlyCollection(e.target.checked)}
+                  />
+                }
+                label="Only My Collection"
+              />
+            )}
+          </Grid>
           {!isSmOrSmaller && displayMode === DisplayMode.LIST && (
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
               {showTraits ? (
                 <Button
-                  variant="contained"
+                  variant="outlined"
                   color="secondary"
                   fullWidth
                   onClick={() => setShowTraits(false)}
@@ -465,7 +447,7 @@ export function BuilderCardList(props: {
                 </Button>
               ) : (
                 <Button
-                  variant="contained"
+                  variant="outlined"
                   color="secondary"
                   fullWidth
                   onClick={() => setShowTraits(true)}

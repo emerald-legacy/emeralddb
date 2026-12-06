@@ -24,20 +24,20 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
   async function reformatContent(asciiDoc: string) {
     const convertedHtml = (await convert(asciiDoc))
       .toString()
-      .replaceAll('[Air]', '<span class=\"icon icon-element-air\"></span>')
-      .replaceAll('[Earth]', '<span class=\"icon icon-element-earth\"></span>')
-      .replaceAll('[Fire]', '<span class=\"icon icon-element-fire\"></span>')
-      .replaceAll('[Void]', '<span class=\"icon icon-element-void\"></span>')
-      .replaceAll('[Water]', '<span class=\"icon icon-element-water\"></span>')
-      .replaceAll('class="emeralddbsm">&#59648;', 'class=\"icon icon-conflict-military\">')
-      .replaceAll('class="emeralddbsm">&#59649;', 'class=\"icon icon-conflict-political\">')
-      .replaceAll('class="emeralddb">&#59655;', 'class=\"icon icon-clan-crab\"')
-      .replaceAll('class="emeralddb">&#59656;', 'class=\"icon icon-clan-crane\"')
-      .replaceAll('class="emeralddb">&#59657;', 'class=\"icon icon-clan-dragon\"')
-      .replaceAll('class="emeralddb">&#59658;', 'class=\"icon icon-clan-lion\"')
-      .replaceAll('class="emeralddb">&#59659;', 'class=\"icon icon-clan-phoenix\"')
-      .replaceAll('class="emeralddb">&#59660;', 'class=\"icon icon-clan-scorpion\"')
-      .replaceAll('class="emeralddb">&#59661;', 'class=\"icon icon-clan-unicorn\"')
+      .replaceAll('[Air]', '<span class="icon icon-element-air"></span>')
+      .replaceAll('[Earth]', '<span class="icon icon-element-earth"></span>')
+      .replaceAll('[Fire]', '<span class="icon icon-element-fire"></span>')
+      .replaceAll('[Void]', '<span class="icon icon-element-void"></span>')
+      .replaceAll('[Water]', '<span class="icon icon-element-water"></span>')
+      .replaceAll('class="emeralddbsm">&#59648;', 'class="icon icon-conflict-military">')
+      .replaceAll('class="emeralddbsm">&#59649;', 'class="icon icon-conflict-political">')
+      .replaceAll('class="emeralddb">&#59655;', 'class="icon icon-clan-crab"')
+      .replaceAll('class="emeralddb">&#59656;', 'class="icon icon-clan-crane"')
+      .replaceAll('class="emeralddb">&#59657;', 'class="icon icon-clan-dragon"')
+      .replaceAll('class="emeralddb">&#59658;', 'class="icon icon-clan-lion"')
+      .replaceAll('class="emeralddb">&#59659;', 'class="icon icon-clan-phoenix"')
+      .replaceAll('class="emeralddb">&#59660;', 'class="icon icon-clan-scorpion"')
+      .replaceAll('class="emeralddb">&#59661;', 'class="icon icon-clan-unicorn"')
 
     const splitted = convertedHtml.split('<div id="preamble">')
     const tableOfContents = splitted[0]
@@ -49,15 +49,24 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
   useEffect(() => {
     const myRequest = new Request(asciiDocUrl)
     fetch(myRequest)
-      .then((resp) => resp.text())
+      .then((resp) => {
+        if (!resp.ok) {
+          throw new Error(`The rules answered ${resp.status}`)
+        }
+        return resp.text()
+      })
       .then((text) => reformatContent(text))
+      .catch(() => {
+        setToc('')
+        setContent("The rules couldn't be loaded. Please use the PDF version.")
+      })
   }, [])
 
   const TableOfContents = () => <div dangerouslySetInnerHTML={{ __html: toc }} />
 
   return (
-    <Grid container spacing={3} sx={{ flexDirection: isSmOrBigger ? 'row' : 'column-reverse' }}>
-      <Grid size={{ sm: 8 }}>
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, sm: 8 }} sx={{ order: { xs: 2, sm: 1 } }}>
         <Box
           style={{ maxHeight: isSmOrBigger ? '93vh' : '85vh', overflow: 'auto' }}
           sx={{
@@ -80,7 +89,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
           <div dangerouslySetInnerHTML={{ __html: content }} />
         </Box>
       </Grid>
-      <Grid size={{ sm: 4 }}>
+      <Grid size={{ xs: 12, sm: 4 }} sx={{ order: { xs: 1, sm: 2 } }}>
         <Box
           sx={{
             p: 1,
@@ -92,7 +101,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
                 variant="extended"
                 color={'secondary'}
                 onClick={() => setShowTable(true)}
-                style={{ position: 'absolute' }}
+                sx={{ position: 'fixed', bottom: 16, right: 16 }}
               >
                 <TocIcon style={{ marginRight: '10px' }} />
                 Table of Contents
@@ -102,7 +111,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
                   <TableOfContents />
                 </DialogContent>
                 <DialogActions>
-                  <Button onClick={() => setShowTable(false)} color="secondary">
+                  <Button variant="outlined" color="secondary" onClick={() => setShowTable(false)}>
                     Close
                   </Button>
                 </DialogActions>

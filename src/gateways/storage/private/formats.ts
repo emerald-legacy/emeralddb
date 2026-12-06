@@ -1,15 +1,17 @@
-import { pg } from './pg'
-import { Format } from '@5rdb/api'
+import { db } from './transaction'
+import { Format, FormatInput } from '@5rdb/api'
 
 export const TABLE = 'formats'
 
 export async function getAllFormats(): Promise<Format[]> {
-  return pg(TABLE).select()
+  return db()(TABLE).select()
 }
 
-export async function insertOrUpdateFormat(format: Format): Promise<Format> {
-  const insert = pg(TABLE).insert({ ...format })
-  const update = pg.queryBuilder().update({ ...format })
-  const result = await pg.raw(`? ON CONFLICT ("id") DO ? returning *`, [insert, update])
-  return result.rows[0]
+export async function insertOrUpdateFormat(format: FormatInput): Promise<Format> {
+  const [row] = await db()(TABLE)
+    .insert({ ...format })
+    .onConflict('id')
+    .merge()
+    .returning('*')
+  return row
 }

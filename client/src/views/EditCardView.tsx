@@ -1,27 +1,24 @@
 import { useParams } from 'react-router'
-import { EmptyState } from '../components/EmptyState'
 import { Loading } from '../components/Loading'
 import { RequestError } from '../components/RequestError'
 import { useCard } from '../hooks/useCard'
 import { CardEditor } from '../components/forms/CardEditor'
+import { errorMessage } from '../api'
 
 import type { JSX } from 'react'
 
 export function EditCardView(): JSX.Element {
   const params = useParams<{ id: string }>()
-  const [data] = useCard(params.id!)
+  const query = useCard(params.id!)
 
-  if (data.loading) {
+  if (query.isPending) {
     return <Loading />
   }
-  if (data.error) {
-    return <RequestError requestError={data.error} />
-  }
-  if (data.data == null) {
-    return <EmptyState />
+  if (query.isError) {
+    return <RequestError requestError={errorMessage(query.error)} />
   }
 
-  const card = data.data
+  const card = query.data
 
   return <CardEditor existingCard={card} editMode />
 }

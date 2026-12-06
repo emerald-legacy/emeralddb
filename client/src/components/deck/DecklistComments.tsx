@@ -1,14 +1,15 @@
 import { useDecklistComments } from '../../hooks/useDecklistComments'
 import { Loading } from '../Loading'
 import { RequestError } from '../RequestError'
-import { EmptyState } from '../EmptyState'
-import { Button, Grid, TextField, Typography } from '@mui/material'
+import { Box, Button, Grid, Stack, TextField, Typography } from '@mui/material'
 import { DecklistCommentWithUser } from '@5rdb/api'
 import { DecklistComment } from './DecklistComment'
 import { useState, type JSX } from 'react'
 import { useSnackbar } from 'notistack'
 import ReplyIcon from '@mui/icons-material/Reply'
-import { privateApi } from '../../api'
+import { errorMessage, privateApi, refreshCache } from '../../api'
+import { ResourceQueries } from '../../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCurrentUser } from '../../providers/UserProvider'
 
 export type DecklistCommentWithChildren = DecklistCommentWithUser & {
@@ -21,19 +22,18 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   const [newComment, setNewComment] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const { enqueueSnackbar } = useSnackbar()
-  const [data, fetchData] = useDecklistComments(props.decklistId)
-  if (data.loading) {
+  const query = useDecklistComments(props.decklistId)
+  const queryClient = useQueryClient()
+  if (query.isPending) {
     return <Loading />
   }
-  if (data.error) {
-    return <RequestError requestError={data.error} />
-  }
-  if (data.data == null) {
-    return <EmptyState />
+  if (query.isError) {
+    return <RequestError requestError={errorMessage(query.error)} />
   }
 
   function createCommentTree(comments: DecklistCommentWithUser[]): DecklistCommentWithChildren[] {
-    const allComments = comments.sort(
+    // A copy: React Query's cached data must not be sorted in place
+    const allComments = [...comments].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     )
 
@@ -58,23 +58,31 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
       )
     }
 
-    console.log(parentComments)
     return parentComments
   }
 
-  const comments = data.data
+  const comments = query.data
   const commentsWithChildren = createCommentTree(comments)
+
+  // The browser's copy first, otherwise the refetch gets the stale one
+  function refreshComments() {
+    void refreshCache(`/decklists/${props.decklistId}/comments`).then(() =>
+      queryClient.invalidateQueries({
+        queryKey: ResourceQueries.decklistComments(props.decklistId),
+      })
+    )
+  }
 
   function createComment() {
     setIsSaving(true)
     privateApi.Comment.create({
+      decklistId: props.decklistId,
       body: {
         comment: newComment,
-        decklist_id: props.decklistId,
       },
     })
       .then(() => {
-        fetchData()
+        refreshComments()
         enqueueSnackbar('Successfully created comment!', { variant: 'success' })
         setIsEditMode(false)
         setNewComment('')
@@ -86,13 +94,8 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   }
 
   return (
-    <Grid container spacing={1}>
-      <Grid size={12}>
-        <Typography>
-          <b>Comments:</b>
-        </Typography>
-      </Grid>
-      <Grid hidden={!isLoggedIn()} size={12}>
+    <Stack spacing={1}>
+      <Box hidden={!isLoggedIn()}>
         {isEditMode ? (
           <Grid container spacing={1}>
             <Grid size={12}>
@@ -108,7 +111,8 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
             </Grid>
             <Grid size={6}>
               <Button
-                variant="contained"
+                variant="outlined"
+                color="secondary"
                 onClick={() => {
                   setIsEditMode(false)
                   setNewComment('')
@@ -144,12 +148,17 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
             Create New Comment
           </Button>
         )}
-      </Grid>
+      </Box>
+      {commentsWithChildren.length === 0 && (
+        <Typography color="text.secondary">No comments yet.</Typography>
+      )}
       {commentsWithChildren.map((comment) => (
-        <Grid key={comment.id} size={12}>
-          <DecklistComment comment={comment} onCommentsChange={() => fetchData()} />
-        </Grid>
+        <DecklistComment
+          key={comment.id}
+          comment={comment}
+          onCommentsChange={() => refreshComments()}
+        />
       ))}
-    </Grid>
+    </Stack>
   )
 }

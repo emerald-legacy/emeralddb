@@ -1,6 +1,6 @@
 import { Card, CardInPack, CardWithVersions } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
-import { Box, Typography, Grid } from '@mui/material'
+import { Box, Typography, Grid, Stack } from '@mui/material'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { getColorForFactionId } from '../../utils/factionUtils'
@@ -22,7 +22,7 @@ const classes = {
   block: `${PREFIX}-block`,
 }
 
-const StyledBox = styled(Box)(() => ({
+const StyledStack = styled(Stack)(() => ({
   [`& .${classes.clanMon}`]: {
     width: 60,
     height: 60,
@@ -53,11 +53,11 @@ const StyledBox = styled(Box)(() => ({
 }))
 
 export function FormattedValueOrCrossedOut(props: {
-  value: string | undefined
+  value: string | number | null
   label: string
   icon?: string
 }): JSX.Element {
-  if (props.value === undefined || props.value === null || props.value.trim() === '') {
+  if (props.value === null || String(props.value).trim() === '') {
     return (
       <Typography className={classes.crossedOutStats}>
         <b>{props.label}</b>
@@ -73,17 +73,17 @@ export function FormattedValueOrCrossedOut(props: {
   }
 }
 
-const CostElement = (props: { cost: string | undefined }) => {
+const CostElement = (props: { cost: string | null }) => {
   return <FormattedValueOrCrossedOut value={props.cost} label="Cost" />
 }
 
-const MilitaryElement = (props: { military: string | undefined }) => {
+const MilitaryElement = (props: { military: string | null }) => {
   return (
     <FormattedValueOrCrossedOut value={props.military} label="Military" icon="conflict-military" />
   )
 }
 
-const PoliticalElement = (props: { political: string | undefined }) => {
+const PoliticalElement = (props: { political: string | null }) => {
   return (
     <FormattedValueOrCrossedOut
       value={props.political}
@@ -93,7 +93,7 @@ const PoliticalElement = (props: { political: string | undefined }) => {
   )
 }
 
-const MilitaryBonusElement = (props: { militaryBonus: string | undefined }) => {
+const MilitaryBonusElement = (props: { militaryBonus: string | null }) => {
   return (
     <FormattedValueOrCrossedOut
       value={props.militaryBonus}
@@ -103,7 +103,7 @@ const MilitaryBonusElement = (props: { militaryBonus: string | undefined }) => {
   )
 }
 
-const PoliticalBonusElement = (props: { politicalBonus: string | undefined }) => {
+const PoliticalBonusElement = (props: { politicalBonus: string | null }) => {
   return (
     <FormattedValueOrCrossedOut
       value={props.politicalBonus}
@@ -113,28 +113,28 @@ const PoliticalBonusElement = (props: { politicalBonus: string | undefined }) =>
   )
 }
 
-const GloryElement = (props: { glory: number | undefined }) => {
-  return <FormattedValueOrCrossedOut value={props.glory?.toString()} label="Glory" />
+const GloryElement = (props: { glory: number | null }) => {
+  return <FormattedValueOrCrossedOut value={props.glory} label="Glory" />
 }
 
-const StrengthBonusElement = (props: { strengthBonus: string | undefined }) => {
+const StrengthBonusElement = (props: { strengthBonus: string | null }) => {
   return <FormattedValueOrCrossedOut value={props.strengthBonus} label="Strength Bonus" />
 }
 
-const StrengthElement = (props: { strength: string | undefined }) => {
+const StrengthElement = (props: { strength: string | null }) => {
   return <FormattedValueOrCrossedOut value={props.strength} label="Strength" />
 }
 
-const HonorElement = (props: { honor: number | undefined }) => {
-  return <FormattedValueOrCrossedOut value={props.honor?.toString()} label="Honor" />
+const HonorElement = (props: { honor: number | null }) => {
+  return <FormattedValueOrCrossedOut value={props.honor} label="Honor" />
 }
 
-const FateElement = (props: { fate: string | undefined }) => {
-  return <FormattedValueOrCrossedOut value={'+' + props.fate?.toString()} label="Fate" />
+const FateElement = (props: { fate: string | null }) => {
+  return <FormattedValueOrCrossedOut value={props.fate && `+${props.fate}`} label="Fate" />
 }
 
-const InfluenceElement = (props: { influence: number | undefined }) => {
-  return <FormattedValueOrCrossedOut value={props.influence?.toString()} label="Influence" />
+const InfluenceElement = (props: { influence: number | null }) => {
+  return <FormattedValueOrCrossedOut value={props.influence} label="Influence" />
 }
 
 const ElementsElement = (props: { elements: string[] }) => {
@@ -184,7 +184,7 @@ export function CardInformation(props: {
     if (card.type === 'warlord') {
       return (
         <span>
-          <FateElement fate={card.fate + ' / Player'} />
+          <FateElement fate={card.fate === null ? null : `${card.fate} / Player`} />
           <MilitaryElement military={card.military} />
           <PoliticalElement political={card.political} />
           <GloryElement glory={card.glory} />
@@ -213,7 +213,7 @@ export function CardInformation(props: {
         <span>
           <StrengthBonusElement strengthBonus={card.strength_bonus} />
           <HonorElement honor={card.honor} />
-          <FateElement fate={card.fate?.toString()} />
+          <FateElement fate={card.fate === null ? null : String(card.fate)} />
           <InfluenceElement influence={card.influence_pool} />
         </span>
       )
@@ -225,7 +225,7 @@ export function CardInformation(props: {
   }
 
   return (
-    <StyledBox sx={{ border: 'solid 1px', padding: '15px', borderRadius: '3px' }}>
+    <StyledStack sx={{ border: 'solid 1px', padding: '15px', borderRadius: '3px' }}>
       <Grid container className={classes.block}>
         <Grid size={10}>
           <Typography
@@ -249,57 +249,48 @@ export function CardInformation(props: {
           <img src={`/static/svg/clan/${card.faction}.svg`} className={classes.clanMon} />
         </Grid>
       </Grid>
-      <Grid container className={classes.block}>
-        <Grid size={12}>{getCardStatInfo(card)}</Grid>
-      </Grid>
-      <Grid container>
-        <Grid size={12}>
-          <Box
-            sx={{
-              borderLeft: `5px solid ${color}`,
-              paddingLeft: '10px',
-            }}
-          >
-            {textLines.map((line, idx) => (
-              <p key={idx}>
-                <CardText text={line} />
-              </p>
-            ))}
-          </Box>
-        </Grid>
-      </Grid>
-      <Grid container className={classes.block}>
-        <Grid size={12}>
-          <Typography className={classes.deckLabel}>
-            <span>{capitalize(card.side)} Deck</span>
-            {card.side === 'conflict' && (
-              <span>
-                {card.influence_cost === null
-                  ? ' - No Influence Cost'
-                  : ` - Influence Cost: ${card.influence_cost}`}
-              </span>
-            )}
-          </Typography>
-        </Grid>
-      </Grid>
+      <Box className={classes.block}>{getCardStatInfo(card)}</Box>
+      {/* Without this wrapper, the colored bar would also span the paragraphs' outer margins */}
+      <Box>
+        <Box
+          sx={{
+            borderLeft: `5px solid ${color}`,
+            paddingLeft: '10px',
+          }}
+        >
+          {textLines.map((line, idx) => (
+            <p key={idx}>
+              <CardText text={line} />
+            </p>
+          ))}
+        </Box>
+      </Box>
+      <Box className={classes.block}>
+        <Typography className={classes.deckLabel}>
+          <span>{capitalize(card.side)} Deck</span>
+          {card.side === 'conflict' && (
+            <span>
+              {card.influence_cost === null
+                ? ' - No Influence Cost'
+                : ` - Influence Cost: ${card.influence_cost}`}
+            </span>
+          )}
+        </Typography>
+      </Box>
       {version && version.flavor && (
-        <Grid container className={classes.block}>
-          <Grid size={12}>
-            <Typography align="center" className={classes.stats}>
-              <i>{version.flavor}</i>
-            </Typography>
-          </Grid>
-        </Grid>
+        <Box className={classes.block}>
+          <Typography align="center" className={classes.stats}>
+            <i>{version.flavor}</i>
+          </Typography>
+        </Box>
       )}
       {version && (
-        <Grid container className={classes.block}>
-          <Grid size={12}>
-            <Typography className={classes.packInfo}>
-              {packName} #{version.position} - Illustrator: {version.illustrator || 'N/A'}
-            </Typography>
-          </Grid>
-        </Grid>
+        <Box className={classes.block}>
+          <Typography className={classes.packInfo}>
+            {packName} #{version.position} - Illustrator: {version.illustrator || 'N/A'}
+          </Typography>
+        </Box>
       )}
-    </StyledBox>
+    </StyledStack>
   )
 }

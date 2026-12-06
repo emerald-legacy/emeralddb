@@ -1,47 +1,37 @@
+import '../testEnv'
 import test from 'ava'
-import type { NextFunction, Request, Response } from 'express'
 import { validate } from '../middlewares/validator'
-
-process.env.DISCORD_CONFIG =
-  process.env.DISCORD_CONFIG || JSON.stringify({ clientId: '', botToken: '', isBotEnabled: false })
-
-const { schema: createCycleSchema } = require('./createCycle')
-const { schema: createPackSchema } = require('./createPack')
-const { schema: importPackSchema } = require('./importPack')
-const { schema: updateCardsInPackSchema } = require('./updateCardsInPack')
-const { schema: updateCardInPackSchema } = require('./updateCardInPack')
-const { schema: deleteCardInPackSchema } = require('./deleteCardInPack')
-const { schema: insertOrUpdateFormatSchema } = require('./insertOrUpdateFormat')
-const { schema: updateTraitSchema } = require('./updateTrait')
-const { schema: deleteTraitSchema } = require('./deleteTrait')
-const { schema: createDeckSchema } = require('./createDeck')
-const { schema: createDecklistSchema } = require('./createDecklist')
-const { schema: validateDecklistSchema } = require('./validateDecklist')
-const { schema: updateUserSchema } = require('./updateUser')
-const { schema: createRulingSchema } = require('./createRuling')
-const { schema: updateRulingSchema } = require('./updateRuling')
-const { schema: createCommentSchema } = require('./createDecklistComment')
-const { schema: updateCommentSchema } = require('./updateDecklistComment')
+import { schema as createCycleSchema } from './createCycle'
+import { schema as createPackSchema } from './createPack'
+import { schema as importPackSchema } from './importPack'
+import { schema as updateCardInPackSchema } from './updateCardInPack'
+import { schema as insertOrUpdateFormatSchema } from './insertOrUpdateFormat'
+import { schema as updateTraitSchema } from './updateTrait'
+import { schema as createDeckSchema } from './createDeck'
+import { schema as createDecklistSchema } from './createDecklist'
+import { schema as validateDecklistSchema } from './validateDecklist'
+import { schema as updateUserSchema } from './updateUser'
+import { schema as createRulingSchema } from './createRuling'
+import { schema as updateRulingSchema } from './updateRuling'
+import { schema as createCommentSchema } from './createDecklistComment'
+import { schema as updateCommentSchema } from './updateDecklistComment'
+import { schema as updateCollectionSchema } from './updateCollection'
+import { schema as acknowledgePacksSchema } from './acknowledgePacks'
 
 type Schema = Parameters<typeof validate>[0]
 
 function runValidation(schema: Schema, body: unknown) {
-  const req = { body, query: {} } as unknown as Request
   const statusCalls: number[] = []
   const res = {
     status(code: number) {
       statusCalls.push(code)
-      return res
+      return { send: () => undefined }
     },
-    send() {
-      return res
-    },
-  } as unknown as Response
+  }
   let nextCalls = 0
-  const next = (() => {
+  validate(schema)({ body, query: {} }, res, () => {
     nextCalls += 1
-  }) as unknown as NextFunction
-  validate(schema)(req, res, next)
+  })
   return { statusCalls, nextCalls }
 }
 
@@ -71,7 +61,6 @@ function assertRejected(
 
 test('createCycle accepts the real client payload', (t) => {
   assertAccepted(t, createCycleSchema, {
-    id: 'core',
     name: 'Core Set',
     size: 100,
     position: 1,
@@ -80,12 +69,11 @@ test('createCycle accepts the real client payload', (t) => {
 })
 
 test('createCycle rejects a missing required field', (t) => {
-  assertRejected(t, createCycleSchema, { id: 'core', size: 100, position: 1, publisher: 'x' })
+  assertRejected(t, createCycleSchema, { size: 100, position: 1, publisher: 'x' })
 })
 
 test('createCycle rejects an unknown key', (t) => {
   assertRejected(t, createCycleSchema, {
-    id: 'core',
     name: 'Core',
     size: 100,
     position: 1,
@@ -94,15 +82,24 @@ test('createCycle rejects an unknown key', (t) => {
   })
 })
 
+test('createCycle rejects an id in the body, it is in the path', (t) => {
+  assertRejected(t, createCycleSchema, {
+    id: 'core',
+    name: 'Core',
+    size: 100,
+    position: 1,
+    publisher: 'x',
+  })
+})
+
 // --- createPack ------------------------------------------------------------
 
 test('createPack accepts the minimal (ManageCyclesView) payload', (t) => {
-  assertAccepted(t, createPackSchema, { cycle_id: 'core', name: 'Pack', id: 'pack1', position: 1 })
+  assertAccepted(t, createPackSchema, { cycle_id: 'core', name: 'Pack', position: 1 })
 })
 
 test('createPack accepts the full (EditPackView) payload', (t) => {
   assertAccepted(t, createPackSchema, {
-    id: 'pack1',
     name: 'Pack',
     position: 1,
     cycle_id: 'core',
@@ -115,61 +112,98 @@ test('createPack accepts the full (EditPackView) payload', (t) => {
 // --- importPack ------------------------------------------------------------
 
 test('importPack accepts pack + cards + cardsInPack', (t) => {
-  assertAccepted(t, importPackSchema, { pack: { id: 'p' }, cards: [], cardsInPack: [] })
+  assertAccepted(t, importPackSchema, {
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
+    cards: [],
+    cardsInPack: [],
+  })
+})
+
+test('importPack accepts the traits of the exported cards', (t) => {
+  assertAccepted(t, importPackSchema, {
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
+    cards: [],
+    cardsInPack: [],
+    traits: [{ id: 'bushi', name: 'Bushi' }],
+  })
+})
+
+test('importPack rejects a trait without a name', (t) => {
+  assertRejected(t, importPackSchema, {
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
+    cards: [],
+    cardsInPack: [],
+    traits: [{ id: 'bushi' }],
+  })
+})
+
+test('importPack checks the pack, its cards and its printings like the editors do', (t) => {
+  const pack = { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' }
+  const card = { id: 'c1', name: 'Card', faction: 'crab', side: 'dynasty', type: 'character' }
+  const printing = { card_id: 'c1', pack_id: 'p', rotated: false }
+  const valid = { pack, cards: [{ ...card, is_unique: false }], cardsInPack: [printing] }
+  assertAccepted(t, importPackSchema, valid)
+  assertRejected(t, importPackSchema, { ...valid, pack: { id: 'p' } }, 'pack without a name')
+  assertRejected(t, importPackSchema, { ...valid, cards: [card] }, 'card without is_unique')
+  assertRejected(
+    t,
+    importPackSchema,
+    { ...valid, cardsInPack: [{ ...printing, rotated: null }] },
+    'printing with rotated null'
+  )
 })
 
 test('importPack rejects a missing required array', (t) => {
-  assertRejected(t, importPackSchema, { pack: { id: 'p' }, cards: [] })
+  assertRejected(t, importPackSchema, {
+    pack: { id: 'p', name: 'Pack', position: 1, cycle_id: 'c' },
+    cards: [],
+  })
 })
 
 // --- cards-in-packs --------------------------------------------------------
 
-test('updateCardsInPack accepts a cardsInPacks array', (t) => {
-  assertAccepted(t, updateCardsInPackSchema, { cardsInPacks: [] })
-})
-
-test('updateCardInPack accepts a wrapped cardInPack with empty strings', (t) => {
+test('updateCardInPack accepts a printing with empty strings', (t) => {
   assertAccepted(t, updateCardInPackSchema, {
-    cardInPack: {
-      card_id: 'c',
-      pack_id: 'p',
-      flavor: '',
-      illustrator: '',
-      image_url: '',
-      position: '',
-      quantity: 0,
-      rotated: false,
-    },
+    flavor: '',
+    illustrator: '',
+    image_url: '',
+    position: '',
+    quantity: 0,
+    rotated: false,
   })
 })
 
-test('deleteCardInPack accepts a wrapped cardInPack', (t) => {
-  assertAccepted(t, deleteCardInPackSchema, { cardInPack: { card_id: 'c', pack_id: 'p' } })
+test('updateCardInPack rejects the ids in the body, they are in the path', (t) => {
+  assertRejected(t, updateCardInPackSchema, { card_id: 'c', pack_id: 'p', rotated: false })
 })
 
 // --- formats / traits ------------------------------------------------------
 
-test('insertOrUpdateFormat accepts a wrapped format with null optionals', (t) => {
+test('insertOrUpdateFormat accepts a format with null optionals', (t) => {
   assertAccepted(t, insertOrUpdateFormatSchema, {
-    format: {
-      id: 'std',
-      name: 'Standard',
-      legal_packs: [],
-      supported: true,
-      position: 0,
-      maintainer: null,
-      description: null,
-      info_link: null,
-    },
+    name: 'Standard',
+    legal_packs: [],
+    supported: true,
+    position: 0,
+    maintainer: null,
+    description: null,
+    info_link: null,
   })
 })
 
-test('updateTrait accepts a wrapped trait', (t) => {
-  assertAccepted(t, updateTraitSchema, { trait: { id: 'water', name: 'Water' } })
+test('insertOrUpdateFormat rejects a missing name or an id in the body', (t) => {
+  assertRejected(t, insertOrUpdateFormatSchema, { supported: true, position: 0 })
+  assertRejected(t, insertOrUpdateFormatSchema, {
+    id: 'std',
+    name: 'Standard',
+    supported: true,
+    position: 0,
+  })
 })
 
-test('deleteTrait accepts a wrapped trait', (t) => {
-  assertAccepted(t, deleteTraitSchema, { trait: { id: 'water', name: 'Water' } })
+test('updateTrait accepts a name and rejects an id in the body', (t) => {
+  assertAccepted(t, updateTraitSchema, { name: 'Water' })
+  assertRejected(t, updateTraitSchema, { id: 'water', name: 'Water' })
 })
 
 // --- createDeck ------------------------------------------------------------
@@ -184,14 +218,11 @@ test('createDeck accepts a forkedFrom id', (t) => {
 
 // --- createDecklist --------------------------------------------------------
 
-test('createDecklist accepts empty id/clans/description with a real format + name', (t) => {
+test('createDecklist accepts an empty description with a real format + name', (t) => {
   assertAccepted(t, createDecklistSchema, {
-    id: '',
     deck_id: 'deck-1',
     format: 'standard',
     name: 'New Deck',
-    primary_clan: '',
-    secondary_clan: '',
     description: '',
     version_number: '0.1',
     cards: {},
@@ -207,6 +238,18 @@ test('createDecklist rejects an empty format (required, non-empty)', (t) => {
     version_number: '0.1',
     cards: {},
   })
+})
+
+test('createDecklist accepts a description of 50,000 characters, not more', (t) => {
+  const decklist = {
+    deck_id: 'deck-1',
+    format: 'emerald',
+    name: 'Deck',
+    version_number: '1.0',
+    cards: {},
+  }
+  assertAccepted(t, createDecklistSchema, { ...decklist, description: 'x'.repeat(50_000) })
+  assertRejected(t, createDecklistSchema, { ...decklist, description: 'x'.repeat(50_001) })
 })
 
 test('createDecklist rejects an empty name (required, non-empty)', (t) => {
@@ -230,6 +273,16 @@ test('createDecklist rejects an unknown key', (t) => {
   })
 })
 
+test('createDecklist rejects fractional quantities', (t) => {
+  assertRejected(t, createDecklistSchema, {
+    deck_id: 'deck-1',
+    format: 'standard',
+    name: 'D',
+    version_number: '0.1',
+    cards: { 'some-card': 1.5 },
+  })
+})
+
 test('createDecklist rejects card quantities above 3', (t) => {
   assertRejected(t, createDecklistSchema, {
     deck_id: 'deck-1',
@@ -246,18 +299,43 @@ test('validateDecklist accepts cards + format', (t) => {
   assertAccepted(t, validateDecklistSchema, { cards: {}, format: 'standard' })
 })
 
+test('validateDecklist accepts any number of copies a deck builder can send', (t) => {
+  assertAccepted(t, validateDecklistSchema, {
+    cards: { 'a-card': 0, 'b-card': 3, 'c-card': 4, 'd-card': 10 },
+    format: 'emerald',
+  })
+})
+
+test('validateDecklist rejects quantities no deck can have', (t) => {
+  for (const quantity of [1.5, -1, 11, 'three']) {
+    assertRejected(
+      t,
+      validateDecklistSchema,
+      { cards: { 'a-card': quantity }, format: 'emerald' },
+      String(quantity)
+    )
+  }
+})
+
+test('validateDecklist rejects more than 200 different cards', (t) => {
+  const cards = (count: number) =>
+    Object.fromEntries(Array.from({ length: count }, (_, index) => [`card-${index}`, 1]))
+  assertAccepted(t, validateDecklistSchema, { cards: cards(200), format: 'emerald' })
+  assertRejected(t, validateDecklistSchema, { cards: cards(201), format: 'emerald' })
+})
+
 test('validateDecklist rejects a missing format', (t) => {
   assertRejected(t, validateDecklistSchema, { cards: {} })
 })
 
 // --- updateUser ------------------------------------------------------------
 
-test('updateUser accepts { id, name }', (t) => {
-  assertAccepted(t, updateUserSchema, { id: 'auth0|1', name: 'Alice' })
+test('updateUser accepts { name }', (t) => {
+  assertAccepted(t, updateUserSchema, { name: 'Alice' })
 })
 
 test('updateUser rejects an unknown roles key', (t) => {
-  assertRejected(t, updateUserSchema, { id: 'auth0|1', name: 'Alice', roles: ['data_admin'] })
+  assertRejected(t, updateUserSchema, { name: 'Alice', roles: ['data_admin'] })
 })
 
 // --- rulings ---------------------------------------------------------------
@@ -278,8 +356,12 @@ test('createRuling rejects an empty text (required, non-empty)', (t) => {
   assertRejected(t, createRulingSchema, { card_id: 'c', text: '', source: '', link: '' })
 })
 
-test('updateRuling accepts a numeric id (regression)', (t) => {
-  assertAccepted(t, updateRulingSchema, {
+test('updateRuling accepts a ruling without id', (t) => {
+  assertAccepted(t, updateRulingSchema, { card_id: 'c', text: 'ruling', source: '', link: '' })
+})
+
+test('updateRuling rejects an id in the body, it is in the path', (t) => {
+  assertRejected(t, updateRulingSchema, {
     id: 5,
     card_id: 'c',
     text: 'ruling',
@@ -288,26 +370,19 @@ test('updateRuling accepts a numeric id (regression)', (t) => {
   })
 })
 
-test('updateRuling rejects a non-numeric id', (t) => {
-  assertRejected(t, updateRulingSchema, {
-    id: 'not-a-number',
-    card_id: 'c',
-    text: 'x',
-    source: 'x',
-    link: 'x',
-  })
-})
-
 // --- comments --------------------------------------------------------------
 
 test('createDecklistComment accepts a top-level comment (no parent_comment_id)', (t) => {
-  assertAccepted(t, createCommentSchema, { comment: 'nice', decklist_id: 'd1' })
+  assertAccepted(t, createCommentSchema, { comment: 'nice' })
+})
+
+test('createDecklistComment rejects a decklist id in the body, it is in the path', (t) => {
+  assertRejected(t, createCommentSchema, { comment: 'nice', decklist_id: 'd1' })
 })
 
 test('createDecklistComment accepts a reply (with parent_comment_id)', (t) => {
   assertAccepted(t, createCommentSchema, {
     comment: 'reply',
-    decklist_id: 'd1',
     parent_comment_id: 'c1',
   })
 })
@@ -316,60 +391,57 @@ test('updateDecklistComment accepts { comment }', (t) => {
   assertAccepted(t, updateCommentSchema, { comment: 'edited' })
 })
 
+test('comments may have 10,000 characters, not more', (t) => {
+  const longest = 'x'.repeat(10_000)
+  const tooLong = 'x'.repeat(10_001)
+  assertAccepted(t, createCommentSchema, { comment: longest })
+  assertRejected(t, createCommentSchema, { comment: tooLong })
+  assertAccepted(t, updateCommentSchema, { comment: longest })
+  assertRejected(t, updateCommentSchema, { comment: tooLong })
+})
+
 // --- null-valued optional fields -------------------------------------------
 // Optional columns are NULL in the database, so a client that loads an entity and
 // saves it back sends null. Joi rejects null unless it is explicitly allowed.
 
-test('createDecklist accepts a saved-back decklist (null clans, server-owned fields)', (t) => {
+test('createDecklist accepts a saved-back decklist with a null description', (t) => {
   assertAccepted(t, createDecklistSchema, {
-    id: 'dl1',
     deck_id: 'd1',
     format: 'emerald',
     name: 'My Deck',
-    primary_clan: null,
-    secondary_clan: null,
     description: null,
     version_number: '0.2',
     cards: { 'daidoji-hiroteru': 3 },
     card_pack_ids: { 'daidoji-hiroteru': 'core' },
-    published_date: undefined,
-    created_at: '2026-01-01T00:00:00.000Z',
-    user_id: 'auth0|123',
-    username: 'someone',
   })
 })
 
-test('createDecklist strips the server-owned user_id', (t) => {
-  const req = {
-    body: {
-      deck_id: 'd1',
-      format: 'emerald',
-      name: 'My Deck',
-      version_number: '0.2',
-      cards: { 'daidoji-hiroteru': 3 },
-      user_id: 'auth0|attacker',
-      created_at: '2026-01-01T00:00:00.000Z',
-    },
-    query: {},
-  } as any
-  const res = { status: () => res, send: () => res } as any
-  let nextCalls = 0
-  validate(createDecklistSchema)(req, res, (() => {
-    nextCalls += 1
-  }) as any)
-  t.is(nextCalls, 1)
-  t.false('user_id' in req.body)
-  t.false('created_at' in req.body)
+test('createDecklist rejects server-owned fields', (t) => {
+  const decklist = {
+    deck_id: 'd1',
+    format: 'emerald',
+    name: 'My Deck',
+    version_number: '0.2',
+    cards: { 'daidoji-hiroteru': 3 },
+  }
+  const serverOwned = {
+    id: 'dl1',
+    created_at: '2026-01-01T00:00:00.000Z',
+    owner_id: '6f1c1f9e-5b7a-4a43-9a51-5d1f0f3d2b10',
+    user_id: 'auth0|attacker',
+    username: 'someone',
+    // Publishing goes through POST /decklists/:id/publish, which validates the deck
+    published_date: '2026-01-01T00:00:00.000Z',
+    primary_clan: 'lion',
+    secondary_clan: 'crane',
+  }
+  for (const [field, value] of Object.entries(serverOwned)) {
+    assertRejected(t, createDecklistSchema, { ...decklist, [field]: value }, field)
+  }
 })
 
 test('updateRuling accepts null source and link', (t) => {
-  assertAccepted(t, updateRulingSchema, {
-    id: 5,
-    card_id: 'c',
-    text: 'ruling',
-    source: null,
-    link: null,
-  })
+  assertAccepted(t, updateRulingSchema, { card_id: 'c', text: 'ruling', source: null, link: null })
 })
 
 test('createRuling accepts null source and link', (t) => {
@@ -378,13 +450,60 @@ test('createRuling accepts null source and link', (t) => {
 
 test('createPack accepts null optional fields', (t) => {
   assertAccepted(t, createPackSchema, {
-    id: 'pack1',
     name: 'Pack',
     position: 1,
     cycle_id: 'core',
     publisher_id: null,
     released_at: null,
     rotated: null,
-    size: null,
   })
+})
+
+test('createPack rejects an id or a size in the body', (t) => {
+  assertRejected(t, createPackSchema, { id: 'p', name: 'Pack', position: 1, cycle_id: 'core' })
+  assertRejected(t, createPackSchema, { size: 1, name: 'Pack', position: 1, cycle_id: 'core' })
+})
+
+// --- updateCollection / acknowledgePacks ------------------------------------
+
+test('updateCollection accepts owned packs with 1 to 3 copies', (t) => {
+  assertAccepted(t, updateCollectionSchema, { packs: [] })
+  assertAccepted(t, updateCollectionSchema, {
+    packs: [
+      { pack_id: 'core', quantity: 3 },
+      { pack_id: 'tears', quantity: 1 },
+    ],
+  })
+})
+
+test('updateCollection rejects other quantities, duplicates and unknown fields', (t) => {
+  assertRejected(t, updateCollectionSchema, { packs: [{ pack_id: 'core', quantity: 0 }] }, '0')
+  assertRejected(t, updateCollectionSchema, { packs: [{ pack_id: 'core', quantity: 4 }] }, '4')
+  assertRejected(t, updateCollectionSchema, { packs: [{ pack_id: 'core', quantity: 1.5 }] }, '1.5')
+  assertRejected(
+    t,
+    updateCollectionSchema,
+    {
+      packs: [
+        { pack_id: 'core', quantity: 1 },
+        { pack_id: 'core', quantity: 2 },
+      ],
+    },
+    'duplicate'
+  )
+  assertRejected(
+    t,
+    updateCollectionSchema,
+    { packs: [{ pack_id: 'core', quantity: 1, owner: 'x' }] },
+    'unknown pack field'
+  )
+  assertRejected(t, updateCollectionSchema, { packs: [], user_id: 'x' }, 'unknown field')
+  assertRejected(t, updateCollectionSchema, {}, 'missing packs')
+})
+
+test('acknowledgePacks accepts a list of unique pack ids', (t) => {
+  assertAccepted(t, acknowledgePacksSchema, { pack_ids: ['core', 'tears'] })
+  assertRejected(t, acknowledgePacksSchema, { pack_ids: ['core', 'core'] }, 'duplicate')
+  assertRejected(t, acknowledgePacksSchema, { pack_ids: [1] }, 'number')
+  assertRejected(t, acknowledgePacksSchema, {}, 'missing')
 })

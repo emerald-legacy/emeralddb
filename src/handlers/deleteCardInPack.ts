@@ -1,20 +1,11 @@
 import { deleteCardInPack } from '../gateways/storage/index'
-import * as Express from 'express'
-import Joi from 'joi'
-import { ValidatedRequest } from '../middlewares/validator'
-import { CardInPacks$delete, CardInPack } from '@5rdb/api'
-
-export const schema = {
-  body: Joi.object<CardInPacks$delete['request']['body']>({
-    cardInPack: Joi.object<CardInPack>(),
-  }),
-}
+import type { Request, Response } from 'express'
+import { CardInPacks$delete } from '@5rdb/api'
 
 export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Express.Response
+  req: Request<CardInPacks$delete['request']['params']>,
+  res: Response
 ): Promise<void> {
-  const cardInPack: CardInPack = req.body.cardInPack
-  await deleteCardInPack(cardInPack.card_id, cardInPack.pack_id)
-  res.sendStatus(200)
+  await deleteCardInPack(req.params.cardId, req.params.packId)
+  res.status(204).end()
 }

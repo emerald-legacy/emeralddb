@@ -1,51 +1,29 @@
+import '../testEnv'
 import test from 'ava'
-import type { NextFunction, Request, Response } from 'express'
 import { validate } from '../middlewares/validator'
+import { schema as renameSchema } from './renameCard'
+import { schema as deleteSchema } from './deleteCard'
+import { schema as createSchema } from './createCard'
+import { schema as updateSchema } from './updateCard'
 
-process.env.DISCORD_CONFIG =
-  process.env.DISCORD_CONFIG || JSON.stringify({ clientId: '', botToken: '', isBotEnabled: false })
-
-const { schema: renameSchema } = require('./renameCard')
-const { schema: deleteSchema } = require('./deleteCard')
-const { schema: createSchema } = require('./createCard')
-const { schema: updateSchema } = require('./updateCard')
-
-interface ResSpy {
-  res: Response
-  statusCalls: number[]
-  sendCalls: unknown[]
-}
-
-function makeResSpy(): ResSpy {
+function runValidation(schema: Parameters<typeof validate>[0], body: unknown, query: object = {}) {
   const statusCalls: number[] = []
   const sendCalls: unknown[] = []
   const res = {
     status(code: number) {
       statusCalls.push(code)
-      return res
+      return {
+        send(payload: unknown) {
+          sendCalls.push(payload)
+        },
+      }
     },
-    send(payload: unknown) {
-      sendCalls.push(payload)
-      return res
-    },
-  } as unknown as Response
-  return { res, statusCalls, sendCalls }
-}
-
-function makeNextSpy(): { next: NextFunction; state: { calls: number } } {
-  const state = { calls: 0 }
-  const next = (() => {
-    state.calls += 1
-  }) as unknown as NextFunction
-  return { next, state }
-}
-
-function runValidation(schema: Parameters<typeof validate>[0], body: unknown) {
-  const req = { body, query: {} } as unknown as Request
-  const { res, statusCalls, sendCalls } = makeResSpy()
-  const nextSpy = makeNextSpy()
-  validate(schema)(req, res, nextSpy.next)
-  return { statusCalls, sendCalls, nextCalls: nextSpy.state.calls, req }
+  }
+  let nextCalls = 0
+  validate(schema)({ body, query }, res, () => {
+    nextCalls += 1
+  })
+  return { statusCalls, sendCalls, nextCalls }
 }
 
 test('rename: empty nameExtra is accepted (regression for the 400 bug)', (t) => {
@@ -80,10 +58,8 @@ test('rename: missing required newCardId is rejected with 400', (t) => {
   t.is(sendCalls.length, 1, 'sends an error payload')
 })
 
-test('delete: empty replacementCardId is accepted (regression for the 400 bug)', (t) => {
-  const { statusCalls, nextCalls } = runValidation(deleteSchema, {
-    replacementCardId: '',
-  })
+test('delete: an empty replacement is accepted (regression for the 400 bug)', (t) => {
+  const { statusCalls, nextCalls } = runValidation(deleteSchema, undefined, { replacement: '' })
   t.is(nextCalls, 1)
   t.deepEqual(statusCalls, [])
 })
@@ -96,6 +72,7 @@ const validCard = {
   type: 'character',
   is_unique: false,
 }
+const { id: _validId, ...validFields } = validCard
 
 test('create: valid card with all required fields is accepted', (t) => {
   const { statusCalls, nextCalls } = runValidation(createSchema, validCard)
@@ -131,7 +108,7 @@ test('create: empty text is accepted', (t) => {
 
 test('update: empty text and empty role_restrictions array are accepted', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...validCard,
+    ...validFields,
     text: '',
     role_restrictions: [],
   })
@@ -167,16 +144,16 @@ const cardEditorPayload = {
   restricted_in: [],
   role_restrictions: [],
   side: 'dynasty',
-  splash_banned_in: [],
   strength: null,
   strength_bonus: null,
   text: 'While this character is dishonored...',
   traits: ['bushi', 'shinobi', 'commander'],
   type: 'character',
 }
+const { id: _editorId, ...cardEditorFields } = cardEditorPayload
 
 test('update: the CardEditor payload with null optional fields is accepted', (t) => {
-  const { statusCalls, nextCalls } = runValidation(updateSchema, cardEditorPayload)
+  const { statusCalls, nextCalls } = runValidation(updateSchema, cardEditorFields)
   t.is(nextCalls, 1)
   t.deepEqual(statusCalls, [])
 })
@@ -189,7 +166,7 @@ test('create: the CardEditor payload with null optional fields is accepted', (t)
 
 test('update: a character without military/political values is accepted (dash on the card)', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...cardEditorPayload,
+    ...cardEditorFields,
     military: null,
     political: null,
   })
@@ -199,7 +176,7 @@ test('update: a character without military/political values is accepted (dash on
 
 test('update: null in a required field is still rejected', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...cardEditorPayload,
+    ...cardEditorFields,
     faction: null,
   })
   t.is(nextCalls, 0)
@@ -208,7 +185,7 @@ test('update: null in a required field is still rejected', (t) => {
 
 test('update: an unknown key is still rejected', (t) => {
   const { statusCalls, nextCalls } = runValidation(updateSchema, {
-    ...cardEditorPayload,
+    ...cardEditorFields,
     unexpected: 'x',
   })
   t.is(nextCalls, 0)
@@ -226,8 +203,25 @@ test('rename: a null nameExtra is accepted', (t) => {
   t.deepEqual(statusCalls, [])
 })
 
-test('delete: a null replacementCardId is accepted', (t) => {
-  const { statusCalls, nextCalls } = runValidation(deleteSchema, { replacementCardId: null })
-  t.is(nextCalls, 1)
-  t.deepEqual(statusCalls, [])
+test('delete: an unknown query parameter is rejected', (t) => {
+  const { statusCalls, nextCalls } = runValidation(deleteSchema, undefined, {
+    replacementCardId: 'x',
+  })
+  t.is(nextCalls, 0)
+  t.deepEqual(statusCalls, [400])
+})
+
+test('update: an id in the body is rejected, it is in the path', (t) => {
+  const { statusCalls, nextCalls } = runValidation(updateSchema, cardEditorPayload)
+  t.is(nextCalls, 0)
+  t.deepEqual(statusCalls, [400])
+})
+
+test('update: null role_restrictions are rejected, the legality checks need a list', (t) => {
+  const { statusCalls, nextCalls } = runValidation(updateSchema, {
+    ...cardEditorFields,
+    role_restrictions: null,
+  })
+  t.is(nextCalls, 0)
+  t.deepEqual(statusCalls, [400])
 })

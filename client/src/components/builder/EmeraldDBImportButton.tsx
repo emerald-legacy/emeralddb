@@ -35,7 +35,12 @@ export function EmeraldDBImportButton(props: {
         .replace(emeraldDBPermalinkPrefix, emeraldDBApiPrefix)
         .replace('/view', '')
       fetch(apiUrl)
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error(`EmeraldDB answered with status ${res.status}`)
+          }
+          return res.json()
+        })
         .then((data: Decklist) => {
           const importedDeck = data
           props.onImport({
@@ -47,8 +52,14 @@ export function EmeraldDBImportButton(props: {
             version_number: '0.1',
             description: importedDeck.description,
             cards: importedDeck.cards,
+            card_pack_ids: null,
           })
         })
+        .catch((error: unknown) => {
+          const reason = error instanceof Error ? error.message : String(error)
+          enqueueSnackbar(`The deck couldn't be imported: ${reason}`, { variant: 'error' })
+        })
+        .finally(() => setLoading(false))
     }
   }
 
@@ -70,7 +81,7 @@ export function EmeraldDBImportButton(props: {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setModalOpen(false)} color="secondary" variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
             Close
           </Button>
           <Button

@@ -1,9 +1,10 @@
 import {
+  CardLegality,
+  CardLegalityReason,
+  CardWithVersions,
   DecklistViewModel,
   Decklist as DecklistType,
-  Deck,
-  CardWithVersions,
-  Format,
+  FormatLegality,
 } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
 import {
@@ -19,20 +20,35 @@ import {
   Tabs,
   TextField,
 } from '@mui/material'
-import { useState, type JSX } from 'react'
+import { useRef, useState, type JSX } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { BuilderCardList } from './BuilderCardList'
+import { useCardPool } from '../../hooks/useCardPool'
 import { Decklist } from '../deck/Decklist'
-import { privateApi } from '../../api'
+import { errorMessage, privateApi } from '../../api'
+import { refreshDecks } from '../../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { DeckBuilderWizard } from './DeckBuilderWizard'
 import Autocomplete from '@mui/material/Autocomplete'
 import { useSnackbar } from 'notistack'
 import { useNavigate } from 'react-router'
-import { createDeckStatistics } from '../deck/DeckValidator'
+import { createDeckStatistics } from '../deck/deckStatistics'
 import { Loading } from '../Loading'
 import { VersionPicker } from './VersionPicker'
 import { EmeraldDBLink } from '../EmeraldDBLink'
 import { DeckStatistics } from './DeckStatistics'
+import { attemptFor, DeckApi, DecklistToSave, SaveAttempt, saveDecklist } from './saveDecklist'
+import { withCardQuantity } from './cardQuantities'
+import { useDeckValidation } from '../../hooks/useDeckValidation'
+import { useFormatLegality } from '../../hooks/useFormatLegality'
+import LinkIcon from '@mui/icons-material/Link'
+
+const deckApi: DeckApi = {
+  createDeck: (deckId) =>
+    privateApi.Deck.create({ deckId, body: {} }).then((response) => response.data()),
+  deleteDeck: (deckId) => privateApi.Deck.delete({ deckId }),
+  createDecklist: (decklistId, body) => privateApi.Decklist.create({ decklistId, body }),
+}
 
 const PREFIX = 'DeckEditor'
 
@@ -58,11 +74,12 @@ function getEmptyDeckList(): DecklistViewModel {
     id: '',
     format: '',
     name: 'New Deck',
-    primary_clan: undefined,
-    secondary_clan: undefined,
+    primary_clan: null,
+    secondary_clan: null,
     description: '',
     version_number: '0.1',
     cards: {},
+    card_pack_ids: null,
   }
 }
 
@@ -77,53 +94,20 @@ function getNextVersionNumber(versionNumber: string): string {
   return versionParts.join('.')
 }
 
+// The picker still offers these; the deck's validation reports them
+const PICKABLE_ANYWAY: (CardLegalityReason | undefined)[] = ['rotated', 'not_in_card_pool']
+
 function prefilterCards(
   cards: CardWithVersions[],
-  decklist: DecklistViewModel,
-  formats: Format[],
-  showIllegal: boolean = false
-) {
-  const stats = createDeckStatistics(decklist.cards, decklist.format, cards, formats)
-  let filteredCards = decklist.primary_clan
-    ? cards.filter((card) => card.allowed_clans?.includes(decklist.primary_clan || ''))
-    : cards
-  filteredCards = filteredCards.filter((c) => c.faction !== 'shadowlands')
-  filteredCards = filteredCards.filter((c) => !c.text || !c.text.includes('Draft format only.'))
-  if (decklist.format === 'skirmish') {
-    filteredCards = filteredCards.filter(
-      (c) =>
-        c.type === 'character' ||
-        c.type === 'event' ||
-        c.type === 'attachment' ||
-        c.type === 'holding'
-    )
+  legality: FormatLegality['cards'] | undefined
+): CardWithVersions[] {
+  if (!legality) {
+    return []
   }
-  filteredCards = filteredCards.filter(
-    (c) =>
-      c.role_restrictions.length === 0 ||
-      stats.role?.traits?.some((trait) => c.role_restrictions.includes(trait))
-  )
-  if (decklist.format === 'emerald') {
-    filteredCards = filteredCards.filter(
-      (c) =>
-        !c.splash_banned_in || c.splash_banned_in.length === 0 || c.faction === stats.primaryClan
-    )
-  }
-  filteredCards = filteredCards.filter((c) => !c.banned_in?.includes(decklist.format))
-
-  if (!showIllegal) {
-    const chosenFormat = formats.find((f) => f.id === decklist.format)
-    if (chosenFormat && chosenFormat.legal_packs) {
-      const legalPacksOfFormat = chosenFormat.legal_packs
-      filteredCards = filteredCards.filter((c) =>
-        c.versions.some(
-          (version) => legalPacksOfFormat.includes(version.pack_id) && !version.rotated
-        )
-      )
-    }
-  }
-
-  return filteredCards
+  return cards.filter((card) => {
+    const ofCard = legality[card.id] as CardLegality | undefined
+    return ofCard && (ofCard.legal || PICKABLE_ANYWAY.includes(ofCard.reason))
+  })
 }
 
 enum ViewTypes {
@@ -133,16 +117,29 @@ enum ViewTypes {
 }
 
 export function DeckEditor(props: { existingDecklist?: DecklistType | undefined }): JSX.Element {
-  const { cards, formats, relevantFormats, validCardVersionForFormat } = useUiStore()
+  const { cards, relevantFormats, validCardVersionForFormat } = useUiStore()
 
   const [decklist, setDecklist] = useState(props.existingDecklist || getEmptyDeckList())
   const { enqueueSnackbar } = useSnackbar()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [versionModalOpen, setVersionModalOpen] = useState(false)
   const [description, setDescription] = useState(props.existingDecklist?.description || '')
   const [newVersion, setNewVersion] = useState(decklist.version_number || '0.1')
   const [currentView, setCurrentView] = useState(ViewTypes.EDITOR)
   const [showAllCards, setShowAllCards] = useState(false)
+  const pool = useCardPool()
+  const [isSaving, setIsSaving] = useState(false)
+  // Reused for unchanged content, so a second click or a retry doesn't save a second version
+  const lastSaveAttempt = useRef<SaveAttempt | undefined>(undefined)
+  // The server derives the clans; until it answers, the saved or chosen one
+  const { validation } = useDeckValidation(decklist.cards, decklist.format)
+  const primaryClan = validation?.primary_clan || decklist.primary_clan || ''
+  const role = createDeckStatistics(decklist.cards, decklist.format, cards ?? []).role
+  const deckLegality = useFormatLegality(decklist.format || undefined, {
+    clan: primaryClan,
+    role: role?.id ?? '',
+  })
 
   if (props.existingDecklist && decklist.version_number === props.existingDecklist.version_number) {
     const nextVersionNumber = getNextVersionNumber(props.existingDecklist.version_number)
@@ -158,48 +155,40 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
 
   const setWizardResult = (
     format: string,
-    primaryClan: string,
+    chosenClan: string,
     strongholdAndRole: Record<string, number>
   ) => {
     setDecklist({
       ...decklist,
       format: format,
-      primary_clan: primaryClan,
+      primary_clan: chosenClan,
       cards: strongholdAndRole,
     })
   }
 
   function setDeckListFromNewCards(newCards: Record<string, number>) {
-    const stats = createDeckStatistics(newCards, decklist.format, cards, formats)
-    setDecklist({
-      ...decklist,
-      cards: newCards,
-      primary_clan: stats.primaryClan,
-      secondary_clan: stats.secondaryClan,
-    })
+    setDecklist({ ...decklist, cards: newCards })
   }
 
   if (!props.existingDecklist && decklist.format === '') {
     return (
       <DeckBuilderWizard
+        pool={pool}
         onComplete={setWizardResult}
         onImport={(decklist: DecklistViewModel) => {
-          const stats = createDeckStatistics(decklist.cards, decklist.format, cards, formats)
-          setDecklist({
-            ...decklist,
-            primary_clan: stats.primaryClan,
-            secondary_clan: stats.secondaryClan,
-          })
+          setDecklist(decklist)
           setDescription(decklist.description || '')
         }}
       />
     )
   }
 
-  const filteredCards = showAllCards ? cards : prefilterCards(cards, decklist, formats, true)
+  const filteredCards = (
+    showAllCards ? cards : prefilterCards(cards, deckLegality.data?.cards)
+  ).filter((card) => pool.inPool(card.id))
 
-  function updateDeck(decklist: DecklistViewModel, deckId: string) {
-    const { stronghold: _stronghold, role: _role, ...decklistToSave } = decklist as any
+  async function saveDeck(decklist: DecklistViewModel) {
+    setIsSaving(true)
     const cardPackIds: Record<string, string> = {}
     for (const cardId of Object.keys(decklist.cards)) {
       const version = validCardVersionForFormat(cardId, decklist.format)
@@ -207,45 +196,39 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
         cardPackIds[cardId] = version.pack_id
       }
     }
-    privateApi.Decklist.create({
-      body: {
-        ...decklistToSave,
-        deck_id: deckId,
-        card_pack_ids: cardPackIds,
-        published_date: undefined,
-      },
-    }).then(() => {
-      setDecklist({ ...decklist, version_number: getNextVersionNumber(decklist.version_number) })
+    // Only the contract's fields: the server rejects the extra ones of a loaded decklist
+    const decklistToSave: DecklistToSave = {
+      format: decklist.format,
+      name: decklist.name,
+      description: decklist.description,
+      version_number: decklist.version_number,
+      cards: decklist.cards,
+      card_pack_ids: cardPackIds,
+    }
+    const existingDeckId = props.existingDecklist?.deck_id
+    const attempt = attemptFor(
+      lastSaveAttempt.current,
+      JSON.stringify({ existingDeckId, decklistToSave })
+    )
+    lastSaveAttempt.current = attempt
+    try {
+      const deckId = await saveDecklist(deckApi, decklistToSave, attempt, existingDeckId)
+      await refreshDecks(queryClient, [deckId], [])
+      const nextVersion = getNextVersionNumber(decklist.version_number)
+      setDecklist({ ...decklist, version_number: nextVersion })
+      setNewVersion(nextVersion)
       navigate(`/builder/${deckId}/edit`)
-      enqueueSnackbar('Successfully created deck', { variant: 'success' })
+      enqueueSnackbar('Successfully saved deck', { variant: 'success' })
       setVersionModalOpen(false)
-    })
-  }
-
-  function createOrUpdateDeck(decklist: DecklistViewModel) {
-    if (props.existingDecklist) {
-      updateDeck(decklist, props.existingDecklist.deck_id)
-    } else {
-      privateApi.Deck.create()
-        .then((response) => {
-          const newDeck = response.data() as Deck
-          updateDeck(decklist, newDeck.id)
-        })
-        .catch((error) => {
-          console.log(error)
-          enqueueSnackbar('Error while creating deck: ' + error, { variant: 'error' })
-        })
+    } catch (error) {
+      enqueueSnackbar('Error while saving deck: ' + errorMessage(error), { variant: 'error' })
+    } finally {
+      setIsSaving(false)
     }
   }
 
   function changeCardQuantity(cardId: string, quantity: number) {
-    const selectedCards = decklist.cards
-    if (quantity > 0) {
-      selectedCards[cardId] = quantity
-    } else {
-      delete selectedCards[cardId]
-    }
-    setDecklist({ ...decklist, cards: selectedCards })
+    setDeckListFromNewCards(withCardQuantity(decklist.cards, cardId, quantity))
   }
 
   return (
@@ -317,9 +300,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             <Grid container spacing={1}>
               <Grid size={6}>
                 {props.existingDecklist && (
-                  <EmeraldDBLink href={`/decks/${props.existingDecklist?.deck_id}/`}>
-                    <Button variant="contained" fullWidth>
-                      Link to Decklist
+                  <EmeraldDBLink href={`/decks/${props.existingDecklist.id}`}>
+                    <Button variant="outlined" color="secondary" fullWidth startIcon={<LinkIcon />}>
+                      Link (Latest Version)
                     </Button>
                   </EmeraldDBLink>
                 )}
@@ -328,16 +311,17 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                 <Button
                   variant="contained"
                   color="secondary"
-                  onClick={() => createOrUpdateDeck(decklist)}
+                  onClick={() => void saveDeck(decklist)}
+                  disabled={isSaving}
                   fullWidth
                 >
-                  Save Deck
+                  {isSaving ? 'Saving…' : 'Save Deck'}
                 </Button>
               </Grid>
               <Grid size={12}>
                 <Tabs
                   value={currentView}
-                  onChange={(e, newValue) => setCurrentView(newValue)}
+                  onChange={(_, newValue: ViewTypes) => setCurrentView(newValue)}
                   variant="fullWidth"
                 >
                   <Tab
@@ -378,8 +362,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                       }
                       showAllCards={showAllCards}
                       setShowAllCards={setShowAllCards}
+                      pool={pool}
                       format={decklist.format}
-                      primaryClan={decklist.primary_clan}
+                      primaryClan={primaryClan}
                     />
                   )}
                 </Box>
@@ -423,11 +408,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             />
           </DialogContent>
           <DialogActions sx={{ justifyContent: 'flex-end', pb: 3, pr: 3 }}>
-            <Button
-              onClick={() => setVersionModalOpen(false)}
-              color="secondary"
-              variant="contained"
-            >
+            <Button variant="outlined" color="secondary" onClick={() => setVersionModalOpen(false)}>
               Close
             </Button>
             <Button

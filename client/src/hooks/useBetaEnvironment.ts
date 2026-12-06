@@ -1,4 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { privateApi } from '../api'
-import { createApiHook } from '../utils/createApiHook'
+import { ResourceQueries } from './resourceQueries'
 
-export const useBetaEnvironment = createApiHook<{ betaUrl: string }>(privateApi.Beta.url)
+export function useBetaEnvironment() {
+  return useQuery({
+    queryKey: ResourceQueries.betaUrl,
+    queryFn: () => privateApi.Beta.url().then((response) => response.data()),
+    staleTime: Infinity,
+  })
+}

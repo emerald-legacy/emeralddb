@@ -1,0 +1,112 @@
+import '../testEnv'
+import test from 'ava'
+import express from 'express'
+import type { Clearable, Decklist, DecklistComment, User } from '@5rdb/api'
+import { asyncHandler } from '../utils/asyncHandler'
+import { makeComment, makeDecklist, sendRequest } from '../testUtils'
+import { validate } from '../middlewares/validator'
+import { errorHandler } from '../middlewares/errorHandler'
+import * as createDecklistComment from './createDecklistComment'
+import decklistStore = require('../gateways/storage/private/decklist')
+import commentStore = require('../gateways/storage/private/decklist_comment')
+import userStore = require('../gateways/storage/private/user')
+
+const alice: User = { id: 'auth0|alice', public_id: 'public-alice', name: 'Alice', roles: [] }
+
+function decklist(id: string): Decklist {
+  return makeDecklist({
+    id,
+    deck_id: 'deck',
+    format: 'emerald',
+    name: 'A deck',
+    version_number: '1.0',
+    cards: {},
+    owner_id: alice.public_id,
+  })
+}
+
+const commentOnFirst = makeComment({
+  id: 'comment-on-first',
+  decklist_id: 'first',
+  author_id: alice.public_id,
+  comment: 'Hello',
+})
+
+type NewComment = Omit<Clearable<DecklistComment>, 'id' | 'created_at' | 'edited_at'>
+
+function stubStores(): NewComment[] {
+  const inserted: NewComment[] = []
+  userStore.getOrInsertDBUser = async () => alice
+  decklistStore.getDecklist = async (id) =>
+    ['first', 'second'].includes(id) ? decklist(id) : undefined
+  commentStore.getComment = async (id) => (id === commentOnFirst.id ? commentOnFirst : undefined)
+  commentStore.insertComment = async (comment) => {
+    inserted.push(comment)
+    return makeComment({ ...comment, id: 'new-comment' })
+  }
+  return inserted
+}
+
+function comment({ decklist_id, ...body }: Record<string, unknown>) {
+  const app = express()
+  app.use(express.json())
+  app.use((req, _res, next) => {
+    req.auth = { iss: '', sub: alice.id, aud: [], iat: 0, exp: 0, azp: '', scope: '' }
+    next()
+  })
+  app.post(
+    '/decklists/:decklistId/comments',
+    validate(createDecklistComment.schema),
+    asyncHandler(createDecklistComment.handler)
+  )
+  app.use(errorHandler)
+  return sendRequest(app, 'POST', `/decklists/${String(decklist_id)}/comments`, body)
+}
+
+test.serial('a comment on a decklist is saved', async (t) => {
+  const inserted = stubStores()
+  const response = await comment({ comment: 'Nice', decklist_id: 'first' })
+  t.is(response.status, 200)
+  t.like(inserted, [{ decklist_id: 'first', author_id: alice.public_id }])
+})
+
+test.serial('a reply to a comment on the same decklist is saved', async (t) => {
+  const inserted = stubStores()
+  const response = await comment({
+    comment: 'Thanks',
+    decklist_id: 'first',
+    parent_comment_id: commentOnFirst.id,
+  })
+  t.is(response.status, 200)
+  t.like(inserted, [{ parent_comment_id: commentOnFirst.id }])
+})
+
+test.serial('a comment on a decklist that does not exist is a 404 (regression)', async (t) => {
+  const inserted = stubStores()
+  const response = await comment({ comment: 'Nice', decklist_id: 'no-such-decklist' })
+  t.is(response.status, 404)
+  t.deepEqual(response.body, { message: 'The decklist does not exist' })
+  t.deepEqual(inserted, [])
+})
+
+test.serial('a reply to a comment on another decklist is a 400 (regression)', async (t) => {
+  const inserted = stubStores()
+  const response = await comment({
+    comment: 'Thanks',
+    decklist_id: 'second',
+    parent_comment_id: commentOnFirst.id,
+  })
+  t.is(response.status, 400)
+  t.deepEqual(inserted, [])
+})
+
+test.serial('a reply to a comment that does not exist is a 400', async (t) => {
+  const inserted = stubStores()
+  const response = await comment({
+    comment: 'Thanks',
+    decklist_id: 'first',
+    parent_comment_id: 'no-such-comment',
+  })
+  t.is(response.status, 400)
+  t.deepEqual(inserted, [])
+})

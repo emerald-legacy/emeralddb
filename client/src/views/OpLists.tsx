@@ -1,14 +1,12 @@
 import { useUiStore } from '../providers/UiStoreProvider'
 import { useState, type JSX } from 'react'
-import { Box, Grid, List, ListItem, TextField, Typography } from '@mui/material'
+import { Grid, List, ListItem, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
 import { Loading } from '../components/Loading'
-import Autocomplete from '@mui/material/Autocomplete'
-import { clans } from '../utils/enums'
+import { ClanToggleButtons } from '../components/ClanToggleButtons'
 import { OrganizedPlayList } from '../components/OrganizedPlayList'
 import { useNavigate, useParams } from 'react-router'
 import { CardLink } from '../components/card/CardLink'
-import { getCardLegality } from '../utils/legalityUtils'
-import type { Format } from '@5rdb/api'
+import { useFormatLegality } from '../hooks/useFormatLegality'
 
 const emeraldEdict = {
   name: 'Emerald Legacy - Emerald Edict',
@@ -34,6 +32,7 @@ export function OpLists(): JSX.Element {
   const [format, setFormat] = useState(params.format || 'emerald')
   const [filterClan, setFilterClan] = useState('')
   const navigate = useNavigate()
+  const legality = useFormatLegality(params.format || format)
 
   if (!cards) {
     return <Loading />
@@ -45,13 +44,15 @@ export function OpLists(): JSX.Element {
   const chosenFormat = sortedFormats.find((f) => f.id === format)
   const ruleDocument = ruleDocuments[format]
 
-  const allCards = !filterClan ? cards : cards.filter((c) => c.allowed_clans?.includes(filterClan))
+  // Neutral cards stay, as their bans apply to every clan
+  const allCards = !filterClan
+    ? cards
+    : cards.filter((c) => c.faction === filterClan || c.faction === 'neutral')
 
   // Cards that are rotated out of or not part of the card pool are left out of the lists
-  const cardsWithLegality = (legality: 'banned' | 'restricted') =>
-    chosenFormat ? allCards.filter((c) => getCardLegality(c, chosenFormat) === legality) : []
-  const restrictedCards = cardsWithLegality('restricted')
-  const bannedCards = cardsWithLegality('banned')
+  const cardLegalities = chosenFormat ? legality.data?.cards : undefined
+  const restrictedCards = allCards.filter((c) => cardLegalities?.[c.id]?.restricted)
+  const bannedCards = allCards.filter((c) => cardLegalities?.[c.id]?.reason === 'banned')
   const rotatedCards =
     format === 'emerald'
       ? allCards
@@ -80,38 +81,39 @@ export function OpLists(): JSX.Element {
             Rings LCG.
           </Typography>
         </Grid>
-        <Grid size={6}>
-          <Typography style={{ marginBottom: 5 }}>
-            Please select the format you are interested in:
-          </Typography>
-          <Autocomplete
-            id="combo-box-format"
-            autoHighlight
-            disableClearable
-            options={sortedFormats}
-            getOptionLabel={(option) => option.name}
-            // null keeps the input controlled while no format matches the URL
-            value={chosenFormat ?? (null as unknown as Format)}
-            renderInput={(params) => <TextField {...params} label="Format" variant="outlined" />}
-            onChange={(e, value) => {
-              setFormat(value.id)
-              navigate(`/rules/organized-play/${value.id}`)
-            }}
-          />
-        </Grid>
-        <Grid hidden={!chosenFormat} size={6}>
-          <Typography style={{ marginBottom: 5 }}>
-            Only show cards playable by this clan:
-          </Typography>
-          <Autocomplete
-            id="combo-box-clan"
-            autoHighlight
-            options={clans}
-            getOptionLabel={(option) => option.name}
-            value={clans.find((item) => item.id === filterClan) || null}
-            renderInput={(params) => <TextField {...params} label="Clan" variant="outlined" />}
-            onChange={(e, value) => setFilterClan(value?.id || '')}
-          />
+        <Grid size={12}>
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              sx={{ alignItems: { xs: 'stretch', sm: 'center' }, flexWrap: 'wrap', rowGap: 1 }}
+            >
+              {chosenFormat && (
+                <ClanToggleButtons
+                  selected={filterClan ? [filterClan] : []}
+                  onChange={(selected) => setFilterClan(selected[0] ?? '')}
+                  exclusive
+                />
+              )}
+              <TextField
+                select
+                size="small"
+                label="Format"
+                value={chosenFormat ? format : ''}
+                onChange={(e) => {
+                  setFormat(e.target.value)
+                  navigate(`/rules/organized-play/${e.target.value}`)
+                }}
+                sx={{ width: { sm: 240 } }}
+              >
+                {sortedFormats.map((f) => (
+                  <MenuItem key={f.id} value={f.id}>
+                    {f.name}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          </Paper>
         </Grid>
         <Grid hidden={!chosenFormat} size={12}>
           <Grid container spacing={2}>
@@ -130,7 +132,9 @@ export function OpLists(): JSX.Element {
               )}
             </Grid>
             {bannedCards.length > 0 && (
-              <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+              <Grid
+                size={{ xs: 12, md: bannedCards.length > 0 && restrictedCards.length > 0 ? 6 : 12 }}
+              >
                 <OrganizedPlayList
                   cards={bannedCards}
                   format={format}
@@ -140,7 +144,9 @@ export function OpLists(): JSX.Element {
               </Grid>
             )}
             {restrictedCards.length > 0 && (
-              <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+              <Grid
+                size={{ xs: 12, md: bannedCards.length > 0 && restrictedCards.length > 0 ? 6 : 12 }}
+              >
                 <OrganizedPlayList
                   cards={restrictedCards}
                   format={format}
@@ -151,7 +157,11 @@ export function OpLists(): JSX.Element {
             )}
             {bannedCards.length === 0 && restrictedCards.length === 0 && (
               <Grid size={12}>
-                <Typography>This format has no banned or restricted cards.</Typography>
+                <Typography>
+                  {filterClan
+                    ? 'This clan has no banned or restricted cards in this format.'
+                    : 'This format has no banned or restricted cards.'}
+                </Typography>
               </Grid>
             )}
           </Grid>
@@ -159,9 +169,7 @@ export function OpLists(): JSX.Element {
         {format === 'emerald' && (
           <Grid container spacing={2} size={12}>
             <Grid size={12}>
-              <Typography>
-                <b>Rotated Cards</b>
-              </Typography>
+              <Typography variant="h5">Rotated Cards</Typography>
               <Typography>
                 These cards have been rotated out of the Emerald Legacy card pool and cannot be
                 included in your deck.
@@ -177,13 +185,7 @@ export function OpLists(): JSX.Element {
                   hidden={rotatedCardsOfCycle.length === 0}
                   size={{ xs: 12, sm: 6, md: 4, lg: 3 }}
                 >
-                  <Box
-                    sx={{
-                      border: '1px solid gray',
-                      borderRadius: '4px',
-                      p: 2,
-                    }}
-                  >
+                  <Paper variant="outlined" sx={{ p: 2, height: '100%', boxSizing: 'border-box' }}>
                     <Typography>
                       <b>Cycle: {cycle.name}</b> ({rotatedCardsOfCycle.length})
                     </Typography>
@@ -194,7 +196,7 @@ export function OpLists(): JSX.Element {
                         </ListItem>
                       ))}
                     </List>
-                  </Box>
+                  </Paper>
                 </Grid>
               )
             })}

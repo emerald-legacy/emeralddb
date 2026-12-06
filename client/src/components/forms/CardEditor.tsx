@@ -1,6 +1,16 @@
-import { Card as CardType, Trait } from '@5rdb/api'
+import { Card as CardType, CardInput, Trait } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
-import { Box, Button, Card, CardContent, Grid, Switch, TextField, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Grid,
+  Paper,
+  Switch,
+  TextField,
+  Typography,
+} from '@mui/material'
 import React, { useState, type JSX } from 'react'
 import {
   sides,
@@ -19,78 +29,57 @@ import { useUiStore } from '../../providers/UiStoreProvider'
 import SaveIcon from '@mui/icons-material/Save'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
-import { privateApi } from '../../api'
+import { errorMessage, privateApi } from '../../api'
+import { refreshCards } from '../../hooks/resourceQueries'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { toSlugId } from '../../utils/slugIdUtils'
+import { changedFields } from './cardChanges'
 
 const Root = styled('form')(() => ({}))
-
-// Optional card fields are nullable columns. The editor sends null (not undefined) for cleared
-// fields so that an update actually resets the column instead of keeping the previous value.
-type CardBody = { [K in keyof CardType]: CardType[K] | null }
-
-// The API answers a rejected card with either a string, a list of validation errors or
-// { message: [...] }. Flatten all of them so the editor can show what went wrong.
-function serverErrorMessage(error: any): string {
-  const data = error?.response?.data
-  if (typeof data === 'string' && data.length > 0) {
-    return data
-  }
-  if (Array.isArray(data)) {
-    return data.join(', ')
-  }
-  const message = data?.message
-  if (Array.isArray(message)) {
-    return message.join(', ')
-  }
-  if (typeof message === 'string' && message.length > 0) {
-    return message
-  }
-  return error?.message ?? 'unknown error'
-}
 
 export function CardEditor(props: { existingCard?: CardType; editMode?: boolean }): JSX.Element {
   const navigate = useNavigate()
   const existingCard = props.existingCard
   const uiStore = useUiStore()
+  const queryClient = useQueryClient()
   const allTraits = uiStore.traits
 
   const [id, setId] = useState(existingCard?.id || '')
   const [name, setName] = useState(existingCard?.name || '')
-  const [name_extra, setNameExtra] = useState(existingCard?.name_extra)
+  const [name_extra, setNameExtra] = useState(existingCard?.name_extra ?? null)
   const [faction, setFaction] = useState(existingCard?.faction || '')
   const [side, setSide] = useState(existingCard?.side || '')
   const [type, setType] = useState(existingCard?.type || '')
   const [is_unique, setIsUnique] = useState(existingCard?.is_unique || false)
   const [role_restrictions, setRoleRestictions] = useState(existingCard?.role_restrictions || [])
-  const [text, setText] = useState(existingCard?.text)
+  const [text, setText] = useState(existingCard?.text ?? null)
   const [restricted_in, setRestrictedIn] = useState(existingCard?.restricted_in || [])
   const [banned_in, setBannedIn] = useState(existingCard?.banned_in || [])
-  const [splash_banned_in, setSplashBannedIn] = useState(existingCard?.splash_banned_in || [])
   const [allowed_clans, setAllowedClans] = useState(existingCard?.allowed_clans || [])
   const [deck_limit, setDeckLimit] = useState(existingCard?.deck_limit || 3)
-  const [traits, setTraits] = useState(existingCard?.traits)
-  const [cost, setCost] = useState(existingCard?.cost)
-  const [influence_cost, setInfluenceCost] = useState(existingCard?.influence_cost)
+  const [traits, setTraits] = useState(existingCard?.traits ?? null)
+  const [cost, setCost] = useState(existingCard?.cost ?? null)
+  const [influence_cost, setInfluenceCost] = useState(existingCard?.influence_cost ?? null)
   const [elements, setElements] = useState(existingCard?.elements || [])
-  const [strength, setStrength] = useState(existingCard?.strength)
-  const [glory, setGlory] = useState(existingCard?.glory)
-  const [fate, setFate] = useState(existingCard?.fate)
-  const [honor, setHonor] = useState(existingCard?.honor)
-  const [influence_pool, setInfluencePool] = useState(existingCard?.influence_pool)
-  const [strength_bonus, setStrengthBonus] = useState(existingCard?.strength_bonus)
-  const [military, setMilitary] = useState(existingCard?.military)
-  const [political, setPolitical] = useState(existingCard?.political)
-  const [military_bonus, setMilitaryBonus] = useState(existingCard?.military_bonus)
-  const [political_bonus, setPoliticalBonus] = useState(existingCard?.political_bonus)
+  const [strength, setStrength] = useState(existingCard?.strength ?? null)
+  const [glory, setGlory] = useState(existingCard?.glory ?? null)
+  const [fate, setFate] = useState(existingCard?.fate ?? null)
+  const [honor, setHonor] = useState(existingCard?.honor ?? null)
+  const [influence_pool, setInfluencePool] = useState(existingCard?.influence_pool ?? null)
+  const [strength_bonus, setStrengthBonus] = useState(existingCard?.strength_bonus ?? null)
+  const [military, setMilitary] = useState(existingCard?.military ?? null)
+  const [political, setPolitical] = useState(existingCard?.political ?? null)
+  const [military_bonus, setMilitaryBonus] = useState(existingCard?.military_bonus ?? null)
+  const [political_bonus, setPoliticalBonus] = useState(existingCard?.political_bonus ?? null)
 
-  const [isSplashable, setIsSplashable] = useState(influence_cost !== null)
+  const [isSplashable, setIsSplashable] = useState(!existingCard || influence_cost !== null)
   const [influenceRequired, setInfluenceRequired] = useState(isSplashable)
 
   const confirm = useConfirm()
   const { enqueueSnackbar } = useSnackbar()
 
-  const setIdFromNameAndExtra = (name: string | undefined, name_extra: string | undefined) => {
+  const setIdFromNameAndExtra = (name: string, name_extra: string | null) => {
     const baseName = name || ''
     const extra = name_extra || ''
     const newId = baseName + (extra.length > 0 ? ' ' + extra : '')
@@ -107,15 +96,15 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     setIdFromNameAndExtra(name, newNameExtra)
   }
 
-  const isDeckLimitInvalid = (deckLimit?: number) => {
+  const isDeckLimitInvalid = (deckLimit: number) => {
     if (!deckLimit || deckLimit > 3 || deckLimit < 1) {
       return true
     }
     return false
   }
 
-  const isInfluenceCostInvalid = (influenceCost?: number) => {
-    if (influenceCost === undefined || influenceCost === null) {
+  const isInfluenceCostInvalid = (influenceCost: number | null) => {
+    if (influenceCost === null) {
       if (side !== 'conflict') {
         return false
       }
@@ -156,8 +145,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return true
   }
 
-  const isCostInvalid = (cost?: string) => {
-    if (cost === undefined || cost === null) {
+  const isCostInvalid = (cost: string | null) => {
+    if (cost === null) {
       // Daimyo's Gunbai
       return false
     }
@@ -167,8 +156,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return !isXOrNumberGreater0(cost)
   }
 
-  const isValidNumberBonus = (bonus?: string) => {
-    if (bonus === undefined || bonus === null) {
+  const isValidNumberBonus = (bonus: string | null) => {
+    if (bonus === null) {
       return false
     }
     if (!bonus.startsWith('-') && !bonus.startsWith('+')) {
@@ -178,8 +167,8 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return isXOrNumberGreater0(bonusNumber)
   }
 
-  const isAttachmentBonusInvalid = (attachmentBonus?: string) => {
-    if (attachmentBonus === undefined || attachmentBonus === null) {
+  const isAttachmentBonusInvalid = (attachmentBonus: string | null) => {
+    if (attachmentBonus === null) {
       return true
     }
     if (attachmentBonus === '-') {
@@ -188,15 +177,15 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     return !isValidNumberBonus(attachmentBonus)
   }
 
-  const isSkillInvalid = (skill?: string) => {
-    if (skill === undefined || skill === null) {
+  const isSkillInvalid = (skill: string | null) => {
+    if (skill === null) {
       // Dash
       return false
     }
     return !isXOrNumberGreater0(skill)
   }
 
-  const findTraits = (stringTraits?: string[]) => {
+  const findTraits = (stringTraits: string[] | null) => {
     const result: Trait[] = []
     if (stringTraits) {
       stringTraits.forEach((stringTrait) => {
@@ -211,7 +200,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
 
   const toggleSplashable = (checked: boolean) => {
     if (!checked) {
-      setInfluenceCost(undefined)
+      setInfluenceCost(null)
       setAllowedClans(faction ? [faction] : [])
       setIsSplashable(false)
       setInfluenceRequired(false)
@@ -222,76 +211,16 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     }
   }
 
-  function compareValue(
-    fieldId: string,
-
-    originalValue: any,
-
-    newValue: any
-  ): { fieldId: string; changes: { old: string; new: string } }[] {
-    if (originalValue !== newValue) {
-      const changes = {
-        old: originalValue?.toString() ?? '{null}',
-        new: newValue?.toString() ?? '{null}',
-      }
-      return [
-        {
-          fieldId: fieldId,
-          changes: changes,
-        },
-      ]
-    }
-    return []
-  }
-
-  function getChangedFields(
-    originalCard: CardType
-  ): { fieldId: string; changes: { old: string; new: string } }[] {
-    const changes: { fieldId: string; changes: { old: string; new: string } }[] = []
-    changes.push(...compareValue('id', originalCard.id, id))
-    changes.push(...compareValue('name', originalCard.name, name))
-    changes.push(...compareValue('name_extra', originalCard.name_extra, name_extra))
-    changes.push(...compareValue('faction', originalCard.faction, faction))
-    changes.push(...compareValue('side', originalCard.side, side))
-    changes.push(...compareValue('type', originalCard.type, type))
-    changes.push(...compareValue('is_unique', originalCard.is_unique, is_unique))
-    changes.push(
-      ...compareValue('role_restriction', originalCard.role_restrictions, role_restrictions)
-    )
-    changes.push(...compareValue('text', originalCard.text, text))
-    changes.push(...compareValue('restricted_in', originalCard.restricted_in, restricted_in))
-    changes.push(...compareValue('banned_in', originalCard.banned_in, banned_in))
-    changes.push(...compareValue('splash_banned_in', [], splash_banned_in))
-    changes.push(...compareValue('allowed_clans', originalCard.allowed_clans, allowed_clans))
-    changes.push(...compareValue('deck_limit', originalCard.deck_limit, deck_limit))
-    changes.push(...compareValue('traits', originalCard.traits, traits))
-    changes.push(...compareValue('influence_cost', originalCard.influence_cost, influence_cost))
-    changes.push(...compareValue('elements', originalCard.elements, elements))
-    changes.push(...compareValue('strength', originalCard.strength, strength))
-    changes.push(...compareValue('glory', originalCard.glory, glory))
-    changes.push(...compareValue('fate', originalCard.fate, fate))
-    changes.push(...compareValue('honor', originalCard.honor, honor))
-    changes.push(...compareValue('influence_pool', originalCard.influence_pool, influence_pool))
-    changes.push(...compareValue('strength_bonus', originalCard.strength_bonus, strength_bonus))
-    changes.push(...compareValue('military', originalCard.military, military))
-    changes.push(...compareValue('political', originalCard.political, political))
-    changes.push(...compareValue('military_bonus', originalCard.military_bonus, military_bonus))
-    changes.push(...compareValue('political_bonus', originalCard.political_bonus, political_bonus))
-
-    return changes
-  }
-
   // An empty stat means "no value" and is rendered as a crossed-out label on the card, so it has to
   // be stored as NULL. An empty text field yields '' and a cleared number field yields NaN; both
   // are sent as explicit null, because a field left out of the body would keep its old DB value.
-  const emptyToNull = (value: string | undefined | null) =>
-    value === null || value === undefined || value.trim() === '' ? null : value
+  const emptyToNull = (value: string | null) =>
+    value === null || value.trim() === '' ? null : value
 
-  const nanToNull = (value: number | undefined | null) =>
-    value === null || value === undefined || Number.isNaN(value) ? null : value
+  const nanToNull = (value: number | null) => (value === null || Number.isNaN(value) ? null : value)
 
-  function assembleCard(): CardBody {
-    const card: CardBody = {
+  function assembleCard(): CardInput {
+    const card: CardInput = {
       id: id,
       name: name,
       name_extra: emptyToNull(name_extra),
@@ -303,7 +232,6 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
       text: emptyToNull(text),
       restricted_in: restricted_in,
       banned_in: banned_in,
-      splash_banned_in: splash_banned_in,
       allowed_clans: allowed_clans,
       deck_limit: deck_limit,
       traits: traits,
@@ -328,18 +256,17 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
     const originalCard = props.existingCard
     if (originalCard) {
       // Update on existing card
-      const changedFields = getChangedFields(originalCard)
-      if (changedFields.length === 0) {
-        confirm({ description: 'No changes were made.', title: '' })
+      const changes = changedFields(originalCard, assembleCard())
+      if (changes.length === 0) {
+        void confirm({ description: 'No changes were made.', title: '' })
       } else {
         const confirmationMessage = (
           <span>
             The following changes will be submitted:
             <br />
-            {changedFields.map((changedField) => (
-              <span>
-                <b>{changedField.fieldId}</b>: {changedField.changes.old} {'-->'}{' '}
-                {changedField.changes.new}
+            {changes.map((change) => (
+              <span key={change.fieldId}>
+                <b>{change.fieldId}</b>: {change.old} {'-->'} {change.new}
                 <br />
               </span>
             ))}
@@ -351,16 +278,19 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
           description: confirmationMessage,
           confirmationText: 'Save',
         })
-        if (!confirmed) return
+        if (!confirmed) {
+          return
+        }
         const newCard = assembleCard()
-        privateApi.Card.update({ cardId: newCard.id, body: newCard })
-          .then(() => {
-            uiStore.invalidateData()
-            navigate(`/card/${newCard.id}`)
-          })
+        const { id: cardId, ...fields } = newCard
+        privateApi.Card.update({ cardId, body: fields })
+          .then(() =>
+            Promise.all([uiStore.invalidateData(), refreshCards(queryClient, [newCard.id])])
+          )
+          .then(() => navigate(`/card/${newCard.id}`))
           .catch((error) => {
             console.log(error)
-            enqueueSnackbar(`The card couldn't be saved: ${serverErrorMessage(error)}`, {
+            enqueueSnackbar(`The card couldn't be saved: ${errorMessage(error)}`, {
               variant: 'error',
             })
           })
@@ -372,16 +302,18 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
         description: 'Do you want to create this card?',
         confirmationText: 'Create',
       })
-      if (!confirmed) return
+      if (!confirmed) {
+        return
+      }
       const newCard = assembleCard()
       privateApi.Card.create({ body: newCard })
-        .then(() => {
-          uiStore.invalidateData()
-          navigate(`/card/${newCard.id}`)
-        })
+        .then(() =>
+          Promise.all([uiStore.invalidateData(), refreshCards(queryClient, [newCard.id])])
+        )
+        .then(() => navigate(`/card/${newCard.id}`))
         .catch((error) => {
           console.log(error)
-          enqueueSnackbar(`The card couldn't be created: ${serverErrorMessage(error)}`, {
+          enqueueSnackbar(`The card couldn't be created: ${errorMessage(error)}`, {
             variant: 'error',
           })
         })
@@ -543,7 +475,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                           renderInput={(params) => (
                             <TextField
                               {...params}
-                              label="Role Restiction"
+                              label="Role Restriction"
                               variant="outlined"
                               size="small"
                             />
@@ -633,15 +565,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                     Conflict Card Information
                   </Typography>
                   <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <MultiCheckbox
-                        label="Splash Banned In"
-                        items={uiStore.relevantFormats}
-                        onChange={(formats: string[]) => setSplashBannedIn(formats)}
-                        defaultItems={splash_banned_in}
-                      />
-                    </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <Typography>
                         <b>Is Splashable:</b>
                         <Switch
@@ -651,7 +575,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                         />
                       </Typography>
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
                         required={influenceRequired}
                         disabled={faction === 'shadowlands' || !isSplashable}
@@ -671,7 +595,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                           setInfluenceCost(
                             !Number.isNaN(Number.parseInt(e.target.value))
                               ? Number.parseInt(e.target.value)
-                              : undefined
+                              : null
                           )
                         }
                       />
@@ -1017,18 +941,22 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
               </Card>
             </Grid>
           )}
-          <Grid size={12}>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+          <Grid size={12} sx={{ position: 'sticky', bottom: 0, zIndex: 1 }}>
+            <Paper
+              elevation={3}
+              sx={{ p: 1.5, display: 'flex', justifyContent: 'flex-end', gap: 2 }}
+            >
               <Button
                 variant="contained"
-                color="primary"
+                color="secondary"
                 size="large"
                 onClick={() => handleSubmit()}
                 startIcon={<SaveIcon />}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
                 Save Changes
               </Button>
-            </Box>
+            </Paper>
           </Grid>
         </Grid>
       </Box>

@@ -74,8 +74,12 @@ export function JigokuImportButton(props: {
         id: '',
         name: 'New Deck',
         format: format,
+        primary_clan: null,
+        secondary_clan: null,
+        description: '',
         version_number: '0.1',
         cards: cardsInDeck,
+        card_pack_ids: null,
       })
     }
     setLoading(false)
@@ -111,7 +115,7 @@ export function JigokuImportButton(props: {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setModalOpen(false)} color="secondary" variant="contained">
+          <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
             Close
           </Button>
           <Button

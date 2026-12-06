@@ -1,4 +1,3 @@
-import { User } from '@5rdb/api'
 import { useAuth0 } from '@auth0/auth0-react'
 import {
   Button,
@@ -9,30 +8,35 @@ import {
   IconButton,
   Menu,
   MenuItem,
+  Stack,
   TextField,
+  Typography,
 } from '@mui/material'
-import { useState, useEffect, type JSX } from 'react'
+import { useState, type JSX } from 'react'
+import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { privateApi } from '../../api'
-import { getToken, setToken } from '../../utils/auth'
-import { Queries } from '../HeaderBar'
+import { useSnackbar } from 'notistack'
+import { errorMessage, privateApi, refreshCache } from '../../api'
+import { UiStoreQueries } from '../../providers/UiStoreProvider'
+import { ResourceQueries } from '../../hooks/resourceQueries'
 import { LoginButton } from './LoginButton'
 import { LogoutButton } from './LogoutButton'
 import { useCurrentUser } from '../../providers/UserProvider'
 import AccountCircle from '@mui/icons-material/AccountCircle'
 
-export function UserMenu(props: { audience: string; scope: string }): JSX.Element {
+export function UserMenu(): JSX.Element {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const open = Boolean(anchorEl)
 
   const [modalOpen, setModalOpen] = useState(false)
   const [modalUsername, setModalUsername] = useState<string>()
 
-  const { getAccessTokenSilently, isAuthenticated, isLoading } = useAuth0()
+  const { isAuthenticated, isLoading } = useAuth0()
 
-  const { currentUser, setCurrentUser } = useCurrentUser()
-
+  const { currentUser, setCurrentUser, userError, retryUser } = useCurrentUser()
   const queryClient = useQueryClient()
+  const { enqueueSnackbar } = useSnackbar()
+  const navigate = useNavigate()
 
   const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget)
@@ -42,37 +46,25 @@ export function UserMenu(props: { audience: string; scope: string }): JSX.Elemen
     setAnchorEl(null)
   }
 
-  useEffect(() => {
-    const getUserToken = async () => {
-      try {
-        if (isAuthenticated && !isLoading && !getToken()) {
-          const accessToken = await getAccessTokenSilently({
-            authorizationParams: {
-              audience: props.audience,
-              scope: props.scope,
-            },
-          })
-          if (accessToken) {
-            setToken(accessToken)
-            queryClient.invalidateQueries({ queryKey: [Queries.USER] })
-          }
-        }
-      } catch (e) {
-        console.error('Failed to get access token:', e)
-      }
-    }
-
-    getUserToken()
-  }, [isAuthenticated, isLoading, getAccessTokenSilently, props.audience, props.scope, queryClient])
-
   if (currentUser !== undefined) {
     const updateUser = () => {
-      privateApi.User.update({ body: { id: currentUser.id, name: modalUsername } }).then(
-        (response) => {
-          setCurrentUser(response.data() as unknown as User)
+      privateApi.User.update({
+        body: { name: modalUsername ?? currentUser.name },
+      })
+        .then(async (response) => {
+          setCurrentUser(response.data())
           setModalOpen(false)
-        }
-      )
+          await refreshCache('/decklists')
+          void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+          // They show the author's name
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklists })
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklistComments })
+        })
+        .catch((error) => {
+          enqueueSnackbar(`The username couldn't be changed: ${errorMessage(error)}`, {
+            variant: 'error',
+          })
+        })
     }
     return (
       <div style={{ float: 'right' }}>
@@ -101,6 +93,14 @@ export function UserMenu(props: { audience: string; scope: string }): JSX.Elemen
           onClose={handleClose}
         >
           <MenuItem onClick={handleClose}>Logged in as: {currentUser.name}</MenuItem>
+          <MenuItem
+            onClick={() => {
+              handleClose()
+              void navigate('/collection')
+            }}
+          >
+            My Collection
+          </MenuItem>
           <MenuItem>
             <Button
               variant="contained"
@@ -126,7 +126,7 @@ export function UserMenu(props: { audience: string; scope: string }): JSX.Elemen
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setModalOpen(false)} color="secondary" variant="contained">
+            <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
               Close
             </Button>
             <Button variant="contained" color="secondary" onClick={() => updateUser()}>
@@ -138,13 +138,27 @@ export function UserMenu(props: { audience: string; scope: string }): JSX.Elemen
     )
   }
 
+  if (isAuthenticated && userError) {
+    return (
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Typography variant="body2" title={userError}>
+          Your account couldn't be loaded.
+        </Typography>
+        <Button variant="contained" color="secondary" onClick={retryUser}>
+          Retry
+        </Button>
+        <LogoutButton onLogout={() => setCurrentUser(undefined)} />
+      </Stack>
+    )
+  }
+
   if (isLoading || (isAuthenticated && !currentUser)) {
     return <div>Loading...</div>
   }
 
   return (
     <div>
-      <LoginButton audience={props.audience} scope={props.scope} />
+      <LoginButton />
     </div>
   )
 }

@@ -1,60 +1,86 @@
-import { pg } from './pg'
-import { Decklist } from '@5rdb/api'
+import { db, inTransaction } from './transaction'
+import { Clearable, Decklist } from '@5rdb/api'
 import { v4 as uuid } from 'uuid'
+import { TABLE as COMMENTS_TABLE } from './decklist_comment'
 
 export const TABLE = 'decklists'
 
-export async function getDecklist(decklistId: string): Promise<Decklist> {
-  return pg(TABLE).where('id', decklistId).first()
+export async function getDecklist(decklistId: string): Promise<Decklist | undefined> {
+  return db()(TABLE).where('id', decklistId).first()
 }
 
 export async function getAllDecklistsForDeck(deckId: string): Promise<Decklist[]> {
-  return pg(TABLE).where('deck_id', deckId)
+  return db()(TABLE).where('deck_id', deckId)
 }
 
 export async function getAllPublishedDecklists(): Promise<Decklist[]> {
-  return pg(TABLE).whereNotNull('published_date')
+  return db()(TABLE).whereNotNull('published_date')
 }
 
 export async function getAllDecklists(): Promise<Decklist[]> {
-  return pg(TABLE).select()
+  return db()(TABLE).select()
 }
 
 export async function updateCardsInDecklist(
   decklistId: string,
   cards: Record<string, number>,
   cardPackIds?: Record<string, string>
-): Promise<Decklist> {
+): Promise<Decklist | undefined> {
   const updateData: Record<string, unknown> = { cards }
   if (cardPackIds !== undefined) {
     updateData.card_pack_ids = cardPackIds
   }
-  const result = await pg(TABLE).where('id', decklistId).update(updateData, '*')
+  const result = await db()(TABLE).where('id', decklistId).update(updateData, '*')
   return result[0]
 }
 
 export async function insertDecklist(
-  decklist: Omit<Decklist, 'id' | 'created_at'>
+  decklist: Omit<Clearable<Decklist>, 'id' | 'created_at'>
 ): Promise<Decklist> {
   const id = uuid()
-  return pg(TABLE)
-    .insert({ ...decklist, id: id, created_at: new Date() }, '*')
+  return db()(TABLE)
+    .insert({ ...decklist, id: id, created_at: new Date().toISOString() }, '*')
     .then(([row]) => row)
 }
 
-export async function publishDecklist(decklistId: string): Promise<Decklist> {
-  const publishedDate = new Date()
-  const result = await pg(TABLE)
+// onConflict instead of a check first: two requests may insert the same id at once
+export async function insertDecklistOnce(
+  decklist: Omit<Clearable<Decklist>, 'created_at'>
+): Promise<{ decklist: Decklist; inserted: boolean }> {
+  const [inserted] = await db()(TABLE)
+    .insert({ ...decklist, created_at: new Date().toISOString() }, '*')
+    .onConflict('id')
+    .ignore()
+  if (inserted) {
+    return { decklist: inserted, inserted: true }
+  }
+  const existing = await getDecklist(decklist.id)
+  if (!existing) {
+    throw new Error(`Decklist ${decklist.id} was deleted while it was saved again`)
+  }
+  return { decklist: existing, inserted: false }
+}
+
+export async function publishDecklist(decklistId: string): Promise<Decklist | undefined> {
+  const result = await db()(TABLE)
     .where('id', decklistId)
-    .update({ published_date: publishedDate }, '*')
+    .update({ published_date: new Date().toISOString() })
+    .returning('*')
   return result[0]
 }
 
-export async function unpublishDecklist(decklistId: string): Promise<Decklist> {
-  const result = await pg(TABLE).where('id', decklistId).update({ published_date: null }, '*')
+export async function unpublishDecklist(decklistId: string): Promise<Decklist | undefined> {
+  const result = await db()(TABLE)
+    .where('id', decklistId)
+    .update({ published_date: null })
+    .returning('*')
   return result[0]
 }
 
+// With its comments: decklist_comments has no foreign key that would delete them
 export async function deleteDecklist(decklistId: string): Promise<void> {
-  return pg(TABLE).where('id', decklistId).delete()
+  await inTransaction(async () => {
+    await db()(COMMENTS_TABLE).where('decklist_id', decklistId).delete()
+    await db()(TABLE).where('id', decklistId).delete()
+  })
 }

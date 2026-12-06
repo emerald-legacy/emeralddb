@@ -15,6 +15,6 @@ export function getColorForFactionId(id: string): string | undefined {
   return factions.find((faction) => faction.id === id)?.color
 }
 
-export function getFactionName(id: string | undefined): string | undefined {
+export function getFactionName(id: string | null | undefined): string | undefined {
   return factions.find((faction) => faction.id === id)?.name
 }

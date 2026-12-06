@@ -1,28 +1,47 @@
-import { Deck, DecklistViewModel } from '@5rdb/api'
-import { Box, Button, Grid, Switch, Typography } from '@mui/material'
+import { DecklistViewModel } from '@5rdb/api'
+import {
+  Box,
+  Button,
+  Grid,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material'
 import { useNavigate } from 'react-router'
-import { privateApi } from '../../api'
+import { useQueryClient } from '@tanstack/react-query'
+import { errorMessage, privateApi } from '../../api'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { useCurrentUser } from '../../providers/UserProvider'
 import { CardLink } from '../card/CardLink'
 import { InfluenceElement } from '../card/InfluenceElement'
 import { useSnackbar } from 'notistack'
-import { CardWithQuantity, createDeckStatistics } from './DeckValidator'
+import { CardWithQuantity, createDeckStatistics } from './deckStatistics'
+import { useDeckValidation } from '../../hooks/useDeckValidation'
+import { useCopyLimits } from '../../hooks/useFormatLegality'
 import { CardQuantitySelector } from '../builder/CardQuantitySelector'
-import min from 'lodash/min'
 import { Loading } from '../Loading'
-import { useState, type JSX } from 'react'
+import { useRef, useState, type JSX } from 'react'
 import { CardFactionIcon } from '../card/CardFactionIcon'
-import { getImageUrl } from '../../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../../utils/imageUrl'
+import { attemptFor, SaveAttempt } from '../builder/saveDecklist'
+import { ResourceQueries } from '../../hooks/resourceQueries'
+import { useCardPool } from '../../hooks/useCardPool'
+
+function cappedLimit(cap: { limit: number; title?: string }) {
+  return { deckLimit: cap.limit, title: cap.title }
+}
 
 export function DeckCardSubList(props: {
   cards: CardWithQuantity[]
   faction?: string | undefined
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
   sortByName: boolean
 }): JSX.Element {
+  const copiesOf = useCopyLimits(props.onQuantityChange ? props.format : undefined)
+  const pool = useCardPool()
   let list
   if (!props.sortByName) {
     list = props.cards.sort(
@@ -37,11 +56,7 @@ export function DeckCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange ? (
             <CardQuantitySelector
-              deckLimit={
-                props.format === 'skirmish' || props.format === 'obsidian'
-                  ? min([2, card.deck_limit]) || 2
-                  : card.deck_limit
-              }
+              {...cappedLimit(pool.copyLimit(card.id, copiesOf(card)))}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />
@@ -67,9 +82,10 @@ export function DeckCardSubList(props: {
 export function ProvinceCardSubList(props: {
   cards: CardWithQuantity[]
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
+  const pool = useCardPool()
   const list = props.cards.sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>
@@ -77,7 +93,7 @@ export function ProvinceCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange && (
             <CardQuantitySelector
-              deckLimit={1}
+              {...cappedLimit(pool.copyLimit(card.id, 1))}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />
@@ -98,7 +114,7 @@ export function DeckCardSubListWithTitle(props: {
   title: string
   faction?: string
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   sortByName?: boolean
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
@@ -126,7 +142,7 @@ function ProvinceCardSubListWithTitle(props: {
   cards: CardWithQuantity[]
   title: string
   format: string
-  cardPackIds?: Record<string, string>
+  cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
   const quantity = props.cards.map((card) => card.quantity).reduce((a, b) => a + b, 0)
@@ -147,6 +163,31 @@ function ProvinceCardSubListWithTitle(props: {
   )
 }
 
+function SortToggle(props: { byName: boolean; onChange: (byName: boolean) => void }): JSX.Element {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', my: 0.5 }}>
+      <Typography variant="subtitle2">Sort by</Typography>
+      <ToggleButtonGroup
+        size="small"
+        exclusive
+        value={props.byName ? 'name' : 'cost'}
+        onChange={(_, value: string | null) => {
+          if (value) {
+            props.onChange(value === 'name')
+          }
+        }}
+      >
+        <ToggleButton value="cost" sx={{ py: 0, px: 1 }}>
+          Cost
+        </ToggleButton>
+        <ToggleButton value="name" sx={{ py: 0, px: 1 }}>
+          Name
+        </ToggleButton>
+      </ToggleButtonGroup>
+    </Stack>
+  )
+}
+
 export function Decklist(props: {
   decklist: DecklistViewModel
   withoutHeader?: boolean
@@ -154,46 +195,57 @@ export function Decklist(props: {
 }): JSX.Element {
   const { cards, formats } = useUiStore()
   const { isLoggedIn } = useCurrentUser()
+  const queryClient = useQueryClient()
   const { enqueueSnackbar } = useSnackbar()
   const [sortDynByName, setSortDynByName] = useState(false)
   const [sortConfByName, setSortConfByName] = useState(false)
   const navigate = useNavigate()
   const { decklist } = props
+  const { validation, failed: validationFailed } = useDeckValidation(
+    decklist.cards,
+    decklist.format
+  )
+  // Reused for the same version, so a second click or a retry doesn't create a second copy
+  const lastCopyAttempt = useRef<SaveAttempt | undefined>(undefined)
 
   if (cards.length === 0) {
     return <Loading />
   }
 
   function copyDeck() {
-    privateApi.Deck.create({
-      body: {
-        forkedFrom: decklist.id,
-      },
-    })
+    const attempt = attemptFor(lastCopyAttempt.current, decklist.id)
+    lastCopyAttempt.current = attempt
+    privateApi.Deck.create({ deckId: attempt.deckId, body: { forkedFrom: decklist.id } })
       .then((response) => {
-        const newDeck = response.data() as Deck
+        const newDeck = response.data()
+        void queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks })
         navigate(`/builder/${newDeck.id}/edit`)
         enqueueSnackbar('Successfully copied deck!', { variant: 'success' })
       })
       .catch((error) => {
-        enqueueSnackbar('Error while copying deck: ' + error, { variant: 'error' })
+        enqueueSnackbar('Error while copying deck: ' + errorMessage(error), { variant: 'error' })
       })
   }
 
-  const stats = createDeckStatistics(decklist.cards, decklist.format, cards, formats)
+  const stats = createDeckStatistics(decklist.cards, decklist.format, cards)
+  // The server derives the clans; until it answers, the ones saved with the decklist
+  const primaryClan = validation?.primary_clan || decklist.primary_clan || ''
+  const secondaryClan = validation?.secondary_clan || decklist.secondary_clan || ''
   const { dynastyCharacters, dynastyEvents, holdings } = stats.dynastyCards
   const { conflictCharacters, conflictEvents, attachments } = stats.conflictCards
 
-  const illegalDynastySize =
-    stats.dynastyCards.size < stats.dynastyDeckMinimum ||
-    stats.dynastyCards.size > stats.deckMaximum
-  const illegalConflictSize =
-    stats.conflictCards.size < stats.conflictDeckMinimum ||
-    stats.conflictCards.size > stats.deckMaximum
+  const errors = validationFailed
+    ? ['The deck could not be validated. Please try again later.']
+    : (validation?.errors ?? [])
+  const limits = validation?.statistics
+  const isOutside = (size: number, limit: { minimum: number; maximum: number } | undefined) =>
+    limit !== undefined && (size < limit.minimum || size > limit.maximum)
+  const illegalDynastySize = isOutside(stats.dynastyCards.size, limits?.dynastyDeck)
+  const illegalConflictSize = isOutside(stats.conflictCards.size, limits?.conflictDeck)
 
   return (
     <Grid container spacing={2}>
-      <Grid hidden={stats.validationErrors.length === 0} size={12}>
+      <Grid hidden={errors.length === 0} size={12}>
         <Box
           sx={{
             p: 1,
@@ -204,7 +256,7 @@ export function Decklist(props: {
             fontSize: 12,
           }}
         >
-          {stats.validationErrors.map((error) => (
+          {errors.map((error) => (
             <Typography variant="caption" key={error}>
               {error}
               <br />
@@ -223,21 +275,14 @@ export function Decklist(props: {
                 : undefined
               )?.image_url || stats.stronghold.versions[0]?.image_url
             )}
-            style={{ width: '80%', maxWidth: '250px', height: 'auto' }}
+            style={{ width: '80%', maxWidth: '250px', height: 'auto', borderRadius: cardCorners }}
             alt={stats.stronghold.name}
           />
         )}
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 6 }}>
-        <Grid
-          container
-          style={{ height: '100%' }}
-          sx={{
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Grid>
+        <Stack sx={{ justifyContent: 'space-between', height: '100%' }}>
+          <div>
             {!props.withoutHeader && isLoggedIn() && (
               <Button
                 variant="outlined"
@@ -256,8 +301,8 @@ export function Decklist(props: {
                   {decklist.name} (v{decklist.version_number})
                 </Typography>
                 <Typography variant="h4">
-                  {stats.primaryClan && <CardFactionIcon faction={stats.primaryClan} colored />}{' '}
-                  {stats.secondaryClan && <CardFactionIcon faction={stats.secondaryClan} colored />}
+                  {primaryClan && <CardFactionIcon faction={primaryClan} colored />}{' '}
+                  {secondaryClan && <CardFactionIcon faction={secondaryClan} colored />}
                 </Typography>
               </>
             )}
@@ -297,41 +342,22 @@ export function Decklist(props: {
                 />
               </div>
             )}
-          </Grid>
-          <Grid>
-            Influence: {stats.usedInfluence}/{stats.maxInfluence}
-          </Grid>
-        </Grid>
+          </div>
+          <div>
+            Influence: {limits ? `${limits.influence.used}/${limits.influence.maximum}` : '…'}
+          </div>
+        </Stack>
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
         <Typography variant="subtitle1" color={illegalDynastySize ? 'error' : 'inherit'}>
           <b>Dynasty Cards ({stats.dynastyCards.size})</b>
         </Typography>
         <Typography variant="subtitle2">
-          Minimum: {stats.dynastyDeckMinimum}, Maximum: {stats.deckMaximum}
+          {limits
+            ? `Minimum: ${limits.dynastyDeck.minimum}, Maximum: ${limits.dynastyDeck.maximum}`
+            : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
-            <Switch
-              size="small"
-              checked={sortDynByName}
-              onChange={() => setSortDynByName(!sortDynByName)}
-            />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+        <SortToggle byName={sortDynByName} onChange={setSortDynByName} />
         <DeckCardSubListWithTitle
           cards={dynastyCharacters}
           title="Characters"
@@ -361,34 +387,15 @@ export function Decklist(props: {
           <b>Conflict Cards ({stats.conflictCards.size})</b>
         </Typography>
         <Typography variant="subtitle2">
-          Minimum: {stats.conflictDeckMinimum}, Maximum: {stats.deckMaximum}
+          {limits
+            ? `Minimum: ${limits.conflictDeck.minimum}, Maximum: ${limits.conflictDeck.maximum}`
+            : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
-            <Switch
-              size="small"
-              checked={sortConfByName}
-              onChange={() => setSortConfByName(!sortConfByName)}
-            />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+        <SortToggle byName={sortConfByName} onChange={setSortConfByName} />
         <DeckCardSubListWithTitle
           cards={conflictEvents}
           title="Events"
-          faction={stats.primaryClan}
+          faction={primaryClan}
           format={stats.format}
           cardPackIds={decklist.card_pack_ids}
           onQuantityChange={props.onQuantityChange}
@@ -397,7 +404,7 @@ export function Decklist(props: {
         <DeckCardSubListWithTitle
           cards={attachments}
           title="Attachments"
-          faction={stats.primaryClan}
+          faction={primaryClan}
           format={stats.format}
           cardPackIds={decklist.card_pack_ids}
           onQuantityChange={props.onQuantityChange}
@@ -406,7 +413,7 @@ export function Decklist(props: {
         <DeckCardSubListWithTitle
           cards={conflictCharacters}
           title="Characters"
-          faction={stats.primaryClan}
+          faction={primaryClan}
           format={stats.format}
           cardPackIds={decklist.card_pack_ids}
           onQuantityChange={props.onQuantityChange}

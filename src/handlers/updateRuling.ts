@@ -1,12 +1,11 @@
 import { getRuling, insertOrUpdateRulingWithExistingId } from '../gateways/storage/index'
-import * as Express from 'express'
 import Joi from 'joi'
 import { ValidatedRequest } from '../middlewares/validator'
 import { Ruling, Ruling$update } from '@5rdb/api'
+import { HttpError } from '../utils/HttpError'
 
 export const schema = {
   body: Joi.object<Ruling$update['request']['body']>({
-    id: Joi.number().required(),
     card_id: Joi.string().required(),
     text: Joi.string().required(),
     source: Joi.string().allow('', null),
@@ -15,13 +14,13 @@ export const schema = {
 }
 
 export async function handler(
-  req: ValidatedRequest<typeof schema>,
-  res: Express.Response
-): Promise<Ruling | undefined> {
-  const ruling = getRuling(req.body.id)
+  req: ValidatedRequest<typeof schema, Ruling$update['request']['params']>
+): Promise<Ruling> {
+  const id = Number(req.params.rulingId)
+  // Without this check the upsert below would create a ruling under an unknown id
+  const ruling = Number.isInteger(id) ? await getRuling(id) : undefined
   if (!ruling) {
-    res.status(404).send()
-    return
+    throw new HttpError(404, `Ruling ${req.params.rulingId} doesn't exist.`)
   }
-  return insertOrUpdateRulingWithExistingId(req.body)
+  return insertOrUpdateRulingWithExistingId({ ...req.body, id })
 }

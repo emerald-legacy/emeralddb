@@ -1,37 +1,29 @@
-import { DeckWithVersions } from '@5rdb/api'
-import { Box, Grid, Typography } from '@mui/material'
-import { useEffect, useState, type JSX } from 'react'
-import { publicApi } from '../api'
+import { Box, Stack, Typography } from '@mui/material'
+import { useQueryClient } from '@tanstack/react-query'
+import type { JSX } from 'react'
 import { DeckTabs } from '../components/deck/DeckTabs'
+import { ResourceQueries } from '../hooks/resourceQueries'
+import { useUserDecks } from '../hooks/useUserDecks'
 import { useCurrentUser } from '../providers/UserProvider'
 
 export function BuilderView(): JSX.Element {
   const { currentUser } = useCurrentUser()
-  const [decks, setDecks] = useState<DeckWithVersions[]>([])
-
-  useEffect(() => {
-    publicApi.Deck.findForUser({ body: { userId: currentUser?.id } }).then((response) =>
-      setDecks(response.data())
-    )
-  }, [currentUser])
+  const queryClient = useQueryClient()
+  const { data: decks = [] } = useUserDecks(currentUser?.public_id)
 
   function updateDecks() {
-    publicApi.Deck.findForUser({ body: { userId: currentUser?.id } }).then((response) =>
-      setDecks(response.data())
-    )
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks })
   }
 
   return (
     <Box sx={{ pb: 4 }}>
-      <Grid container>
-        <Grid size={12}>
+      <Stack>
+        <Box>
           <Typography variant="h4">Decks</Typography>
           <br />
-        </Grid>
-        <Grid size={12}>
-          <DeckTabs decks={decks} onDeckUpdated={updateDecks} />
-        </Grid>
-      </Grid>
+        </Box>
+        <DeckTabs decks={decks} onDeckUpdated={updateDecks} />
+      </Stack>
     </Box>
   )
 }

@@ -1,8 +1,10 @@
-import { createApiHook } from '../utils/createApiHook'
-import { Cards$find } from '@5rdb/api'
+import { useQuery } from '@tanstack/react-query'
 import { publicApi } from '../api'
+import { ResourceQueries } from './resourceQueries'
 
-export const useCard = createApiHook<Cards$find['response'], string>(
-  publicApi.Card.find,
-  (cardId) => ({ cardId })
-)
+export function useCard(cardId: string) {
+  return useQuery({
+    queryKey: ResourceQueries.card(cardId),
+    queryFn: () => publicApi.Card.find({ cardId }).then((response) => response.data()),
+  })
+}

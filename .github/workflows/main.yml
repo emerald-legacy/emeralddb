@@ -23,50 +23,104 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Node 25+ doesn't ship Corepack. It provides the Yarn version pinned in
+      # packageManager, and setup-node's yarn cache needs it before setup-node runs.
+      - name: Enable Corepack
+        run: npm i -g corepack && corepack enable
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '25.x'
+          node-version: '26.x'
           cache: 'yarn'
+          cache-dependency-path: |
+            yarn.lock
+            client/yarn.lock
       - name: Install dependencies
-        run: yarn
+        run: yarn --version && yarn install --immutable
+      # The type-aware lint rules need the client's dependencies for type information
+      - name: Install client dependencies
+        run: cd client && yarn install --immutable
       - name: Run linter
         run: yarn lint
+      - name: Lint the OpenAPI specification
+        run: yarn lint:openapi
 
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Node 25+ doesn't ship Corepack. It provides the Yarn version pinned in
+      # packageManager, and setup-node's yarn cache needs it before setup-node runs.
+      - name: Enable Corepack
+        run: npm i -g corepack && corepack enable
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '25.x'
+          node-version: '26.x'
           cache: 'yarn'
       - name: Install dependencies
-        run: yarn
+        run: yarn --version && yarn install --immutable
       - name: Run unit tests
         run: yarn test:unit
+
+  contract-tests:
+    name: API Contract Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: emeralddb_contract
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CONTRACT_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/emeralddb_contract
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Node 25+ doesn't ship Corepack. It provides the Yarn version pinned in
+      # packageManager, and setup-node's yarn cache needs it before setup-node runs.
+      - name: Enable Corepack
+        run: npm i -g corepack && corepack enable
+      - name: Use Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.x'
+          cache: 'yarn'
+      - name: Install dependencies
+        run: yarn --version && yarn install --immutable
+      - name: Run contract tests against PostgreSQL
+        run: yarn test:contract
 
   compilation-tests:
     name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Node 25+ doesn't ship Corepack. It provides the Yarn version pinned in
+      # packageManager, and setup-node's yarn cache needs it before setup-node runs.
+      - name: Enable Corepack
+        run: npm i -g corepack && corepack enable
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '25.x'
+          node-version: '26.x'
           cache: 'yarn'
       - name: Install dependencies
-        run: yarn
+        run: yarn --version && yarn install --immutable
       - name: Build project
         run: yarn build
 
   deploy-main:
     name: Deploy to Beta (beta-emeralddb)
     runs-on: ubuntu-latest
-    needs: [lint, unit-tests, compilation-tests]
+    needs: [lint, unit-tests, contract-tests, compilation-tests]
     if: github.ref == 'refs/heads/main'
     environment:
       name: beta
@@ -86,7 +140,7 @@ jobs:
   deploy-release:
     name: Deploy to Production (emeralddb)
     runs-on: ubuntu-latest
-    needs: [lint, unit-tests, compilation-tests]
+    needs: [lint, unit-tests, contract-tests, compilation-tests]
     if: github.ref == 'refs/heads/release'
     environment:
       name: production

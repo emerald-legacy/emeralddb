@@ -1,21 +1,19 @@
 import Joi from 'joi'
-import { Card } from '@5rdb/api'
+import { CardInput } from '@5rdb/api'
 
 // Optional card fields are stored as NULL in the database, so the client sends them back as null.
 // Joi rejects null by default, therefore every optional field explicitly allows it.
-export const cardBodySchema = Joi.object<Card>({
-  id: Joi.string().required(),
+const cardFields = {
   name: Joi.string().required(),
   name_extra: Joi.string().allow('', null),
   faction: Joi.string().required(),
   side: Joi.string().required(),
   type: Joi.string().required(),
   is_unique: Joi.boolean().required(),
-  role_restrictions: Joi.array().allow(null),
+  role_restrictions: Joi.array().items(Joi.string()),
   text: Joi.string().allow('', null),
   restricted_in: Joi.array().allow(null),
   banned_in: Joi.array().allow(null),
-  splash_banned_in: Joi.array().allow(null),
   allowed_clans: Joi.array().allow(null),
   traits: Joi.array().allow(null),
   cost: Joi.string().allow('', null),
@@ -32,4 +30,8 @@ export const cardBodySchema = Joi.object<Card>({
   political: Joi.string().allow('', null),
   military_bonus: Joi.string().allow('', null),
   political_bonus: Joi.string().allow('', null),
-})
+}
+
+export const cardBodySchema = Joi.object<CardInput>({ id: Joi.string().required(), ...cardFields })
+
+export const cardFieldsSchema = Joi.object<Omit<CardInput, 'id'>>(cardFields)

@@ -1,4 +1,4 @@
-import { Grid, TextField, Typography, Box } from '@mui/material'
+import { Stack, TextField, Typography, Box } from '@mui/material'
 import { useRef, useState, type JSX } from 'react'
 import { CardText } from './CardText'
 import { CardTextEditorButtons } from './CardTextEditorButtons'
@@ -9,7 +9,7 @@ export function CardTextEditor(props: {
   text?: string
   faction?: string
 }): JSX.Element {
-  const inputRef = useRef<any>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState(props.text || '')
   const [selectionStart, setSelectionStart] = useState(0)
   const [selectionEnd, setSelectionEnd] = useState(0)
@@ -45,8 +45,8 @@ export function CardTextEditor(props: {
   }
 
   return (
-    <Grid container spacing={2}>
-      <Grid size={12}>
+    <Stack spacing={2}>
+      <Box>
         <Typography>HTML-Input:</Typography>
         <CardTextEditorButtons onClick={addTagOrIconAroundText} />
         <TextField
@@ -59,8 +59,8 @@ export function CardTextEditor(props: {
           inputRef={inputRef}
           onSelect={updateSelectionStart}
         />
-      </Grid>
-      <Grid size={12}>
+      </Box>
+      <Box>
         <Typography>Preview:</Typography>
         <Box
           sx={{
@@ -71,7 +71,7 @@ export function CardTextEditor(props: {
         >
           <CardText text={text} />
         </Box>
-      </Grid>
-    </Grid>
+      </Box>
+    </Stack>
   )
 }

@@ -1,54 +1,54 @@
-import React, { createContext, ReactNode, type JSX } from 'react'
+import { ReactNode, type JSX } from 'react'
 import { useNavigate } from 'react-router'
 import { Auth0Provider } from '@auth0/auth0-react'
 import { useAuth0Config } from '../hooks/useAuth0Config'
-import { Paper, Typography } from '@mui/material'
+import { Button, Paper, Typography } from '@mui/material'
+import { RequestError } from '../components/RequestError'
+import { errorMessage } from '../api'
 
-export const Auth0Context = createContext<{ domain: string; clientId: string }>({
-  domain: 'undefined',
-  clientId: 'undefined',
-})
+const SCOPE = 'read:current_user'
 
-export function Auth0ProviderWithHistory(props: {
-  audience: string
-  scope: string
-  children: ReactNode
-}): JSX.Element {
+export function Auth0ProviderWithHistory(props: { children: ReactNode }): JSX.Element {
   const navigate = useNavigate()
-  const [auth0Config] = useAuth0Config()
-  if (auth0Config.loading) {
+  const auth0Config = useAuth0Config()
+  if (auth0Config.isPending) {
     return <Typography>Loading ...</Typography>
   }
-  const auth0Domain: string = auth0Config.data?.domain || 'undefined'
-  const auth0ClientId: string = auth0Config.data?.clientId || 'undefined'
+  if (auth0Config.isError) {
+    return (
+      <Paper>
+        <RequestError
+          requestError={`The login settings couldn't be loaded: ${errorMessage(auth0Config.error)}`}
+        />
+        <Button variant="contained" color="secondary" onClick={() => void auth0Config.refetch()}>
+          Retry
+        </Button>
+      </Paper>
+    )
+  }
+  const { domain, clientId, audience } = auth0Config.data
 
+  // Auth0 returns to the start page; replace drops it and its ?code= from the history
   const onRedirectCallback = (appState?: { returnTo?: string }) => {
-    let location = appState?.returnTo || window.location.pathname
-    navigate(location + 'cards')
+    navigate(appState?.returnTo || '/cards', { replace: true })
   }
 
-  const redirectUri = window.location.origin.includes('localhost')
-    ? window.location.origin
-    : window.location.origin.replace('http://', 'https://')
   return (
     <Paper>
-      {auth0Domain && auth0ClientId && (
-        <Auth0Context.Provider value={{ domain: auth0Domain, clientId: auth0ClientId }}>
-          <Auth0Provider
-            domain={auth0Domain}
-            clientId={auth0ClientId}
-            authorizationParams={{
-              redirect_uri: redirectUri,
-              audience: props.audience,
-              scope: props.scope,
-            }}
-            cacheLocation="localstorage"
-            onRedirectCallback={onRedirectCallback}
-          >
-            {props.children}
-          </Auth0Provider>
-        </Auth0Context.Provider>
-      )}
+      <Auth0Provider
+        domain={domain}
+        clientId={clientId}
+        authorizationParams={{
+          redirect_uri: window.location.origin,
+          audience,
+          scope: SCOPE,
+        }}
+        cacheLocation="localstorage"
+        useRefreshTokens
+        onRedirectCallback={onRedirectCallback}
+      >
+        {props.children}
+      </Auth0Provider>
     </Paper>
   )
 }

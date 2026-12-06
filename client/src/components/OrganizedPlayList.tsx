@@ -1,6 +1,6 @@
 import { CardWithVersions } from '@5rdb/api'
 import { factions } from '../utils/enums'
-import { Box, Typography } from '@mui/material'
+import { Paper, Typography } from '@mui/material'
 import { CardLink } from './card/CardLink'
 import { getColorForFactionId } from '../utils/factionUtils'
 
@@ -19,6 +19,7 @@ export function OrganizedPlayList(props: {
       name: faction.name,
       cards: props.cards.filter((c) => c.faction === faction.id),
     }))
+    .filter((faction) => faction.cards.length > 0)
 
   cardsByFaction.sort((a, b) => {
     if (a.id === 'neutral') {
@@ -31,13 +32,7 @@ export function OrganizedPlayList(props: {
   })
 
   return (
-    <Box
-      sx={{
-        border: '1px solid gray',
-        borderRadius: '4px',
-        p: 2,
-      }}
-    >
+    <Paper variant="outlined" sx={{ p: 2, height: '100%', boxSizing: 'border-box' }}>
       <Typography>
         <b>{props.title}</b>
       </Typography>
@@ -56,6 +51,6 @@ export function OrganizedPlayList(props: {
           </ul>
         </div>
       ))}
-    </Box>
+    </Paper>
   )
 }

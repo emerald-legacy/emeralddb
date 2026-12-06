@@ -6,6 +6,7 @@ import {
   CardContent,
   Checkbox,
   FormControlLabel,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -19,7 +20,9 @@ import { privateApi } from '../api'
 import type { Cycle, Pack } from '@5rdb/api'
 
 function toDateInputValue(released_at: unknown): string {
-  if (!released_at) return ''
+  if (!released_at) {
+    return ''
+  }
   // The Pack type says `Date | undefined`, but at runtime this is either an
   // ISO-8601 string (from the JSON fetch) or a real Date (if something ever
   // hands us one locally). Normalize both through Date so slice(0, 10)
@@ -51,9 +54,9 @@ function EditPackForm(props: { pack: Pack; cycles: Cycle[] }): JSX.Element {
   async function save() {
     setSaving(true)
     try {
-      await privateApi.Pack.create({
+      await privateApi.Pack.save({
+        id: pack.id,
         body: {
-          id: pack.id,
           name,
           position,
           cycle_id: cycleId,
@@ -80,7 +83,7 @@ function EditPackForm(props: { pack: Pack; cycles: Cycle[] }): JSX.Element {
       </Typography>
       <Card>
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography
               variant="body2"
               sx={{
@@ -137,7 +140,7 @@ function EditPackForm(props: { pack: Pack; cycles: Cycle[] }): JSX.Element {
               }
               label="Rotated out"
             />
-          </Box>
+          </Stack>
         </CardContent>
       </Card>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 }}>

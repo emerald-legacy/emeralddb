@@ -1,5 +1,4 @@
-import { DiscordAPIError, EmbedBuilder } from 'discord.js'
-import { SlashCommandBuilder } from '@discordjs/builders'
+import { DiscordAPIError, EmbedBuilder, SlashCommandBuilder } from 'discord.js'
 import { getAllRulingsForCard } from '../../../gateways/storage'
 import { search } from '../cardsFuzzySearch'
 import { CachedCard, Command, RulingInput } from '../types'
@@ -18,7 +17,7 @@ function color(ruling: RulingInput): number {
 
 const links = /\[([^\]]+)]\([^)]+\)/g // Matches `[some text](some link)` and captures `some text`
 function formatRulingText(rawText: string): string {
-  return rawText.replace(links, (_, text) => `\`${text}\``).trim()
+  return rawText.replace(links, (_, text: string) => `\`${text}\``).trim()
 }
 
 function truncate(n: number, str: string): string {
@@ -29,26 +28,44 @@ function truncate(n: number, str: string): string {
   return subString.substring(0, subString.lastIndexOf(' ')) + '…'
 }
 
+// Discord rejects an embed whose URL isn't an http(s) URL
+function isWebLink(link: string | null | undefined): link is string {
+  if (!link) {
+    return false
+  }
+  try {
+    const { protocol } = new URL(link)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 /**
+ * Discord rejects an embed with an empty link or footer, so they are left out when missing.
  *
  * @see https://discordjs.guide/popular-topics/embeds.html#embed-limits
  */
-const toEmbed =
+export const toEmbed =
   (card: CachedCard) =>
-  (ruling: RulingInput): EmbedBuilder =>
-    new EmbedBuilder()
+  (ruling: RulingInput): EmbedBuilder => {
+    const embed = new EmbedBuilder()
       .setColor(color(ruling))
       .setAuthor({
         name: truncate(256, card.name),
         url: `https://www.emeralddb.org/card/${card.id}`,
       })
       .setTitle(truncate(256, `Rulling #${ruling.id}`))
-      .setURL(ruling.link)
       .setThumbnail(card.image)
       .setDescription(truncate(4096, formatRulingText(ruling.text)))
-      .setFooter({
-        text: truncate(2048, ruling.source),
-      })
+    if (isWebLink(ruling.link)) {
+      embed.setURL(ruling.link)
+    }
+    if (ruling.source) {
+      embed.setFooter({ text: truncate(2048, ruling.source) })
+    }
+    return embed
+  }
 
 export const command: Command = {
   name,
@@ -60,11 +77,13 @@ export const command: Command = {
         .setName('name')
         .setDescription('The name of the card or a part of its name')
         .setRequired(true)
-    ) as any,
+    ),
 
   async handler(interaction) {
-    const query = (interaction as any).options.getString('name')
-    if (!query) return
+    const query = interaction.options.getString('name')
+    if (!query) {
+      return
+    }
 
     const result = await search(query)
     try {
@@ -85,6 +104,12 @@ export const command: Command = {
       }
 
       const rulings = await getAllRulingsForCard(result.card.id)
+      if (rulings.length === 0) {
+        return interaction.reply({
+          ephemeral: true,
+          content: `There are no rulings for ${result.card.name} yet.`,
+        })
+      }
       /**
        * We're sending each ruling as a separate reply using embeds.
        *

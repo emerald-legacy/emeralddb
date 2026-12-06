@@ -6,13 +6,12 @@ import { CardInformation } from './CardInformation'
 import { CardTypeIcon } from './CardTypeIcon'
 import BlockIcon from '@mui/icons-material/Block'
 import WarningIcon from '@mui/icons-material/Warning'
-import LinkOffIcon from '@mui/icons-material/LinkOff'
 import Looks5Icon from '@mui/icons-material/Looks5'
 import CachedIcon from '@mui/icons-material/Cached'
 import { ElementSymbol } from './ElementSymbol'
 import { EmeraldDBLink } from '../EmeraldDBLink'
 import { CardInPack } from '@5rdb/api'
-import { getImageUrl } from '../../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../../utils/imageUrl'
 
 const PREFIX = 'CardLink'
 
@@ -119,17 +118,6 @@ export function RestrictedIcon(props: { formats: string[] }): JSX.Element {
   return <DeckbuildingRestrictionIcon label="Restricted in" inFormats={props.formats} icon={icon} />
 }
 
-export function SplashBannedIcon(props: { formats: string[] }): JSX.Element {
-  const icon = <LinkOffIcon style={{ color: 'blue', fontSize: 16 }} />
-  return (
-    <DeckbuildingRestrictionIcon
-      label="Influence Removed in"
-      inFormats={props.formats}
-      icon={icon}
-    />
-  )
-}
-
 export function CardLink(props: {
   cardId: string
   sameTab?: boolean
@@ -162,18 +150,13 @@ export function CardLink(props: {
 
   const cardImage = legalVersion?.image_url
 
-  let bannedFormats = card.banned_in?.filter((f) => relevantFormats.some((rf) => rf.id === f)) || []
-  let restrictedFormats =
-    card.restricted_in?.filter((f) => relevantFormats.some((rf) => rf.id === f)) || []
-  let splashBannedFormats =
-    card.splash_banned_in?.filter((f) => relevantFormats.some((rf) => rf.id === f)) || []
+  // Only the chosen format's: without one, cards banned in any format would be marked
+  const inChosenFormat = (formats: string[] | null) =>
+    format && formats?.includes(format.id) ? [format.id] : []
+  const bannedFormats = inChosenFormat(card.banned_in)
+  const restrictedFormats = inChosenFormat(card.restricted_in)
   let rallyFormats: string[] = []
 
-  if (props.format) {
-    bannedFormats = bannedFormats.filter((format) => format === props.format)
-    restrictedFormats = restrictedFormats.filter((format) => format === props.format)
-    splashBannedFormats = splashBannedFormats.filter((format) => format === props.format)
-  }
   if (
     (props.format === 'emerald' || props.format === 'obsidian') &&
     card.text?.includes('Rally.')
@@ -229,7 +212,6 @@ export function CardLink(props: {
       </EmeraldDBLink>
       {bannedFormats.length > 0 && <BannedIcon formats={bannedFormats} />}
       {restrictedFormats.length > 0 && <RestrictedIcon formats={restrictedFormats} />}
-      {splashBannedFormats.length > 0 && <SplashBannedIcon formats={splashBannedFormats} />}
       {rallyFormats.length > 0 && <RallyIcon formats={rallyFormats} />}
       {format && !legalVersion && <RotatedIcon formats={[format.id]} />}
       <Popover
@@ -252,12 +234,17 @@ export function CardLink(props: {
             sx: {
               pointerEvents: 'none',
               marginLeft: 1,
+              ...(cardImage && { borderRadius: cardCorners }),
             },
           },
         }}
       >
         {cardImage ? (
-          <img src={getImageUrl(cardImage)} style={{ width: 300, height: 420 }} alt={card.name} />
+          <img
+            src={getImageUrl(cardImage)}
+            style={{ width: 300, height: 420, display: 'block' }}
+            alt={card.name}
+          />
         ) : (
           <CardInformation cardWithVersions={card} currentVersion={legalVersion} />
         )}

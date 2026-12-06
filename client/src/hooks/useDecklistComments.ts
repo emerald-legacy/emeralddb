@@ -1,8 +1,11 @@
-import { createApiHook } from '../utils/createApiHook'
-import { DecklistComments$findForDecklist } from '@5rdb/api'
+import { useQuery } from '@tanstack/react-query'
 import { publicApi } from '../api'
+import { ResourceQueries } from './resourceQueries'
 
-export const useDecklistComments = createApiHook<
-  DecklistComments$findForDecklist['response'],
-  string
->(publicApi.Decklist.findComments, (decklistId) => ({ decklistId }))
+export function useDecklistComments(decklistId: string) {
+  return useQuery({
+    queryKey: ResourceQueries.decklistComments(decklistId),
+    queryFn: () =>
+      publicApi.Decklist.findComments({ decklistId }).then((response) => response.data()),
+  })
+}
