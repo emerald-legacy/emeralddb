@@ -25,12 +25,12 @@ export async function markCollectionSaved(userId: string, savedAt: Date): Promis
 
 // One statement, so two requests at once can't drop each other's ids
 export async function acknowledgePacks(userId: string, packIds: string[]): Promise<void> {
-  await db().raw(
-    `INSERT INTO user_collections (user_id, acknowledged_pack_ids) VALUES (?, ?::varchar(255)[])
-     ON CONFLICT (user_id) DO UPDATE SET acknowledged_pack_ids = ARRAY(
-       SELECT DISTINCT unnest(user_collections.acknowledged_pack_ids || excluded.acknowledged_pack_ids)
-       ORDER BY 1
-     )`,
-    [userId, packIds]
-  )
+  await db()('user_collections')
+    .insert({ user_id: userId, acknowledged_pack_ids: packIds })
+    .onConflict('user_id')
+    .merge({
+      acknowledged_pack_ids: db().raw(
+        'ARRAY(SELECT DISTINCT unnest(user_collections.acknowledged_pack_ids || excluded.acknowledged_pack_ids) ORDER BY 1)'
+      ),
+    })
 }
