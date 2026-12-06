@@ -125,6 +125,25 @@ test.serial('GET /decklists is a summary per decklist, without its cards', async
   t.deepEqual(cardLookups, [['stronghold', 'role']], 'one card query for all decklists')
 })
 
+test.serial('GET /decklists?cards= searches for each card once', async (t) => {
+  stubStores()
+  const searched: string[][] = []
+  decklistStore.getAllPublishedDecklists = async (cardIds = []) => {
+    searched.push(cardIds)
+    return []
+  }
+  await get('/decklists')
+  await get('/decklists?cards=a,b,a,')
+  t.deepEqual(searched, [[], ['a', 'b']])
+})
+
+test.serial('GET /decklists with more than 10 cards is a 400', async (t) => {
+  stubStores()
+  const { status, body } = await get('/decklists?cards=a,b,c,d,e,f,g,h,i,j,k')
+  t.is(status, 400)
+  t.deepEqual(body, { message: 'Search for at most 10 cards.' })
+})
+
 test.serial('GET /decklists/:id names the owner', async (t) => {
   stubStores()
   const { status, body, json } = await get('/decklists/list-a')

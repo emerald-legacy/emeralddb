@@ -13,8 +13,18 @@ export async function getAllDecklistsForDeck(deckId: string): Promise<Decklist[]
   return db()(TABLE).where('deck_id', deckId)
 }
 
-export async function getAllPublishedDecklists(): Promise<Decklist[]> {
-  return db()(TABLE).whereNotNull('published_date')
+// A JSONPath key in quotes, so card ids with any characters can't break the path
+function jsonKey(key: string): string {
+  return `$."${key.replace(/["\\]/g, '\\$&')}"`
+}
+
+// With cardIds, only the decklists with at least one copy of each
+export async function getAllPublishedDecklists(cardIds: string[] = []): Promise<Decklist[]> {
+  const query = db()(TABLE).whereNotNull('published_date')
+  for (const cardId of cardIds) {
+    query.whereJsonPath('cards', jsonKey(cardId), '>=', 1)
+  }
+  return query
 }
 
 export async function getAllDecklists(): Promise<Decklist[]> {
