@@ -5,7 +5,7 @@ import {
   Box,
   Card,
   CardContent,
-  Grid,
+  Stack,
   Typography,
 } from '@mui/material'
 import { styled } from '@mui/material/styles'
@@ -48,16 +48,12 @@ export function HelpView(): JSX.Element {
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <Grid container spacing={1}>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      This usually happens when there already is an account for the e-mail address
-                      you try to sign up with. Please try the "Forgot password?" link in the log in
-                      mask to reset your password. If the problem persists, please send an e-mail to
-                      emeralddb[at]emeraldlegacy[dot]org or send a Discord DM to workerbee.
-                    </Typography>
-                  </Grid>
-                </Grid>
+                <Typography component={'div'}>
+                  This usually happens when there already is an account for the e-mail address you
+                  try to sign up with. Please try the "Forgot password?" link in the log in mask to
+                  reset your password. If the problem persists, please send an e-mail to
+                  emeralddb[at]emeraldlegacy[dot]org or send a Discord DM to workerbee.
+                </Typography>
               </AccordionDetails>
             </Accordion>
             <Accordion>
@@ -67,28 +63,24 @@ export function HelpView(): JSX.Element {
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <Grid container spacing={1}>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      To export your deck to Jigoku, save it and select it in the "Builder" section.
-                      Use one of the two highlighted buttons to get a permalink to your deck list.
-                    </Typography>
-                  </Grid>
-                  <Grid size={12}>
+                <Stack spacing={1}>
+                  <Typography component={'div'}>
+                    To export your deck to Jigoku, save it and select it in the "Builder" section.
+                    Use one of the two highlighted buttons to get a permalink to your deck list.
+                  </Typography>
+                  <Box>
                     <img style={{ width: '75%' }} src="./static/images/ExportLinks.png" />
-                  </Grid>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      Once you are on Jigoku, create a new deck and use the "Import Deck". Paste
-                      your permalink in the text field and click on "Import". This should fill the
-                      name, format, the card list, as well as primary and splash clans. Don't forget
-                      to save your deck!
-                    </Typography>
-                  </Grid>
-                  <Grid size={12}>
+                  </Box>
+                  <Typography component={'div'}>
+                    Once you are on Jigoku, create a new deck and use the "Import Deck". Paste your
+                    permalink in the text field and click on "Import". This should fill the name,
+                    format, the card list, as well as primary and splash clans. Don't forget to save
+                    your deck!
+                  </Typography>
+                  <Box>
                     <img style={{ width: '75%' }} src="./static/images/ImportJigoku.png" />
-                  </Grid>
-                </Grid>
+                  </Box>
+                </Stack>
               </AccordionDetails>
             </Accordion>
             <Accordion>
@@ -98,30 +90,26 @@ export function HelpView(): JSX.Element {
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <Grid container spacing={1}>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      To import an existing deck from Jigoku, click on the "Create Deck" button in
-                      the Builder section. Click on the "Import from Jigoku" Button. In the pop up
-                      that opens, select the format of the deck you want to import and paste the
-                      contents of the "Jigoku Export" from Jigoku in the text field. You can also
-                      import a deck from the{' '}
-                      <a href={'https://www.kensei-l5r-toolkit.com/'}>
-                        Kensei Legend of the Five Rings Toolkit
-                      </a>
-                      , it provides the same format as Jigoku.
-                    </Typography>
-                  </Grid>
-                  <Grid size={12}>
+                <Stack spacing={1}>
+                  <Typography component={'div'}>
+                    To import an existing deck from Jigoku, click on the "Create Deck" button in the
+                    Builder section. Click on the "Import from Jigoku" Button. In the pop up that
+                    opens, select the format of the deck you want to import and paste the contents
+                    of the "Jigoku Export" from Jigoku in the text field. You can also import a deck
+                    from the{' '}
+                    <a href={'https://www.kensei-l5r-toolkit.com/'}>
+                      Kensei Legend of the Five Rings Toolkit
+                    </a>
+                    , it provides the same format as Jigoku.
+                  </Typography>
+                  <Box>
                     <img style={{ width: '30%' }} src="./static/images/Import5RDBAndBB.png" />
-                  </Grid>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      Complete the import by clicking on the "Import Deck" button and don't forget
-                      to save your deck in the deckbuilder view afterwards.
-                    </Typography>
-                  </Grid>
-                </Grid>
+                  </Box>
+                  <Typography component={'div'}>
+                    Complete the import by clicking on the "Import Deck" button and don't forget to
+                    save your deck in the deckbuilder view afterwards.
+                  </Typography>
+                </Stack>
               </AccordionDetails>
             </Accordion>
             <Accordion>
@@ -131,33 +119,29 @@ export function HelpView(): JSX.Element {
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <Grid container spacing={1}>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      EmeraldDB supports deckbuilding for the following formats:
-                      <ul>
-                        <li>Emerald Legacy format</li>
-                        <li>Sanctuary format</li>
-                        <li>Obsidian format</li>
-                        <li>Fantasy Flight Games' Stronghold format</li>
-                        <li>Fantasy Flight Games' Skirmish format</li>
-                        <li>Fantasy Flight Games' Enlightenment format</li>
-                      </ul>
-                    </Typography>
-                  </Grid>
-                  <Grid size={12}>
-                    <Typography component={'div'}>
-                      Of these formats, Jigoku supports:
-                      <ul>
-                        <li>Emerald Legacy format</li>
-                        <li>Sanctuary format</li>
-                        <li>Obsidian format</li>
-                        <li>Fantasy Flight Games' Stronghold format</li>
-                        <li>Fantasy Flight Games' Skirmish format</li>
-                      </ul>
-                    </Typography>
-                  </Grid>
-                </Grid>
+                <Stack spacing={1}>
+                  <Typography component={'div'}>
+                    EmeraldDB supports deckbuilding for the following formats:
+                    <ul>
+                      <li>Emerald Legacy format</li>
+                      <li>Sanctuary format</li>
+                      <li>Obsidian format</li>
+                      <li>Fantasy Flight Games' Stronghold format</li>
+                      <li>Fantasy Flight Games' Skirmish format</li>
+                      <li>Fantasy Flight Games' Enlightenment format</li>
+                    </ul>
+                  </Typography>
+                  <Typography component={'div'}>
+                    Of these formats, Jigoku supports:
+                    <ul>
+                      <li>Emerald Legacy format</li>
+                      <li>Sanctuary format</li>
+                      <li>Obsidian format</li>
+                      <li>Fantasy Flight Games' Stronghold format</li>
+                      <li>Fantasy Flight Games' Skirmish format</li>
+                    </ul>
+                  </Typography>
+                </Stack>
               </AccordionDetails>
             </Accordion>
             <Accordion>

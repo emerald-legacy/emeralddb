@@ -13,11 +13,13 @@ import {
   DecklistComment,
   FormatLegality,
   CardFormatsLegality,
+  Collection,
 } from './baseTypes'
 import {
   CardWithVersions,
   CardWithDetails,
   DeckWithVersions,
+  UserDeck,
   DecklistWithUser,
   DecklistCommentWithUser,
   PublishedDecklistWithExtraInfo,
@@ -127,6 +129,20 @@ export interface Users$update {
   response: User
 }
 
+export interface Collection$get {
+  response: Collection
+}
+
+export interface Collection$update {
+  request: { body: { packs: { pack_id: string; quantity: number }[] } }
+  response: Collection
+}
+
+export interface Collection$acknowledge {
+  request: { body: { pack_ids: string[] } }
+  response: Collection
+}
+
 export interface Decks$create {
   // deckId: a UUID chosen by the client; creating again with it returns the same deck
   request: { params: { deckId: string }; body: { forkedFrom?: string | undefined } }
@@ -151,7 +167,7 @@ export interface Decks$find {
 }
 
 export interface Decks$findForUser {
-  response: DeckWithVersions[]
+  response: UserDeck[]
 }
 
 export interface Decks$delete {

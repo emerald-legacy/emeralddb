@@ -1,16 +1,20 @@
 import { DecklistViewModel, Format } from '@5rdb/api'
 import {
+  Box,
   Button,
   FormControlLabel,
   Grid,
+  Paper,
   Radio,
   RadioGroup,
+  Stack,
   Step,
   StepLabel,
   Stepper,
+  Switch,
   Typography,
 } from '@mui/material'
-import { useState, type JSX } from 'react'
+import { useState, type JSX, type ReactNode } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { clans } from '../../utils/enums'
 import { CardLink } from '../card/CardLink'
@@ -18,8 +22,48 @@ import { JigokuImportButton } from './JigokuImportButton'
 import { EmeraldDBImportButton } from './EmeraldDBImportButton'
 import { CardFactionIcon } from '../card/CardFactionIcon'
 import { FormatWithInfo } from '../format/FormatWithInfo'
+import type { CardPool } from '../../hooks/useCardPool'
+
+function PoolSwitch(props: { pool: CardPool }): JSX.Element | null {
+  if (!props.pool.available) {
+    return null
+  }
+  return (
+    <FormControlLabel
+      control={
+        <Switch
+          checked={props.pool.onlyCollection}
+          onChange={(event) => props.pool.setOnlyCollection(event.target.checked)}
+        />
+      }
+      label="Only my collection"
+    />
+  )
+}
+
+function StartChoice(props: {
+  title: string
+  text: string
+  choices: number
+  children: ReactNode
+}): JSX.Element {
+  return (
+    <Grid size={{ xs: 12, sm: 12 / props.choices }}>
+      <Paper variant="outlined" sx={{ p: 2, height: '100%', boxSizing: 'border-box' }}>
+        <Stack spacing={2} sx={{ height: '100%', justifyContent: 'space-between' }}>
+          <Box>
+            <Typography variant="h6">{props.title}</Typography>
+            <Typography color="text.secondary">{props.text}</Typography>
+          </Box>
+          {props.children}
+        </Stack>
+      </Paper>
+    </Grid>
+  )
+}
 
 export function DeckBuilderWizard(props: {
+  pool: CardPool
   onComplete: (
     format: string,
     primaryClan: string,
@@ -39,6 +83,7 @@ export function DeckBuilderWizard(props: {
   const chosenFormat = format && relevantFormats.find((f) => f.id === format)
   const strongholds = cards
     .filter((c) => c.faction === primaryClan && c.type === 'stronghold')
+    .filter((c) => props.pool.inPool(c.id))
     .filter((c) => {
       if (!chosenFormat) {
         return true
@@ -48,7 +93,13 @@ export function DeckBuilderWizard(props: {
       }
       return chosenFormat.legal_packs.some((packId) => c.versions.some((v) => v.pack_id === packId))
     })
-  const roles = cards.filter((c) => c.type === 'role' && !c.text?.includes('Draft format only.'))
+  const roles = cards.filter(
+    (c) => c.type === 'role' && !c.text?.includes('Draft format only.') && props.pool.inPool(c.id)
+  )
+
+  // A choice that the collection switch hid doesn't count
+  const chosenStronghold = strongholds.some((c) => c.id === stronghold) ? stronghold : ''
+  const chosenRole = roles.some((c) => c.id === role) ? role : ''
 
   const host = window.location.host
   const isProduction = !host.includes('localhost') && !host.includes('beta-')
@@ -57,8 +108,8 @@ export function DeckBuilderWizard(props: {
     if (
       (step === 0 && format === '') ||
       (step === 1 && primaryClan === '') ||
-      (step === 2 && stronghold === '') ||
-      (step === 3 && role === '')
+      (step === 2 && chosenStronghold === '') ||
+      (step === 3 && chosenRole === '')
     ) {
       return true
     }
@@ -68,11 +119,11 @@ export function DeckBuilderWizard(props: {
 
   const completeWizard = () => {
     const strongholdAndRole: Record<string, number> = {}
-    if (stronghold !== '') {
-      strongholdAndRole[stronghold] = 1
+    if (chosenStronghold !== '') {
+      strongholdAndRole[chosenStronghold] = 1
     }
-    if (role !== '') {
-      strongholdAndRole[role] = 1
+    if (chosenRole !== '') {
+      strongholdAndRole[chosenRole] = 1
     }
     props.onComplete(format, primaryClan, strongholdAndRole)
   }
@@ -93,53 +144,56 @@ export function DeckBuilderWizard(props: {
     }
   }
 
+  const choiceCount = isProduction ? 2 : 3
+
   function sortFormats(a: Format, b: Format): number {
     return a.position - b.position || a.id.localeCompare(b.id)
   }
 
   return (
-    <Grid
-      container
-      spacing={2}
-      sx={{
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <Grid hidden={step > -1} size={{ xs: 12, md: 4 }}>
+    <Stack spacing={2} sx={{ justifyContent: 'center', alignItems: 'center' }}>
+      <Box hidden={step > -1} sx={{ width: '100%', maxWidth: 960 }}>
         <Typography variant="h4" align="center" sx={{ mb: 2 }}>
           Create New Deck
         </Typography>
-        <Grid container spacing={1}>
-          <Grid size={12}>
+        <Grid container spacing={2}>
+          <StartChoice
+            title="Start From Scratch"
+            text="Pick a format, clan, stronghold and role, then add cards."
+            choices={choiceCount}
+          >
             <Button fullWidth variant="contained" color="secondary" onClick={() => setStep(0)}>
               Start From Scratch
             </Button>
-          </Grid>
-          <Grid size={12}>
-            <Typography align="center"> --- OR --- </Typography>
-          </Grid>
-          {!isProduction && (
-            <Grid size={12}>
-              <EmeraldDBImportButton
-                onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
-              />
-            </Grid>
-          )}
-          <Grid size={12}>
+          </StartChoice>
+          <StartChoice
+            title="Import From Jigoku"
+            text="Paste a deck that you exported from Jigoku."
+            choices={choiceCount}
+          >
             <JigokuImportButton
               onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
             />
-          </Grid>
+          </StartChoice>
+          {!isProduction && (
+            <StartChoice
+              title="Import From EmeraldDB"
+              text="Copy a deck from emeralddb.org by its link."
+              choices={choiceCount}
+            >
+              <EmeraldDBImportButton
+                onImport={(decklist: DecklistViewModel) => props.onImport(decklist)}
+              />
+            </StartChoice>
+          )}
         </Grid>
-      </Grid>
-      <Grid hidden={step < 0} size={{ xs: 12, md: 12 }}>
+      </Box>
+      <Box hidden={step < 0} sx={{ width: '100%' }}>
         <Typography variant="h4" align="center" sx={{ mb: 2 }}>
           Create New Deck
         </Typography>
         {step === 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Format
             </Typography>
@@ -161,10 +215,10 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 1 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Clan
             </Typography>
@@ -189,15 +243,30 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 2 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Stronghold
             </Typography>
+            <PoolSwitch pool={props.pool} />
+            {strongholds.length === 0 && props.pool.onlyCollection && (
+              <Stack sx={{ alignItems: 'center', gap: 1, my: 2 }}>
+                <Typography>
+                  Your collection has no stronghold of this clan for this format.
+                </Typography>
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  onClick={() => props.pool.setOnlyCollection(false)}
+                >
+                  Use All Cards
+                </Button>
+              </Stack>
+            )}
             <RadioGroup
-              value={stronghold}
+              value={chosenStronghold}
               onChange={(e) => setStronghold((e.target as HTMLInputElement).value)}
               onMouseLeave={() => setHoveredCardId(null)}
             >
@@ -229,17 +298,17 @@ export function DeckBuilderWizard(props: {
                 />
               ))}
             </RadioGroup>
-          </div>
+          </Stack>
         )}
         {step === 3 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Stack sx={{ alignItems: 'center' }}>
             <Typography variant="h6" align="center">
               Choose Role
             </Typography>
+            <PoolSwitch pool={props.pool} />
             <Grid
               container
               spacing={{ xs: 0, sm: 2 }}
-              style={{ minWidth: 550 }}
               onMouseLeave={() => setHoveredCardId(null)}
               sx={{
                 justifyContent: { xs: 'center', sm: 'flex-start' },
@@ -253,7 +322,7 @@ export function DeckBuilderWizard(props: {
                 }}
               >
                 <RadioGroup
-                  value={role}
+                  value={chosenRole}
                   onChange={(e) => setRole((e.target as HTMLInputElement).value)}
                   sx={{ width: 320 }}
                 >
@@ -300,7 +369,7 @@ export function DeckBuilderWizard(props: {
                 }}
               >
                 <RadioGroup
-                  value={role}
+                  value={chosenRole}
                   onChange={(e) => setRole((e.target as HTMLInputElement).value)}
                   sx={{ width: 320 }}
                 >
@@ -340,79 +409,60 @@ export function DeckBuilderWizard(props: {
                 </RadioGroup>
               </Grid>
             </Grid>
-          </div>
+          </Stack>
         )}
-      </Grid>
+      </Box>
       {step >= 0 && (
-        <Grid
-          size={{ xs: 12, md: 12 }}
-          container
-          sx={{
-            justifyContent: 'center',
-          }}
-        >
-          <Grid size="auto">
-            <Stepper connector={null} sx={{ gap: 1 }}>
-              <Step completed={format !== ''}>
-                <StepLabel>Format</StepLabel>
+        <Stack direction="row" sx={{ width: '100%', justifyContent: 'center' }}>
+          <Stepper connector={null} sx={{ gap: 1 }}>
+            <Step completed={format !== ''}>
+              <StepLabel>Format</StepLabel>
+            </Step>
+            <Step completed={primaryClan !== ''}>
+              <StepLabel>Clan</StepLabel>
+            </Step>
+            {lastStep > 1 && (
+              <Step completed={stronghold !== ''}>
+                <StepLabel>Stronghold</StepLabel>
               </Step>
-              <Step completed={primaryClan !== ''}>
-                <StepLabel>Clan</StepLabel>
+            )}
+            {lastStep > 1 && (
+              <Step completed={role !== ''}>
+                <StepLabel>Role</StepLabel>
               </Step>
-              {lastStep > 1 && (
-                <Step completed={stronghold !== ''}>
-                  <StepLabel>Stronghold</StepLabel>
-                </Step>
-              )}
-              {lastStep > 1 && (
-                <Step completed={role !== ''}>
-                  <StepLabel>Role</StepLabel>
-                </Step>
-              )}
-            </Stepper>
-          </Grid>
-        </Grid>
+            )}
+          </Stepper>
+        </Stack>
       )}
-      <Grid hidden={step < 0} size={{ xs: 12, md: 6 }}>
-        <Grid
-          container
-          spacing={2}
-          direction="row"
-          sx={{
-            justifyContent: 'center',
-          }}
-        >
-          <Grid size="auto">
-            {step >= 0 && (
-              <Button variant="contained" onClick={handleBack}>
-                Back
-              </Button>
-            )}
-          </Grid>
-          <Grid size="auto">
-            {step < lastStep && (
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={() => setStep(step + 1)}
-                disabled={isButtonDisabled()}
-              >
-                Next
-              </Button>
-            )}
-            {step === lastStep && (
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={() => completeWizard()}
-                disabled={isButtonDisabled()}
-              >
-                Finish
-              </Button>
-            )}
-          </Grid>
-        </Grid>
-      </Grid>
-    </Grid>
+      <Box hidden={step < 0} sx={{ width: { xs: '100%', md: 'calc((100% - 16px) / 2)' } }}>
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'center' }}>
+          {step >= 0 && (
+            <Button variant="contained" onClick={handleBack}>
+              Back
+            </Button>
+          )}
+          {step < lastStep && (
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => setStep(step + 1)}
+              disabled={isButtonDisabled()}
+            >
+              Next
+            </Button>
+          )}
+          {step === lastStep && (
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => completeWizard()}
+              disabled={isButtonDisabled()}
+            >
+              Finish
+            </Button>
+          )}
+        </Stack>
+      </Box>
+    </Stack>
   )
 }

@@ -25,12 +25,27 @@
   }
 }
 
+@media (max-width: 600px) {
+  .features {
+    grid-template-columns: 1fr;
+  }
+}
+
 .feature {
   background-color: #f9f9f9;
   padding: 1rem;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.feature:hover,
+.feature:focus-visible {
+  color: inherit;
+  text-decoration: none;
 }
 
 .feature:hover {

@@ -1,6 +1,16 @@
 import { Card as CardType, CardInput, Trait } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
-import { Box, Button, Card, CardContent, Grid, Switch, TextField, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Grid,
+  Paper,
+  Switch,
+  TextField,
+  Typography,
+} from '@mui/material'
 import React, { useState, type JSX } from 'react'
 import {
   sides,
@@ -465,7 +475,7 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
                           renderInput={(params) => (
                             <TextField
                               {...params}
-                              label="Role Restiction"
+                              label="Role Restriction"
                               variant="outlined"
                               size="small"
                             />
@@ -931,18 +941,22 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
               </Card>
             </Grid>
           )}
-          <Grid size={12}>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+          <Grid size={12} sx={{ position: 'sticky', bottom: 0, zIndex: 1 }}>
+            <Paper
+              elevation={3}
+              sx={{ p: 1.5, display: 'flex', justifyContent: 'flex-end', gap: 2 }}
+            >
               <Button
                 variant="contained"
-                color="primary"
+                color="secondary"
                 size="large"
                 onClick={() => handleSubmit()}
                 startIcon={<SaveIcon />}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
                 Save Changes
               </Button>
-            </Box>
+            </Paper>
           </Grid>
         </Grid>
       </Box>

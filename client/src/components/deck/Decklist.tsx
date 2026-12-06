@@ -1,5 +1,13 @@
 import { DecklistViewModel } from '@5rdb/api'
-import { Box, Button, Grid, Switch, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  Grid,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from '@mui/material'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { errorMessage, privateApi } from '../../api'
@@ -15,9 +23,14 @@ import { CardQuantitySelector } from '../builder/CardQuantitySelector'
 import { Loading } from '../Loading'
 import { useRef, useState, type JSX } from 'react'
 import { CardFactionIcon } from '../card/CardFactionIcon'
-import { getImageUrl } from '../../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../../utils/imageUrl'
 import { attemptFor, SaveAttempt } from '../builder/saveDecklist'
 import { ResourceQueries } from '../../hooks/resourceQueries'
+import { useCardPool } from '../../hooks/useCardPool'
+
+function cappedLimit(cap: { limit: number; title?: string }) {
+  return { deckLimit: cap.limit, title: cap.title }
+}
 
 export function DeckCardSubList(props: {
   cards: CardWithQuantity[]
@@ -28,6 +41,7 @@ export function DeckCardSubList(props: {
   sortByName: boolean
 }): JSX.Element {
   const copiesOf = useCopyLimits(props.onQuantityChange ? props.format : undefined)
+  const pool = useCardPool()
   let list
   if (!props.sortByName) {
     list = props.cards.sort(
@@ -42,7 +56,7 @@ export function DeckCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange ? (
             <CardQuantitySelector
-              deckLimit={copiesOf(card)}
+              {...cappedLimit(pool.copyLimit(card.id, copiesOf(card)))}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />
@@ -71,6 +85,7 @@ export function ProvinceCardSubList(props: {
   cardPackIds?: Record<string, string> | null
   onQuantityChange?: ((cardId: string, quantity: number) => void) | undefined
 }): JSX.Element {
+  const pool = useCardPool()
   const list = props.cards.sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>
@@ -78,7 +93,7 @@ export function ProvinceCardSubList(props: {
         <Typography variant="subtitle2" key={card.id}>
           {props.onQuantityChange && (
             <CardQuantitySelector
-              deckLimit={1}
+              {...cappedLimit(pool.copyLimit(card.id, 1))}
               onQuantityChange={(newQuantity) => props.onQuantityChange!(card.id, newQuantity)}
               quantity={card.quantity}
             />
@@ -145,6 +160,31 @@ function ProvinceCardSubListWithTitle(props: {
         onQuantityChange={props.onQuantityChange}
       />
     </>
+  )
+}
+
+function SortToggle(props: { byName: boolean; onChange: (byName: boolean) => void }): JSX.Element {
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', my: 0.5 }}>
+      <Typography variant="subtitle2">Sort by</Typography>
+      <ToggleButtonGroup
+        size="small"
+        exclusive
+        value={props.byName ? 'name' : 'cost'}
+        onChange={(_, value: string | null) => {
+          if (value) {
+            props.onChange(value === 'name')
+          }
+        }}
+      >
+        <ToggleButton value="cost" sx={{ py: 0, px: 1 }}>
+          Cost
+        </ToggleButton>
+        <ToggleButton value="name" sx={{ py: 0, px: 1 }}>
+          Name
+        </ToggleButton>
+      </ToggleButtonGroup>
+    </Stack>
   )
 }
 
@@ -235,21 +275,14 @@ export function Decklist(props: {
                 : undefined
               )?.image_url || stats.stronghold.versions[0]?.image_url
             )}
-            style={{ width: '80%', maxWidth: '250px', height: 'auto' }}
+            style={{ width: '80%', maxWidth: '250px', height: 'auto', borderRadius: cardCorners }}
             alt={stats.stronghold.name}
           />
         )}
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 6 }}>
-        <Grid
-          container
-          style={{ height: '100%' }}
-          sx={{
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Grid>
+        <Stack sx={{ justifyContent: 'space-between', height: '100%' }}>
+          <div>
             {!props.withoutHeader && isLoggedIn() && (
               <Button
                 variant="outlined"
@@ -309,11 +342,11 @@ export function Decklist(props: {
                 />
               </div>
             )}
-          </Grid>
-          <Grid>
+          </div>
+          <div>
             Influence: {limits ? `${limits.influence.used}/${limits.influence.maximum}` : '…'}
-          </Grid>
-        </Grid>
+          </div>
+        </Stack>
       </Grid>
       <Grid size={{ xs: 12, sm: 6 }}>
         <Typography variant="subtitle1" color={illegalDynastySize ? 'error' : 'inherit'}>
@@ -324,28 +357,7 @@ export function Decklist(props: {
             ? `Minimum: ${limits.dynastyDeck.minimum}, Maximum: ${limits.dynastyDeck.maximum}`
             : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
-            <Switch
-              size="small"
-              checked={sortDynByName}
-              onChange={() => setSortDynByName(!sortDynByName)}
-            />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+        <SortToggle byName={sortDynByName} onChange={setSortDynByName} />
         <DeckCardSubListWithTitle
           cards={dynastyCharacters}
           title="Characters"
@@ -379,28 +391,7 @@ export function Decklist(props: {
             ? `Minimum: ${limits.conflictDeck.minimum}, Maximum: ${limits.conflictDeck.maximum}`
             : '…'}
         </Typography>
-        <Grid
-          component="label"
-          container
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <Grid>
-            <Typography variant="subtitle2">Sort By Cost</Typography>
-          </Grid>
-          <Grid>
-            <Switch
-              size="small"
-              checked={sortConfByName}
-              onChange={() => setSortConfByName(!sortConfByName)}
-            />
-          </Grid>
-          <Grid>
-            <Typography variant="subtitle2">Sort By Name</Typography>
-          </Grid>
-        </Grid>
+        <SortToggle byName={sortConfByName} onChange={setSortConfByName} />
         <DeckCardSubListWithTitle
           cards={conflictEvents}
           title="Events"

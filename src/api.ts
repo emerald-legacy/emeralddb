@@ -41,6 +41,15 @@ import * as deleteDecklist from './handlers/deleteDecklist'
 import * as deleteRuling from './handlers/deleteRuling'
 import * as getCurrentUser from './handlers/getCurrentUser'
 import * as updateUser from './handlers/updateUser'
+import { handler as getCollection } from './handlers/getCollection'
+import {
+  handler as updateCollection,
+  schema as updateCollectionSchema,
+} from './handlers/updateCollection'
+import {
+  handler as acknowledgePacks,
+  schema as acknowledgePacksSchema,
+} from './handlers/acknowledgePacks'
 import * as updateCardInPack from './handlers/updateCardInPack'
 import * as deleteCardInPack from './handlers/deleteCardInPack'
 import * as createDecklistComment from './handlers/createDecklistComment'
@@ -158,6 +167,19 @@ export default (): Router => {
   api.delete('/traits/:id', authorizedOnly, w(dataAdminOnly), w(deleteTrait.handler))
   api.get('/users/me', authorizedOnly, w(getCurrentUser.handler))
   api.put('/users/me', authorizedOnly, validate(updateUser.schema), w(updateUser.handler))
+  api.get('/users/me/collection', authorizedOnly, w(getCollection))
+  api.put(
+    '/users/me/collection',
+    authorizedOnly,
+    validate(updateCollectionSchema),
+    w(updateCollection)
+  )
+  api.post(
+    '/users/me/collection/acknowledge',
+    authorizedOnly,
+    validate(acknowledgePacksSchema),
+    w(acknowledgePacks)
+  )
   api.get('/decks/:deckId', w(getDeck.handler))
   api.get('/users/me/decks', authorizedOnly, w(getAllDecksForUser.handler))
   api.put('/decks/:deckId', authorizedOnly, validate(createDeck.schema), w(createDeck.handler))

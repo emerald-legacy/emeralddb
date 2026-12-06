@@ -85,8 +85,6 @@ function FieldValue(props: {
         variant="caption"
         sx={{
           display: 'block',
-          textTransform: 'uppercase',
-          letterSpacing: '0.08em',
           color: 'text.secondary',
           lineHeight: 1.4,
         }}
@@ -109,6 +107,7 @@ function FieldValue(props: {
 
 export function EditPackCardsView(): JSX.Element {
   const { cards, packs, cycles, invalidateData } = useUiStore()
+  const cardName = (id: string) => cards.find((card) => card.id === id)?.name ?? id
   const queryClient = useQueryClient()
   const params = useParams<{ id: string }>()
   const [cardId, setCardId] = useState('')
@@ -262,17 +261,14 @@ export function EditPackCardsView(): JSX.Element {
       >
         <Box>
           {cycleName && (
-            <Typography
-              variant="overline"
-              sx={{ display: 'block', letterSpacing: '0.12em', color: 'text.secondary' }}
-            >
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {cycleName}
             </Typography>
           )}
           <Typography variant="h4">{pack.name}</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
             {cardsInPack.length} {cardsInPack.length === 1 ? 'card' : 'cards'}
-            {rotatedCount > 0 && ` · ${rotatedCount} rotated out`} ·{' '}
+            {rotatedCount > 0 && `, ${rotatedCount} rotated out`},{' '}
             <Box component="span" sx={{ fontFamily: MONO }}>
               {pack.id}
             </Box>
@@ -285,7 +281,7 @@ export function EditPackCardsView(): JSX.Element {
           onClick={() => openCreateModal()}
           sx={{ alignSelf: { xs: 'flex-start', sm: 'flex-end' }, flexShrink: 0 }}
         >
-          Add card
+          Add Card
         </Button>
       </Stack>
 
@@ -303,7 +299,7 @@ export function EditPackCardsView(): JSX.Element {
             startIcon={<AddIcon />}
             onClick={() => openCreateModal()}
           >
-            Add card
+            Add Card
           </Button>
         </Paper>
       ) : (
@@ -327,7 +323,7 @@ export function EditPackCardsView(): JSX.Element {
                 gap: 2,
                 borderLeftWidth: 3,
                 borderLeftStyle: 'solid',
-                borderLeftColor: card.rotated ? 'error.main' : 'secondary.main',
+                borderLeftColor: card.rotated ? 'grey.400' : 'secondary.main',
                 transition: 'box-shadow 150ms',
                 '&:hover': { boxShadow: 2 },
               }}
@@ -351,7 +347,7 @@ export function EditPackCardsView(): JSX.Element {
                 />
               </Box>
 
-              <Box sx={{ minWidth: 0, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+              <Stack sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Stack
                   direction="row"
                   spacing={1}
@@ -359,17 +355,17 @@ export function EditPackCardsView(): JSX.Element {
                     alignItems: 'flex-start',
                   }}
                 >
-                  <Typography
-                    variant="subtitle2"
-                    sx={{
-                      fontFamily: MONO,
-                      fontWeight: 700,
-                      flexGrow: 1,
-                      wordBreak: 'break-all',
-                    }}
-                  >
-                    {card.card_id}
-                  </Typography>
+                  <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 500, lineHeight: 1.3 }}>
+                      {cardName(card.card_id)}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{ fontFamily: MONO, color: 'text.secondary', wordBreak: 'break-all' }}
+                    >
+                      {card.card_id}
+                    </Typography>
+                  </Box>
                   <Tooltip title="Edit printing">
                     <IconButton
                       size="small"
@@ -396,7 +392,6 @@ export function EditPackCardsView(): JSX.Element {
                     icon={<CachedIcon />}
                     label="Rotated out"
                     size="small"
-                    color="error"
                     variant="outlined"
                     sx={{ alignSelf: 'flex-start', mt: 0.5 }}
                   />
@@ -432,7 +427,7 @@ export function EditPackCardsView(): JSX.Element {
                   <FieldValue label="Illustrator" value={card.illustrator} />
                   <FieldValue label="Quantity" value={card.quantity} mono />
                 </Box>
-              </Box>
+              </Stack>
             </Card>
           ))}
         </Box>
@@ -442,9 +437,7 @@ export function EditPackCardsView(): JSX.Element {
         <DialogTitle>{editing ? `Edit ${cardId}` : `Add card to ${pack.name}`}</DialogTitle>
         <DialogContent>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ pt: 1 }}>
-            <Box
-              sx={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1, minWidth: 0 }}
-            >
+            <Stack spacing={2} sx={{ flexGrow: 1, minWidth: 0 }}>
               <Autocomplete
                 id="combo-box-cardId"
                 autoHighlight
@@ -521,14 +514,12 @@ export function EditPackCardsView(): JSX.Element {
                 }
                 label="Rotated out"
               />
-            </Box>
+            </Stack>
             <Box sx={{ flexShrink: 0 }}>
               <Typography
                 variant="caption"
                 sx={{
                   display: 'block',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
                   color: 'text.secondary',
                   mb: 1,
                 }}
@@ -540,7 +531,7 @@ export function EditPackCardsView(): JSX.Element {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setModalOpen(false)} variant="outlined">
+          <Button onClick={() => setModalOpen(false)} variant="outlined" color="secondary">
             Cancel
           </Button>
           <Button
@@ -582,7 +573,13 @@ export function EditPackCardsView(): JSX.Element {
                 />
               </Box>
               <Box>
-                <Typography variant="subtitle2" sx={{ fontFamily: MONO, wordBreak: 'break-all' }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
+                  {cardName(cardToDelete.card_id)}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{ fontFamily: MONO, color: 'text.secondary', wordBreak: 'break-all' }}
+                >
                   {cardToDelete.card_id}
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
@@ -593,7 +590,7 @@ export function EditPackCardsView(): JSX.Element {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={closeDeleteDialog} variant="outlined" autoFocus>
+          <Button onClick={closeDeleteDialog} variant="outlined" color="secondary" autoFocus>
             Cancel
           </Button>
           <Button onClick={confirmDelete} variant="contained" color="error">

@@ -8,10 +8,11 @@ const classes = {
   buttonGroup: `${PREFIX}-buttonGroup`,
   buttonSelected: `${PREFIX}-buttonSelected`,
   buttonUnselected: `${PREFIX}-buttonUnselected`,
+  buttonOverLimit: `${PREFIX}-buttonOverLimit`,
   button: `${PREFIX}-button`,
 }
 
-const StyledButtonGroup = styled(ButtonGroup)(() => ({
+const StyledButtonGroup = styled(ButtonGroup)(({ theme }) => ({
   [`&.${classes.buttonGroup}`]: {
     margin: 1,
   },
@@ -27,6 +28,11 @@ const StyledButtonGroup = styled(ButtonGroup)(() => ({
     color: 'gray',
   },
 
+  [`& .${classes.buttonOverLimit}.${classes.buttonSelected}`]: {
+    backgroundColor: theme.palette.warning.main,
+    borderColor: theme.palette.warning.main,
+  },
+
   [`& .${classes.button}`]: {
     height: 24,
     width: 18,
@@ -35,16 +41,16 @@ const StyledButtonGroup = styled(ButtonGroup)(() => ({
   },
 }))
 
+// A quantity above the limit (an older deck, or fewer owned copies) stays visible, so a
+// click on a lower button can fix it
 export function CardQuantitySelector(props: {
   deckLimit: number
   quantity: number
   onQuantityChange: (newQuantity: number) => void
+  title?: string
 }): JSX.Element {
   const quantity = props.quantity
-
-  function select(newQuantity: number) {
-    props.onQuantityChange(newQuantity)
-  }
+  const choices = Array.from({ length: Math.max(props.deckLimit, quantity) + 1 }, (_, i) => i)
 
   return (
     <StyledButtonGroup
@@ -52,53 +58,21 @@ export function CardQuantitySelector(props: {
       variant="outlined"
       color="inherit"
       className={classes.buttonGroup}
+      title={props.title}
     >
-      <Button
-        disableTouchRipple
-        className={`${classes.button} ${
-          quantity === 0 ? classes.buttonSelected : classes.buttonUnselected
-        }`}
-        onClick={() => select(0)}
-        variant="outlined"
-      >
-        0
-      </Button>
-      {props.deckLimit >= 1 && (
+      {choices.map((choice) => (
         <Button
+          key={choice}
           disableTouchRipple
           className={`${classes.button} ${
-            quantity === 1 ? classes.buttonSelected : classes.buttonUnselected
-          }`}
-          onClick={() => select(1)}
+            quantity === choice ? classes.buttonSelected : classes.buttonUnselected
+          } ${choice > props.deckLimit ? classes.buttonOverLimit : ''}`}
+          onClick={() => props.onQuantityChange(choice)}
           variant="outlined"
         >
-          1
+          {choice}
         </Button>
-      )}
-      {props.deckLimit >= 2 && (
-        <Button
-          disableTouchRipple
-          className={`${classes.button} ${
-            quantity === 2 ? classes.buttonSelected : classes.buttonUnselected
-          }`}
-          onClick={() => select(2)}
-          variant="outlined"
-        >
-          2
-        </Button>
-      )}
-      {props.deckLimit >= 3 && (
-        <Button
-          disableTouchRipple
-          className={`${classes.button} ${
-            quantity === 3 ? classes.buttonSelected : classes.buttonUnselected
-          }`}
-          onClick={() => select(3)}
-          variant="outlined"
-        >
-          3
-        </Button>
-      )}
+      ))}
     </StyledButtonGroup>
   )
 }

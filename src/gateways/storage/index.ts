@@ -20,6 +20,7 @@ export { getCycle, getAllCycles, insertOrUpdateCycle } from './private/cycle'
 export { getPack, getAllPacks, insertOrUpdatePack } from './private/pack'
 export {
   getAllCardsInPacks,
+  getCardsInPacks,
   getAllCardVersions,
   getAllCardsInPack,
   deleteCardInPack,
@@ -47,4 +48,11 @@ export {
   deleteComment,
 } from './private/decklist_comment'
 export { getAllFormats, insertOrUpdateFormat } from './private/formats'
+export {
+  getCollectionState,
+  getOwnedPacks,
+  replaceOwnedPacks,
+  markCollectionSaved,
+  acknowledgePacks,
+} from './private/collection'
 export { inTransaction } from './private/transaction'

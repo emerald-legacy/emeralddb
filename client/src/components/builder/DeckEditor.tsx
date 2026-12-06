@@ -23,6 +23,7 @@ import {
 import { useRef, useState, type JSX } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { BuilderCardList } from './BuilderCardList'
+import { useCardPool } from '../../hooks/useCardPool'
 import { Decklist } from '../deck/Decklist'
 import { errorMessage, privateApi } from '../../api'
 import { refreshDecks } from '../../hooks/resourceQueries'
@@ -40,6 +41,7 @@ import { attemptFor, DeckApi, DecklistToSave, SaveAttempt, saveDecklist } from '
 import { withCardQuantity } from './cardQuantities'
 import { useDeckValidation } from '../../hooks/useDeckValidation'
 import { useFormatLegality } from '../../hooks/useFormatLegality'
+import LinkIcon from '@mui/icons-material/Link'
 
 const deckApi: DeckApi = {
   createDeck: (deckId) =>
@@ -126,6 +128,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   const [newVersion, setNewVersion] = useState(decklist.version_number || '0.1')
   const [currentView, setCurrentView] = useState(ViewTypes.EDITOR)
   const [showAllCards, setShowAllCards] = useState(false)
+  const pool = useCardPool()
   const [isSaving, setIsSaving] = useState(false)
   // Reused for unchanged content, so a second click or a retry doesn't save a second version
   const lastSaveAttempt = useRef<SaveAttempt | undefined>(undefined)
@@ -170,6 +173,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
   if (!props.existingDecklist && decklist.format === '') {
     return (
       <DeckBuilderWizard
+        pool={pool}
         onComplete={setWizardResult}
         onImport={(decklist: DecklistViewModel) => {
           setDecklist(decklist)
@@ -179,7 +183,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
     )
   }
 
-  const filteredCards = showAllCards ? cards : prefilterCards(cards, deckLegality.data?.cards)
+  const filteredCards = (
+    showAllCards ? cards : prefilterCards(cards, deckLegality.data?.cards)
+  ).filter((card) => pool.inPool(card.id))
 
   async function saveDeck(decklist: DecklistViewModel) {
     setIsSaving(true)
@@ -294,9 +300,9 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             <Grid container spacing={1}>
               <Grid size={6}>
                 {props.existingDecklist && (
-                  <EmeraldDBLink href={`/decks/${props.existingDecklist?.deck_id}/`}>
-                    <Button variant="contained" fullWidth>
-                      Link to Decklist
+                  <EmeraldDBLink href={`/decks/${props.existingDecklist.id}`}>
+                    <Button variant="outlined" color="secondary" fullWidth startIcon={<LinkIcon />}>
+                      Link (Latest Version)
                     </Button>
                   </EmeraldDBLink>
                 )}
@@ -356,6 +362,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
                       }
                       showAllCards={showAllCards}
                       setShowAllCards={setShowAllCards}
+                      pool={pool}
                       format={decklist.format}
                       primaryClan={primaryClan}
                     />
@@ -401,11 +408,7 @@ export function DeckEditor(props: { existingDecklist?: DecklistType | undefined 
             />
           </DialogContent>
           <DialogActions sx={{ justifyContent: 'flex-end', pb: 3, pr: 3 }}>
-            <Button
-              onClick={() => setVersionModalOpen(false)}
-              color="secondary"
-              variant="contained"
-            >
+            <Button variant="outlined" color="secondary" onClick={() => setVersionModalOpen(false)}>
               Close
             </Button>
             <Button

@@ -1,4 +1,4 @@
-import { Box, Grid, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { useQueryClient } from '@tanstack/react-query'
 import type { JSX } from 'react'
 import { DeckTabs } from '../components/deck/DeckTabs'
@@ -17,15 +17,13 @@ export function BuilderView(): JSX.Element {
 
   return (
     <Box sx={{ pb: 4 }}>
-      <Grid container>
-        <Grid size={12}>
+      <Stack>
+        <Box>
           <Typography variant="h4">Decks</Typography>
           <br />
-        </Grid>
-        <Grid size={12}>
-          <DeckTabs decks={decks} onDeckUpdated={updateDecks} />
-        </Grid>
-      </Grid>
+        </Box>
+        <DeckTabs decks={decks} onDeckUpdated={updateDecks} />
+      </Stack>
     </Box>
   )
 }

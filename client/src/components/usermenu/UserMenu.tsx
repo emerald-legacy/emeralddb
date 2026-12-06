@@ -13,10 +13,12 @@ import {
   Typography,
 } from '@mui/material'
 import { useState, type JSX } from 'react'
+import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
 import { errorMessage, privateApi, refreshCache } from '../../api'
 import { UiStoreQueries } from '../../providers/UiStoreProvider'
+import { ResourceQueries } from '../../hooks/resourceQueries'
 import { LoginButton } from './LoginButton'
 import { LogoutButton } from './LogoutButton'
 import { useCurrentUser } from '../../providers/UserProvider'
@@ -34,6 +36,7 @@ export function UserMenu(): JSX.Element {
   const { currentUser, setCurrentUser, userError, retryUser } = useCurrentUser()
   const queryClient = useQueryClient()
   const { enqueueSnackbar } = useSnackbar()
+  const navigate = useNavigate()
 
   const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget)
@@ -53,6 +56,9 @@ export function UserMenu(): JSX.Element {
           setModalOpen(false)
           await refreshCache('/decklists')
           void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+          // They show the author's name
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklists })
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklistComments })
         })
         .catch((error) => {
           enqueueSnackbar(`The username couldn't be changed: ${errorMessage(error)}`, {
@@ -87,6 +93,14 @@ export function UserMenu(): JSX.Element {
           onClose={handleClose}
         >
           <MenuItem onClick={handleClose}>Logged in as: {currentUser.name}</MenuItem>
+          <MenuItem
+            onClick={() => {
+              handleClose()
+              void navigate('/collection')
+            }}
+          >
+            My Collection
+          </MenuItem>
           <MenuItem>
             <Button
               variant="contained"
@@ -112,7 +126,7 @@ export function UserMenu(): JSX.Element {
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setModalOpen(false)} color="secondary" variant="contained">
+            <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
               Close
             </Button>
             <Button variant="contained" color="secondary" onClick={() => updateUser()}>

@@ -1,15 +1,16 @@
 import { Ruling } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
 import {
-  Grid,
-  Typography,
   Box,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Grid,
+  Stack,
   TextField,
+  Typography,
 } from '@mui/material'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
@@ -25,23 +26,17 @@ const PREFIX = 'RulingList'
 const classes = {
   editButton: `${PREFIX}-editButton`,
   createButton: `${PREFIX}-createButton`,
-  deleteButton: `${PREFIX}-deleteButton`,
   input: `${PREFIX}-input`,
 }
 
 const StyledGrid = styled(Grid)(({ theme }) => ({
   [`& .${classes.editButton}`]: {
-    backgroundColor: theme.palette.warning.light,
     marginRight: theme.spacing(1),
     marginLeft: 'auto',
   },
 
   [`& .${classes.createButton}`]: {
     marginTop: theme.spacing(2),
-  },
-
-  [`& .${classes.deleteButton}`]: {
-    backgroundColor: theme.palette.error.light,
   },
 
   [`& .${classes.input}`]: {
@@ -186,17 +181,14 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
               }}
             >
               <Button
-                variant="contained"
+                variant="outlined"
+                color="secondary"
                 className={classes.editButton}
                 onClick={() => editRuling(ruling)}
               >
                 Edit Ruling
               </Button>
-              <Button
-                variant="contained"
-                className={classes.deleteButton}
-                onClick={() => confirmDeletion(ruling)}
-              >
+              <Button variant="outlined" color="error" onClick={() => confirmDeletion(ruling)}>
                 Delete Ruling
               </Button>
             </Box>
@@ -214,81 +206,59 @@ export function RulingList(props: { cardId: string; rulings: Ruling[] }): JSX.El
           Create New Ruling
         </Button>
       )}
-      <Dialog open={rulingModalOpen} onClose={() => setRulingModalOpen(false)}>
+      <Dialog open={rulingModalOpen} onClose={() => setRulingModalOpen(false)} fullWidth>
         <DialogTitle sx={{ paddingBottom: 2 }}>
           {rulingId === -1 ? 'Create New Ruling' : 'Edit Ruling'}
         </DialogTitle>
         <DialogContent>
-          <Grid container spacing={1}>
-            <Grid size={12}>
-              <TextField
-                value={rulingText}
-                multiline
-                variant="outlined"
-                fullWidth
-                size="small"
-                onChange={(e) => setRulingText(e.target.value)}
-                label="Text"
-              />
-            </Grid>
-            <Grid size={12}>
-              <Box
-                sx={{
-                  padding: 2,
-                  border: '1px solid lightgray',
-                }}
-              >
-                <Typography>Preview:</Typography>
-                <ReactMarkdown>{rulingText}</ReactMarkdown>
-              </Box>
-            </Grid>
-            <Grid size={12}>
-              <TextField
-                value={rulingSource}
-                multiline
-                variant="outlined"
-                fullWidth
-                size="small"
-                onChange={(e) => setRulingSource(e.target.value)}
-                label="Source"
-              />
-            </Grid>
-            <Grid size={12}>
-              <TextField
-                value={rulingLink}
-                multiline
-                variant="outlined"
-                fullWidth
-                size="small"
-                onChange={(e) => setRulingLink(e.target.value)}
-                label="Link"
-              />
-            </Grid>
-          </Grid>
+          <Stack spacing={1}>
+            <TextField
+              value={rulingText}
+              multiline
+              variant="outlined"
+              fullWidth
+              size="small"
+              onChange={(e) => setRulingText(e.target.value)}
+              label="Text"
+            />
+            <Box
+              sx={{
+                padding: 2,
+                border: '1px solid lightgray',
+              }}
+            >
+              <Typography>Preview:</Typography>
+              <ReactMarkdown>{rulingText}</ReactMarkdown>
+            </Box>
+            <TextField
+              value={rulingSource}
+              multiline
+              variant="outlined"
+              fullWidth
+              size="small"
+              onChange={(e) => setRulingSource(e.target.value)}
+              label="Source"
+            />
+            <TextField
+              value={rulingLink}
+              multiline
+              variant="outlined"
+              fullWidth
+              size="small"
+              onChange={(e) => setRulingLink(e.target.value)}
+              label="Link"
+            />
+          </Stack>
         </DialogContent>
         <DialogActions>
-          <Grid
-            container
-            spacing={1}
-            sx={{
-              justifyContent: 'flex-end',
-            }}
-          >
-            <Grid>
-              <Button
-                onClick={() => setRulingModalOpen(false)}
-                color="secondary"
-                variant="contained"
-              >
-                Close
-              </Button>
-            </Grid>
-            <Grid>
-              <Button variant="contained" color="secondary" onClick={() => createOrUpdateRuling()}>
-                {rulingId === -1 ? 'Create New Ruling' : 'Edit Ruling'}
-              </Button>
-            </Grid>
-          </Grid>
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            <Button variant="outlined" color="secondary" onClick={() => setRulingModalOpen(false)}>
+              Close
+            </Button>
+            <Button variant="contained" color="secondary" onClick={() => createOrUpdateRuling()}>
+              {rulingId === -1 ? 'Create New Ruling' : 'Edit Ruling'}
+            </Button>
+          </Stack>
         </DialogActions>
       </Dialog>
     </StyledGrid>

@@ -1,10 +1,10 @@
-import { Fab } from '@mui/material'
+import { Box, Fab } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import { useUiStore } from '../../providers/UiStoreProvider'
 import { CardInformation } from './CardInformation'
 import ZoomInIcon from '@mui/icons-material/ZoomIn'
 import { CardInPack } from '@5rdb/api'
-import { getImageUrl } from '../../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../../utils/imageUrl'
 
 import type { JSX } from 'react'
 
@@ -48,9 +48,15 @@ export function CardImageOrText(props: {
   return (
     <Root style={{ position: 'relative', height: '95%' }}>
       {cardImage ? (
-        <img src={getImageUrl(cardImage)} style={{ maxWidth: '100%', height: 'auto' }} />
+        <img
+          src={getImageUrl(cardImage)}
+          style={{ maxWidth: '100%', height: 'auto', borderRadius: cardCorners }}
+        />
       ) : (
-        <CardInformation cardWithVersions={card} currentVersion={cardVersion} />
+        // As tall as a card image, so the rows of a grid line up; the zoom button shows all
+        <Box sx={{ aspectRatio: '5 / 7', overflow: 'hidden' }}>
+          <CardInformation cardWithVersions={card} currentVersion={cardVersion} />
+        </Box>
       )}
       {showFab && (
         <Fab className={classes.fab} color={'secondary'} size="small" onClick={handleClick}>

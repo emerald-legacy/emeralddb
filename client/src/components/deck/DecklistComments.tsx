@@ -1,7 +1,7 @@
 import { useDecklistComments } from '../../hooks/useDecklistComments'
 import { Loading } from '../Loading'
 import { RequestError } from '../RequestError'
-import { Button, Grid, TextField, Typography } from '@mui/material'
+import { Box, Button, Grid, Stack, TextField, Typography } from '@mui/material'
 import { DecklistCommentWithUser } from '@5rdb/api'
 import { DecklistComment } from './DecklistComment'
 import { useState, type JSX } from 'react'
@@ -94,13 +94,8 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
   }
 
   return (
-    <Grid container spacing={1}>
-      <Grid size={12}>
-        <Typography>
-          <b>Comments:</b>
-        </Typography>
-      </Grid>
-      <Grid hidden={!isLoggedIn()} size={12}>
+    <Stack spacing={1}>
+      <Box hidden={!isLoggedIn()}>
         {isEditMode ? (
           <Grid container spacing={1}>
             <Grid size={12}>
@@ -116,7 +111,8 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
             </Grid>
             <Grid size={6}>
               <Button
-                variant="contained"
+                variant="outlined"
+                color="secondary"
                 onClick={() => {
                   setIsEditMode(false)
                   setNewComment('')
@@ -152,12 +148,17 @@ export function DecklistComments(props: { decklistId: string }): JSX.Element {
             Create New Comment
           </Button>
         )}
-      </Grid>
+      </Box>
+      {commentsWithChildren.length === 0 && (
+        <Typography color="text.secondary">No comments yet.</Typography>
+      )}
       {commentsWithChildren.map((comment) => (
-        <Grid key={comment.id} size={12}>
-          <DecklistComment comment={comment} onCommentsChange={() => refreshComments()} />
-        </Grid>
+        <DecklistComment
+          key={comment.id}
+          comment={comment}
+          onCommentsChange={() => refreshComments()}
+        />
       ))}
-    </Grid>
+    </Stack>
   )
 }

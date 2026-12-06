@@ -1,5 +1,6 @@
 import {
   AppBar,
+  Box,
   IconButton,
   Collapse,
   Grid,
@@ -13,6 +14,7 @@ import {
   useMediaQuery,
   Container,
   List,
+  Stack,
 } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import { UserMenu } from './usermenu/UserMenu'
@@ -148,15 +150,16 @@ export function HeaderBar(): JSX.Element {
                 )}
                 <Grid size={{ xs: 12, sm: 12, md: 10, lg: 9, xl: 10 }}>
                   <Collapse in={!isMdOrSmaller || isMobileOpen}>
-                    <Grid
-                      container
+                    <Stack
+                      direction={isMdOrSmaller ? 'column' : 'row'}
                       sx={{
-                        flexDirection: isMdOrSmaller ? 'column' : 'row',
+                        // A logged-in user's or an admin's items don't fit in one row just above 960px
+                        flexWrap: 'wrap',
                         justifyContent: 'flex-end',
                         alignItems: isMdOrSmaller ? 'flex-end' : 'center',
                       }}
                     >
-                      <Grid>
+                      <Box>
                         <ListItemButton dense={isMdOrSmaller}>
                           <ListItemText
                             primary={
@@ -190,8 +193,8 @@ export function HeaderBar(): JSX.Element {
                             />
                           </div>
                         </Menu>
-                      </Grid>
-                      <Grid>
+                      </Box>
+                      <Box>
                         <ListItemButton dense={isMdOrSmaller}>
                           <ListItemText
                             primary={
@@ -201,8 +204,8 @@ export function HeaderBar(): JSX.Element {
                             }
                           />
                         </ListItemButton>
-                      </Grid>
-                      <Grid>
+                      </Box>
+                      <Box>
                         <ListItemButton dense={isMdOrSmaller}>
                           <ListItemText
                             primary={
@@ -212,8 +215,8 @@ export function HeaderBar(): JSX.Element {
                             }
                           />
                         </ListItemButton>
-                      </Grid>
-                      <Grid>
+                      </Box>
+                      <Box>
                         <ListItemButton dense={isMdOrSmaller} onClick={handleRulesMenuClick}>
                           <ListItemText
                             primary={
@@ -261,9 +264,9 @@ export function HeaderBar(): JSX.Element {
                             </List>
                           </div>
                         </Menu>
-                      </Grid>
+                      </Box>
                       {isDataAdmin() && (
-                        <Grid>
+                        <Box>
                           <ListItemButton dense={isMdOrSmaller}>
                             <ListItemText
                               primary={
@@ -273,9 +276,9 @@ export function HeaderBar(): JSX.Element {
                               }
                             />
                           </ListItemButton>
-                        </Grid>
+                        </Box>
                       )}
-                      <Grid>
+                      <Box>
                         <ListItemButton dense={isMdOrSmaller}>
                           <ListItemText
                             primary={
@@ -285,8 +288,8 @@ export function HeaderBar(): JSX.Element {
                             }
                           />
                         </ListItemButton>
-                      </Grid>
-                      <Grid>
+                      </Box>
+                      <Box>
                         <ListItem dense={isMdOrSmaller}>
                           <TextField
                             className={classes.searchField}
@@ -307,12 +310,11 @@ export function HeaderBar(): JSX.Element {
                             }}
                           />
                         </ListItem>
-                      </Grid>
-                      <Grid>
+                      </Box>
+                      <Box>
                         <UserMenu />
-                      </Grid>
-                      <Grid />
-                    </Grid>
+                      </Box>
+                    </Stack>
                   </Collapse>
                 </Grid>
               </Grid>

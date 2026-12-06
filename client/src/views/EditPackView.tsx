@@ -6,6 +6,7 @@ import {
   CardContent,
   Checkbox,
   FormControlLabel,
+  Stack,
   TextField,
   Typography,
 } from '@mui/material'
@@ -82,7 +83,7 @@ function EditPackForm(props: { pack: Pack; cycles: Cycle[] }): JSX.Element {
       </Typography>
       <Card>
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography
               variant="body2"
               sx={{
@@ -139,7 +140,7 @@ function EditPackForm(props: { pack: Pack; cycles: Cycle[] }): JSX.Element {
               }
               label="Rotated out"
             />
-          </Box>
+          </Stack>
         </CardContent>
       </Card>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 }}>

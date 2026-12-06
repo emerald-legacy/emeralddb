@@ -65,8 +65,8 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
   const TableOfContents = () => <div dangerouslySetInnerHTML={{ __html: toc }} />
 
   return (
-    <Grid container spacing={3} sx={{ flexDirection: isSmOrBigger ? 'row' : 'column-reverse' }}>
-      <Grid size={{ sm: 8 }}>
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, sm: 8 }} sx={{ order: { xs: 2, sm: 1 } }}>
         <Box
           style={{ maxHeight: isSmOrBigger ? '93vh' : '85vh', overflow: 'auto' }}
           sx={{
@@ -89,7 +89,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
           <div dangerouslySetInnerHTML={{ __html: content }} />
         </Box>
       </Grid>
-      <Grid size={{ sm: 4 }}>
+      <Grid size={{ xs: 12, sm: 4 }} sx={{ order: { xs: 1, sm: 2 } }}>
         <Box
           sx={{
             p: 1,
@@ -101,7 +101,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
                 variant="extended"
                 color={'secondary'}
                 onClick={() => setShowTable(true)}
-                style={{ position: 'absolute' }}
+                sx={{ position: 'fixed', bottom: 16, right: 16 }}
               >
                 <TocIcon style={{ marginRight: '10px' }} />
                 Table of Contents
@@ -111,7 +111,7 @@ export function ELRulesReferenceGuideNew(): JSX.Element {
                   <TableOfContents />
                 </DialogContent>
                 <DialogActions>
-                  <Button onClick={() => setShowTable(false)} color="secondary">
+                  <Button variant="outlined" color="secondary" onClick={() => setShowTable(false)}>
                     Close
                   </Button>
                 </DialogActions>

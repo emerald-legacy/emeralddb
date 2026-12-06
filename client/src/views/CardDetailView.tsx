@@ -14,6 +14,7 @@ import {
   Typography,
   Card,
   CardContent,
+  Box,
 } from '@mui/material'
 import { useNavigate, useParams } from 'react-router'
 import { Loading } from '../components/Loading'
@@ -26,12 +27,12 @@ import { CardLegality } from '../components/card/CardLegality'
 import { useCurrentUser } from '../providers/UserProvider'
 import { RulingList } from '../components/RulingList'
 import Autocomplete from '@mui/material/Autocomplete'
-import { useUiStore } from '../providers/UiStoreProvider'
+import { UiStoreQueries, useUiStore } from '../providers/UiStoreProvider'
 import { errorMessage, privateApi, refreshCache } from '../api'
 import { useConfirm } from 'material-ui-confirm'
 import { useSnackbar } from 'notistack'
 import { toSlugId } from '../utils/slugIdUtils'
-import { getImageUrl } from '../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../utils/imageUrl'
 
 const PREFIX = 'CardDetailView'
 
@@ -105,6 +106,14 @@ export function CardDetailView(): JSX.Element {
     setIdFromNameAndExtra(newName, nameExtra)
   }
 
+  // The server replaces the card in every decklist that contains it
+  function invalidateDecks() {
+    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allUserDecks })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecks })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklists })
+  }
+
   async function confirmDeletion() {
     const { confirmed } = await confirm({
       title: 'Delete Card',
@@ -125,6 +134,7 @@ export function CardDetailView(): JSX.Element {
           queryKey: ResourceQueries.card(card.id),
           refetchType: 'none',
         })
+        invalidateDecks()
         if (deletionReplacementCardId) {
           navigate(`/card/${deletionReplacementCardId}`)
         } else {
@@ -168,6 +178,7 @@ export function CardDetailView(): JSX.Element {
           queryKey: ResourceQueries.card(card.id),
           refetchType: 'none',
         })
+        invalidateDecks()
         navigate(`/card/${newCardId}`)
         setRenameModalOpen(false)
       })
@@ -183,11 +194,23 @@ export function CardDetailView(): JSX.Element {
     <StyledContainer style={{ paddingTop: '5px', paddingBottom: '20px' }}>
       <Card sx={{ marginX: 1 }}>
         <CardContent>
-          <Grid container spacing={5}>
-            <Grid size={{ xs: 12, md: 7 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              columnGap: 5,
+              rowGap: { xs: 5, md: 0 },
+              gridTemplateColumns: { xs: '1fr', md: '7fr 5fr' },
+              gridTemplateRows: { md: 'auto 1fr' },
+              gridTemplateAreas: {
+                xs: '"info" "image" "rulings"',
+                md: '"info image" "rulings image"',
+              },
+            }}
+          >
+            <Box sx={{ gridArea: 'info', minWidth: 0 }}>
               <CardInformation cardWithVersions={card} currentVersion={chosenVersion} />
               {card.versions.length > 1 && (
-                <Grid size={12}>
+                <Box>
                   <Tabs
                     value={chosenVersionIndex}
                     onChange={(_, newValue: number) =>
@@ -218,33 +241,35 @@ export function CardDetailView(): JSX.Element {
                       />
                     ))}
                   </Tabs>
-                </Grid>
+                </Box>
               )}
-              <RulingList cardId={card.id} rulings={card.rulings} />
-            </Grid>
-            <Grid
-              container
-              spacing={0}
-              size={{ xs: 12, md: 5 }}
+            </Box>
+            <Box
               sx={{
+                gridArea: 'image',
                 display: 'flex',
-                justifyContent: 'center',
-                alignContent: 'flex-start',
+                flexDirection: 'column',
+                alignItems: 'center',
               }}
             >
               {chosenVersion && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <img
                     src={getImageUrl(chosenVersion.image_url)}
-                    style={{ maxWidth: imageWidth, width: '100%', height: 'auto' }}
+                    style={{
+                      maxWidth: imageWidth,
+                      width: '100%',
+                      height: 'auto',
+                      borderRadius: cardCorners,
+                    }}
                   />
-                </Grid>
+                </Box>
               )}
-              <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                 <CardLegality card={card} maxWidth={imageWidth} />
-              </Grid>
+              </Box>
               {isDataAdmin() && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <Button
                     variant="contained"
                     color="secondary"
@@ -254,12 +279,12 @@ export function CardDetailView(): JSX.Element {
                   >
                     Edit this Card
                   </Button>
-                </Grid>
+                </Box>
               )}
               {isDataAdmin() && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <Button
-                    variant="contained"
+                    variant="outlined"
                     color="secondary"
                     fullWidth
                     onClick={() => setRenameModalOpen(true)}
@@ -267,23 +292,26 @@ export function CardDetailView(): JSX.Element {
                   >
                     Rename this Card
                   </Button>
-                </Grid>
+                </Box>
               )}
               {isDataAdmin() && (
-                <Grid size={12} sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                   <Button
-                    variant="contained"
-                    color="secondary"
+                    variant="outlined"
+                    color="error"
                     fullWidth
                     onClick={() => setDeletionModalOpen(true)}
                     style={{ marginTop: 10, maxWidth: imageWidth }}
                   >
                     Delete this Card
                   </Button>
-                </Grid>
+                </Box>
               )}
-            </Grid>
-          </Grid>
+            </Box>
+            <Box sx={{ gridArea: 'rulings', minWidth: 0 }}>
+              <RulingList cardId={card.id} rulings={card.rulings} />
+            </Box>
+          </Box>
         </CardContent>
       </Card>
       <Dialog
@@ -312,10 +340,10 @@ export function CardDetailView(): JSX.Element {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeletionModalOpen(false)} color="secondary" variant="contained">
-            Close
+          <Button variant="outlined" color="secondary" onClick={() => setDeletionModalOpen(false)}>
+            Cancel
           </Button>
-          <Button variant="contained" color="secondary" onClick={() => confirmDeletion()}>
+          <Button variant="contained" color="error" onClick={() => confirmDeletion()}>
             Delete Card
           </Button>
         </DialogActions>
@@ -363,8 +391,8 @@ export function CardDetailView(): JSX.Element {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRenameModalOpen(false)} color="secondary" variant="contained">
-            Close
+          <Button variant="outlined" color="secondary" onClick={() => setRenameModalOpen(false)}>
+            Cancel
           </Button>
           <Button variant="contained" color="secondary" onClick={() => confirmRename()}>
             Rename Card

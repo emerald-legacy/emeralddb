@@ -11,7 +11,7 @@ import CachedIcon from '@mui/icons-material/Cached'
 import { ElementSymbol } from './ElementSymbol'
 import { EmeraldDBLink } from '../EmeraldDBLink'
 import { CardInPack } from '@5rdb/api'
-import { getImageUrl } from '../../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../../utils/imageUrl'
 
 const PREFIX = 'CardLink'
 
@@ -234,12 +234,17 @@ export function CardLink(props: {
             sx: {
               pointerEvents: 'none',
               marginLeft: 1,
+              ...(cardImage && { borderRadius: cardCorners }),
             },
           },
         }}
       >
         {cardImage ? (
-          <img src={getImageUrl(cardImage)} style={{ width: 300, height: 420 }} alt={card.name} />
+          <img
+            src={getImageUrl(cardImage)}
+            style={{ width: 300, height: 420, display: 'block' }}
+            alt={card.name}
+          />
         ) : (
           <CardInformation cardWithVersions={card} currentVersion={legalVersion} />
         )}
