@@ -23,7 +23,7 @@ import { CardQuantitySelector } from '../builder/CardQuantitySelector'
 import { Loading } from '../Loading'
 import { useRef, useState, type JSX } from 'react'
 import { CardFactionIcon } from '../card/CardFactionIcon'
-import { getImageUrl } from '../../utils/imageUrl'
+import { cardCorners, getImageUrl } from '../../utils/imageUrl'
 import { attemptFor, SaveAttempt } from '../builder/saveDecklist'
 import { ResourceQueries } from '../../hooks/resourceQueries'
 import { useCardPool } from '../../hooks/useCardPool'
@@ -275,7 +275,7 @@ export function Decklist(props: {
                 : undefined
               )?.image_url || stats.stronghold.versions[0]?.image_url
             )}
-            style={{ width: '80%', maxWidth: '250px', height: 'auto' }}
+            style={{ width: '80%', maxWidth: '250px', height: 'auto', borderRadius: cardCorners }}
             alt={stats.stronghold.name}
           />
         )}
