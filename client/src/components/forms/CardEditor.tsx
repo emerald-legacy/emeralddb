@@ -11,7 +11,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import React, { useState, type JSX } from 'react'
+import { useState, type JSX } from 'react'
 import {
   sides,
   cardTypes,

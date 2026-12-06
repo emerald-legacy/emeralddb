@@ -1,4 +1,4 @@
-import React, { useState, type JSX } from 'react'
+import { useState, type JSX } from 'react'
 import { styled } from '@mui/material/styles'
 import {
   Button,

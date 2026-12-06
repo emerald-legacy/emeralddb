@@ -1,4 +1,3 @@
-import React from 'react'
 import styles from './StartPage.module.css'
 import { Link } from 'react-router'
 

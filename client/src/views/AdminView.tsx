@@ -2,7 +2,7 @@ import { Box, Button, Card, CardContent, Grid, Stack, TextField, Typography } fr
 import { useNavigate } from 'react-router'
 import { privateApi } from '../api'
 import type { Pack$export } from '@5rdb/api'
-import React, { useState, type JSX } from 'react'
+import { useState, type JSX } from 'react'
 import { useSnackbar } from 'notistack'
 import { useConfirm } from 'material-ui-confirm'
 import { errorMessage } from '../apiError'
