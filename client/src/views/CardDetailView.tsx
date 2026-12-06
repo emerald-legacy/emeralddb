@@ -16,7 +16,7 @@ import {
   CardContent,
   Box,
 } from '@mui/material'
-import { useNavigate, useParams } from 'react-router'
+import { Link as RouterLink, useNavigate, useParams } from 'react-router'
 import { Loading } from '../components/Loading'
 import { RequestError } from '../components/RequestError'
 import { useCard } from '../hooks/useCard'
@@ -267,6 +267,18 @@ export function CardDetailView(): JSX.Element {
               )}
               <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                 <CardLegality card={card} maxWidth={imageWidth} />
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                <Button
+                  component={RouterLink}
+                  to={`/decks?cards=${encodeURIComponent(card.id)}`}
+                  variant="outlined"
+                  color="secondary"
+                  fullWidth
+                  style={{ marginTop: 10, maxWidth: imageWidth }}
+                >
+                  Decks With This Card
+                </Button>
               </Box>
               {isDataAdmin() && (
                 <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%' }}>

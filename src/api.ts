@@ -184,7 +184,11 @@ export default (): Router => {
   api.get('/users/me/decks', authorizedOnly, w(getAllDecksForUser.handler))
   api.put('/decks/:deckId', authorizedOnly, validate(createDeck.schema), w(createDeck.handler))
   api.delete('/decks/:deckId', authorizedOnly, w(deleteDeck.handler))
-  api.get('/decklists', w(getAllPublishedDecklists.handler))
+  api.get(
+    '/decklists',
+    validate(getAllPublishedDecklists.schema),
+    w(getAllPublishedDecklists.handler)
+  )
   api.get('/decklists/:decklistId', w(getDecklist.handler))
   api.post('/decklists/:decklistId/publish', authorizedOnly, w(publishDecklist.handler))
   api.post('/decklists/:decklistId/unpublish', authorizedOnly, w(unpublishDecklist.handler))

@@ -206,7 +206,9 @@ export interface Decklists$validate {
   response: DeckValidation
 }
 
+// With `cards` (card ids, separated by commas), only the decklists that contain all of them
 export interface Decklists$findAllPublished {
+  request: { query?: { cards?: string } }
   response: PublishedDecklistWithExtraInfo[]
 }
 

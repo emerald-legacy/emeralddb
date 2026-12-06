@@ -142,7 +142,7 @@ test('only published: a deck with any published version', (t) => {
   t.deepEqual(shown({ publishedOnly: true }), ['crane'])
 })
 
-test('the active filters are counted, each clan on its own', (t) => {
+test('the active filters are counted, each clan and card on its own', (t) => {
   t.is(activeFilterCount(NO_FILTERS), 0)
   t.is(
     activeFilterCount({
@@ -151,8 +151,9 @@ test('the active filters are counted, each clan on its own', (t) => {
       clans: ['crab', 'lion'],
       hideIllegal: true,
       publishedOnly: false,
+      cards: ['hida-guardian'],
     }),
-    4
+    5
   )
 })
 
