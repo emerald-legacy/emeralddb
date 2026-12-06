@@ -45,6 +45,10 @@ const StartPage = () => {
             <h2>What's new?</h2>
             <ul>
               <li>
+                <b>My Collection</b>: tick the packs you own, and the deck builder shows only your
+                cards, with only as many copies as you own
+              </li>
+              <li>
                 Your decks in the builder: search, filter by format and clan, grouped by format,
                 with illegal decks marked
               </li>
