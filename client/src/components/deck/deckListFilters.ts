@@ -16,6 +16,8 @@ export interface DeckFilters {
   clans: string[]
   hideIllegal: boolean
   publishedOnly: boolean
+  // Published decks only, searched by the server
+  cards: string[]
 }
 
 export const NO_FILTERS: DeckFilters = {
@@ -24,6 +26,7 @@ export const NO_FILTERS: DeckFilters = {
   clans: [],
   hideIllegal: false,
   publishedOnly: false,
+  cards: [],
 }
 
 export function latestVersion(deck: UserDeck): DecklistWithExtraInfo | undefined {
@@ -121,7 +124,8 @@ export function activeFilterCount(filters: DeckFilters): number {
     (filters.format !== 'all' ? 1 : 0) +
     filters.clans.length +
     (filters.hideIllegal ? 1 : 0) +
-    (filters.publishedOnly ? 1 : 0)
+    (filters.publishedOnly ? 1 : 0) +
+    filters.cards.length
   )
 }
 
