@@ -1,6 +1,9 @@
+import type { CardWithVersions } from '@5rdb/api'
 import {
+  Autocomplete,
   Button,
   Checkbox,
+  createFilterOptions,
   FormControlLabel,
   MenuItem,
   Stack,
@@ -10,6 +13,15 @@ import {
 import type { JSX } from 'react'
 import { ClanToggleButtons } from '../ClanToggleButtons'
 import { activeFilterCount, DeckFilters, FormatOption, NO_FILTERS } from './deckListFilters'
+
+// GET /decklists answers 400 above this
+const MAX_SEARCHED_CARDS = 10
+
+const cardFilterOptions = createFilterOptions<CardWithVersions>({ limit: 50 })
+
+function cardLabel(card: CardWithVersions): string {
+  return card.name_extra ? `${card.name} ${card.name_extra}` : card.name
+}
 
 export function DeckListFilters<Sort extends string>(props: {
   filters: DeckFilters
@@ -23,6 +35,8 @@ export function DeckListFilters<Sort extends string>(props: {
     grouped: boolean
     onGroupedChange: (grouped: boolean) => void
   }
+  // Only for published decks: the cards to search for
+  cards?: CardWithVersions[]
   stacked: boolean
 }): JSX.Element {
   const { filters, onFiltersChange, ownDecks } = props
@@ -57,6 +71,22 @@ export function DeckListFilters<Sort extends string>(props: {
             </MenuItem>
           ))}
         </TextField>
+        {props.cards && (
+          <Autocomplete
+            multiple
+            size="small"
+            options={props.cards}
+            filterOptions={cardFilterOptions}
+            getOptionLabel={cardLabel}
+            getOptionDisabled={() => filters.cards.length >= MAX_SEARCHED_CARDS}
+            value={props.cards.filter((card) => filters.cards.includes(card.id))}
+            onChange={(_, cards) =>
+              onFiltersChange({ ...filters, cards: cards.map((card) => card.id) })
+            }
+            renderInput={(params) => <TextField {...params} label="Contains cards" />}
+            sx={{ minWidth: props.stacked ? undefined : 280, flex: props.stacked ? undefined : 1 }}
+          />
+        )}
         <TextField
           select
           size="small"

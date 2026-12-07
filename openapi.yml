@@ -395,6 +395,15 @@ paths:
         - Decklists
       summary: List published decklists
       operationId: getPublishedDecklists
+      parameters:
+        - name: cards
+          in: query
+          description: |
+            Only the decklists with at least one copy of each of these cards: up to 10 card ids,
+            separated by commas
+          schema:
+            type: string
+          example: hida-guardian,way-of-the-crab
       responses:
         '200':
           description: Published decklists
@@ -404,6 +413,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PublishedDecklist'
+        '400':
+          description: Unknown query parameter, or more than 10 cards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /decklists/validate:

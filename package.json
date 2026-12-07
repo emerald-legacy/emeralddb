@@ -29,9 +29,9 @@
   },
   "volta": {
     "node": "26.13.1",
-    "yarn": "4.18.1"
+    "yarn": "4.19.0"
   },
-  "packageManager": "yarn@4.18.1",
+  "packageManager": "yarn@4.19.0",
   "license": "MIT",
   "dependencies": {
     "@5rdb/api": "link:./apiTypings",
@@ -42,7 +42,7 @@
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
     "compression": "1.8.2",
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "cors": "2.8.6",
     "cross-env": "10.1.0",
     "discord.js": "14.28.1",
@@ -62,7 +62,7 @@
     "pg": "8.23.1",
     "pg-types": "2.2.0",
     "postgres-date": "1.0.7",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "source-map-support": "0.5.21",
     "typescript": "6.0.3",
     "uuid": "14.0.3"
@@ -82,7 +82,7 @@
   },
   "devDependencies": {
     "@ava/typescript": "7.0.0",
-    "@redocly/cli": "2.85.0",
+    "@redocly/cli": "2.87.0",
     "@types/compression": "1.8.1",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",

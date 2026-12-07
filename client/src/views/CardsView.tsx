@@ -3,10 +3,12 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   Divider,
+  FormControlLabel,
   Grid,
   MenuItem,
   Select,
@@ -23,6 +25,7 @@ import { compareBinderOrder } from '../utils/binderOrder'
 import { useState, useEffect, useMemo, useCallback, type JSX } from 'react'
 import { applyFilters, CardFilter, FilterState, initialState } from '../components/CardFilter'
 import { useFormatLegality } from '../hooks/useFormatLegality'
+import { useCollection } from '../hooks/useCollection'
 import { CardWithVersions } from '@5rdb/api'
 import { createFilterFromUrlSearchParams } from './cardsUrlFilter'
 import { CardInformation } from '../components/card/CardInformation'
@@ -70,6 +73,7 @@ export function CardsView(): JSX.Element {
   const location = useLocation()
   const [filter, setFilter] = useState<FilterState | undefined>(undefined)
   const formatLegality = useFormatLegality(filter?.format || undefined)
+  const collection = useCollection().data
   const [modalCard, setModalCard] = useState<CardWithVersions | undefined>(undefined)
   const [urlParams, setUrlParams] = useState<string>('')
   const [cardModalOpen, setCardModalOpen] = useState(false)
@@ -126,14 +130,14 @@ export function CardsView(): JSX.Element {
 
   // Create urlSearchParams for use in render
   const urlSearchParams = new URLSearchParams(location.search)
+  const hasCollection = collection?.updated_at != null
+  const onlyOwned = hasCollection && urlSearchParams.get('owned') === '1'
 
   // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const filteredCards = useMemo(() => {
-    if (filter) {
-      return applyFilters(cards, formatLegality.data?.cards, filter)
-    }
-    return cards
-  }, [cards, formatLegality.data, filter])
+    const shown = filter ? applyFilters(cards, formatLegality.data?.cards, filter) : cards
+    return onlyOwned ? shown.filter((card) => (collection?.card_copies[card.id] ?? 0) > 0) : shown
+  }, [cards, formatLegality.data, filter, onlyOwned, collection])
 
   const findCardVersion = useCallback(
     (card: CardWithVersions) => {
@@ -392,6 +396,33 @@ export function CardsView(): JSX.Element {
     setPage(0)
   }
 
+  const setOnlyOwned = (owned: boolean) => {
+    if (owned) {
+      urlSearchParams.set('owned', '1')
+    } else {
+      urlSearchParams.delete('owned')
+    }
+    navigate({ pathname: '/cards', search: urlSearchParams.toString() })
+    setPage(0)
+  }
+
+  const countRow = (
+    <Stack direction="row" sx={{ alignItems: 'center', columnGap: 3, flexWrap: 'wrap' }}>
+      <Typography color="text.secondary">{cardCount}</Typography>
+      {hasCollection && (
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={onlyOwned}
+              onChange={(event) => setOnlyOwned(event.target.checked)}
+            />
+          }
+          label="Only My Collection"
+        />
+      )}
+    </Stack>
+  )
+
   if (displayMode === DisplayMode.LIST) {
     const tableCards: TableCard[] = filteredCards.map((card) => {
       const mil =
@@ -503,7 +534,7 @@ export function CardsView(): JSX.Element {
             resultCount={filteredCards.length}
             filterState={filter || initialState}
           />
-          <Typography color="text.secondary">{cardCount}</Typography>
+          {countRow}
           <Card>
             <CardContent>
               <Selectors />
@@ -564,7 +595,7 @@ export function CardsView(): JSX.Element {
             resultCount={filteredCards.length}
             filterState={filter || initialState}
           />
-          <Typography color="text.secondary">{cardCount}</Typography>
+          {countRow}
           <Card>
             <CardContent>
               <Selectors />
@@ -606,7 +637,7 @@ export function CardsView(): JSX.Element {
           resultCount={filteredCards.length}
           filterState={filter || initialState}
         />
-        <Typography color="text.secondary">{cardCount}</Typography>
+        {countRow}
         <Card>
           <CardContent>
             <Selectors />

@@ -10,7 +10,8 @@ import {
   useMediaQuery,
 } from '@mui/material'
 import { useState, type JSX } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { publicApi } from '../api'
 import { UiStoreQueries, useUiStore } from '../providers/UiStoreProvider'
 import { DeckFilterPanel } from '../components/deck/DeckFilterPanel'
@@ -41,19 +42,33 @@ function publishedOn(deck: PublishedDecklistWithExtraInfo): string {
     : ''
 }
 
+// The searched cards are in the URL, so a card page can link to its decks
 export function DecksView(): JSX.Element {
-  const { formats } = useUiStore()
+  const { formats, cards: allCards } = useUiStore()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const cards = searchParams.get('cards') ?? ''
   const { data: decks = [], isPending } = useQuery({
-    queryKey: UiStoreQueries.PUBLISHED_DECKLISTS,
-    queryFn: () => publicApi.Decklist.findPublished().then((response) => response.data()),
+    queryKey: cards
+      ? [...UiStoreQueries.PUBLISHED_DECKLISTS, cards]
+      : UiStoreQueries.PUBLISHED_DECKLISTS,
+    queryFn: () =>
+      publicApi.Decklist.findPublished(cards ? { query: { cards } } : {}).then((response) =>
+        response.data()
+      ),
+    placeholderData: keepPreviousData,
   })
-  const [filters, setFiltersState] = useState<DeckFilters>(NO_FILTERS)
+  const [otherFilters, setOtherFilters] = useState<DeckFilters>(NO_FILTERS)
+  const filters = { ...otherFilters, cards: cards.split(',').filter(Boolean) }
   const [sort, setSortState] = useState<PublishedDeckSort>('published')
   const [page, setPage] = useState(1)
   const isSmOrBigger = useMediaQuery('(min-width:600px)')
 
   function setFilters(newFilters: DeckFilters) {
-    setFiltersState(newFilters)
+    setOtherFilters(newFilters)
+    const newCards = newFilters.cards.join(',')
+    if (newCards !== cards) {
+      setSearchParams(newCards ? { cards: newCards } : {}, { replace: true })
+    }
     setPage(1)
   }
   function setSort(newSort: PublishedDeckSort) {
@@ -92,6 +107,7 @@ export function DecksView(): JSX.Element {
               sort={sort}
               sortOptions={PUBLISHED_DECK_SORTS}
               onSortChange={setSort}
+              cards={allCards}
               stacked={!isSmOrBigger}
             />
           }

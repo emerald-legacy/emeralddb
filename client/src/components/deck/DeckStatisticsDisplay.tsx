@@ -1,8 +1,10 @@
-import { CardWithVersions, Pack, Trait, CardInPack } from '@5rdb/api'
-import { Box, Grid, Paper, Typography, List, ListItem } from '@mui/material'
+import { CardWithVersions, Pack, Trait } from '@5rdb/api'
+import { Box, Chip, Grid, Paper, Typography, List, ListItem } from '@mui/material'
 import { useState, type JSX } from 'react'
 import { StatisticChartCard } from './StatisticChartCard'
 import { useUiStore } from '../../providers/UiStoreProvider'
+import { useCollection } from '../../hooks/useCollection'
+import { requiredPacks } from './requiredPacks'
 
 interface DeckStatisticsDisplayProps {
   cards: Record<string, number>
@@ -10,43 +12,6 @@ interface DeckStatisticsDisplayProps {
   allPacks: Pack[]
   format: string
   cardPackIds?: Record<string, string> | null
-}
-
-function calculateRequiredPacks(
-  cards: Record<string, number>,
-  allCards: CardWithVersions[],
-  allPacks: Pack[],
-  format: string,
-  validCardVersionForFormat: (
-    cardId: string,
-    format: string
-  ) => Omit<CardInPack, 'card_id'> | undefined,
-  cardPackIds?: Record<string, string> | null
-): { packName: string; count: number }[] {
-  const packCountMap = new Map<string, number>() // Map<packId, count>
-
-  Object.entries(cards).forEach(([cardId, quantity]) => {
-    const card = allCards.find((c) => c.id === cardId)
-    if (card) {
-      const packId = cardPackIds?.[cardId] || validCardVersionForFormat(card.id, format)?.pack_id
-      if (packId) {
-        const currentCount = packCountMap.get(packId) || 0
-        packCountMap.set(packId, currentCount + quantity)
-      }
-    }
-  })
-
-  const requiredPacks: { packName: string; count: number }[] = []
-  packCountMap.forEach((count, packId) => {
-    const pack = allPacks.find((p) => p.id === packId)
-    if (pack) {
-      requiredPacks.push({ packName: pack.name, count })
-    }
-  })
-
-  requiredPacks.sort((a, b) => a.packName.localeCompare(b.packName))
-
-  return requiredPacks
 }
 
 function calculateTraitCounts(
@@ -213,14 +178,19 @@ export function DeckStatisticsDisplay({
   const averageDynastyFateCost = calculateAverageFateCostForDeck(cards, allCards, 'dynasty')
   const averageConflictFateCost = calculateAverageFateCostForDeck(cards, allCards, 'conflict')
 
-  const requiredPacks = calculateRequiredPacks(
+  const collection = useCollection().data
+  const ownedPackIds =
+    collection?.updated_at != null
+      ? new Set(collection.packs.filter((pack) => pack.quantity > 0).map((pack) => pack.pack_id))
+      : undefined
+  const packsNeeded = requiredPacks(
     cards,
     allCards,
     allPacks,
-    format,
-    validCardVersionForFormat,
-    cardPackIds
+    (card) => cardPackIds?.[card.id] || validCardVersionForFormat(card.id, format)?.pack_id,
+    ownedPackIds
   )
+  const ownedCount = packsNeeded.filter((required) => required.owned).length
 
   return (
     <Box
@@ -358,10 +328,24 @@ export function DeckStatisticsDisplay({
             <Typography variant="h6" gutterBottom align="center">
               Required Packs
             </Typography>
+            {ownedPackIds && (
+              <Typography align="center" color="text.secondary">
+                You own {ownedCount} of {packsNeeded.length}
+              </Typography>
+            )}
             <ul style={{ listStyleType: 'disc', paddingLeft: '20px' }}>
-              {requiredPacks.map(({ packName }) => (
-                <li key={packName}>
-                  <strong>{packName}</strong>
+              {packsNeeded.map(({ pack, owned }) => (
+                <li key={pack.id}>
+                  <strong>{pack.name}</strong>
+                  {owned !== undefined && (
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      color={owned ? 'success' : 'default'}
+                      label={owned ? 'Owned' : 'Not owned'}
+                      sx={{ ml: 1 }}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
