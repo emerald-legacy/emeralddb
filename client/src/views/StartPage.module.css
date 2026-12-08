@@ -53,29 +53,6 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
-.statistics p {
-  margin: 0;
-}
-
-.statistics strong {
-  font-variant-numeric: tabular-nums;
-}
-
-.formatDecks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1.5rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  color: #555;
-}
-
-.formatDecks li {
-  white-space: nowrap;
-}
-
 .releaseNotesContainer {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -101,4 +78,102 @@
   list-style-type: disc;
   padding-left: 20px;
   text-align: left;
+}
+
+.statistics {
+  background-color: #f9f9f9;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: clamp(1rem, 2.5vw, 1.5rem) clamp(1rem, 4vw, 2.5rem);
+  border-radius: 8px;
+}
+
+.statistics h2 {
+  margin: 0 0 1rem;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+}
+
+.figures div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.05;
+  color: #1b5e20;
+}
+
+.figures dt {
+  font-weight: normal;
+  color: #555;
+}
+
+@media (max-width: 600px) {
+  .figures {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .figures div {
+    flex-direction: row-reverse;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+}
+
+.formatBar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.formatBar span {
+  min-width: 2px;
+}
+
+.formatBar span:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.formatBar span:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.formatBar span:only-child {
+  border-radius: 5px;
+}
+
+.formatKey {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: #555;
+}
+
+.formatKey li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.formatKey li span {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
 }
