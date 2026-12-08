@@ -997,6 +997,14 @@ components:
         - maintainer
         - description
         - info_link
+        - deck_minimum
+        - deck_maximum
+        - max_copies
+        - card_types
+        - fixed_influence
+        - rally_raises_minimum
+        - rally_raises_maximum
+        - uses_rotation
       properties:
         id:
           type: string
@@ -1021,6 +1029,43 @@ components:
         info_link:
           type: string
           nullable: true
+        deck_minimum:
+          type: integer
+          description: The fewest cards in the dynasty and in the conflict deck.
+          example: 40
+        deck_maximum:
+          type: integer
+          description: The most cards in the dynasty and in the conflict deck.
+          example: 45
+        max_copies:
+          type: integer
+          description: The most copies of a card, unless its `deck_limit` is lower.
+          example: 3
+        card_types:
+          type: array
+          nullable: true
+          description: >-
+            The card types decks may contain (values of a card's `type`); null for every
+            type. Without `province`, `stronghold` or `role`, decks have none of them;
+            with them, 5 provinces, 1 stronghold and at most 1 role.
+          items:
+            type: string
+        fixed_influence:
+          type: integer
+          nullable: true
+          description: The influence of every deck; null for the stronghold's influence pool.
+        rally_raises_minimum:
+          type: boolean
+          description: >-
+            Rally cards don't count towards the dynasty deck's minimum: each copy raises it
+            by one. Without `rally_raises_maximum`, a deck has at most `deck_maximum` minus
+            `deck_minimum` of them.
+        rally_raises_maximum:
+          type: boolean
+          description: Each copy of a Rally card raises both decks' maximum by one.
+        uses_rotation:
+          type: boolean
+          description: Printings in rotated packs don't count for the card pool.
     Deck:
       type: object
       properties:

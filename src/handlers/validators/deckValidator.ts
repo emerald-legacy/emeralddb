@@ -40,9 +40,10 @@ export async function deckClans(
   formatId: string
 ): Promise<Partial<Pick<Decklist, 'primary_clan' | 'secondary_clan'>>> {
   const { cards: allCards, formats } = await getValidationData()
-  if (!formats.some((format) => format.id === formatId)) {
+  const format = formats.find((format) => format.id === formatId)
+  if (!format) {
     return {}
   }
-  const { primaryClan, secondaryClan } = deriveClans(formatId, classifyDeck(cards, allCards))
+  const { primaryClan, secondaryClan } = deriveClans(format, classifyDeck(cards, allCards))
   return { primary_clan: primaryClan, secondary_clan: secondaryClan }
 }

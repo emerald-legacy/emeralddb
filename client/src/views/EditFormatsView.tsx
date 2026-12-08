@@ -27,6 +27,12 @@ import { privateApi } from '../api'
 import { useSnackbar } from 'notistack'
 import EditIcon from '@mui/icons-material/Edit'
 import { CycleList } from '../components/CycleList'
+import {
+  DeckRules,
+  deckRulesOf,
+  DeckRulesFields,
+  STANDARD_DECK_RULES,
+} from '../components/format/DeckRulesFields'
 
 export function EditFormatsView(): JSX.Element {
   const { formats, invalidateData } = useUiStore()
@@ -38,6 +44,7 @@ export function EditFormatsView(): JSX.Element {
   const [maintainer, setMaintainer] = useState('')
   const [description, setDescription] = useState('')
   const [infoLink, setInfoLink] = useState('')
+  const [deckRules, setDeckRules] = useState<DeckRules>(STANDARD_DECK_RULES)
   const [modalOpen, setModalOpen] = useState(false)
   const [packModalOpen, setPackModalOpen] = useState(false)
   const { enqueueSnackbar } = useSnackbar()
@@ -55,6 +62,7 @@ export function EditFormatsView(): JSX.Element {
     setMaintainer(format.maintainer || '')
     setDescription(format.description || '')
     setInfoLink(format.info_link || '')
+    setDeckRules(deckRulesOf(format))
     setModalOpen(true)
   }
 
@@ -67,6 +75,7 @@ export function EditFormatsView(): JSX.Element {
     setMaintainer('')
     setDescription('')
     setInfoLink('')
+    setDeckRules(STANDARD_DECK_RULES)
     setModalOpen(true)
   }
 
@@ -81,6 +90,7 @@ export function EditFormatsView(): JSX.Element {
         maintainer: maintainer || null,
         description: description || null,
         info_link: infoLink || null,
+        ...deckRules,
       },
     })
       .then(() => invalidateData())
@@ -93,6 +103,7 @@ export function EditFormatsView(): JSX.Element {
         setMaintainer('')
         setDescription('')
         setInfoLink('')
+        setDeckRules(STANDARD_DECK_RULES)
         setModalOpen(false)
         enqueueSnackbar('Successfully posted format!', { variant: 'success' })
       })
@@ -136,6 +147,7 @@ export function EditFormatsView(): JSX.Element {
                 <TableCell>Description</TableCell>
                 <TableCell>Info Link</TableCell>
                 <TableCell>Number of Legal Packs</TableCell>
+                <TableCell>Cards per Deck</TableCell>
                 <TableCell>Actions</TableCell>
               </TableHead>
               <TableBody>
@@ -151,6 +163,9 @@ export function EditFormatsView(): JSX.Element {
                       {format.info_link ? <a href={format.info_link}>{format.info_link}</a> : 'N/A'}
                     </TableCell>
                     <TableCell>{format.legal_packs?.length || 0}</TableCell>
+                    <TableCell>
+                      {format.deck_minimum}–{format.deck_maximum}
+                    </TableCell>
                     <TableCell>
                       <IconButton
                         color="secondary"
@@ -243,6 +258,7 @@ export function EditFormatsView(): JSX.Element {
               Legal Packs
               {legalPacks.length > 0 && ` (Selected: ${legalPacks.length})`}
             </Button>
+            <DeckRulesFields rules={deckRules} onChange={setDeckRules} />
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

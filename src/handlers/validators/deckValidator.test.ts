@@ -1,7 +1,14 @@
 import '../../testEnv'
 import test from 'ava'
 import type { Card, CardInPack, Format } from '@5rdb/api'
-import { makeCard, makeFormat, makePrinting } from '../../testUtils'
+import {
+  EMERALD_RULES,
+  makeCard,
+  makeFormat,
+  makePrinting,
+  OBSIDIAN_RULES,
+  SKIRMISH_RULES,
+} from '../../testUtils'
 import { validateDeck } from './deckValidator'
 import { cardDataChanged } from '../../gateways/storage/private/cardDataChanges'
 import cardStore = require('../../gateways/storage/private/card')
@@ -14,9 +21,16 @@ const emerald = makeFormat({
   legal_packs: ['core', 'expansion'],
   supported: true,
   position: 1,
+  ...EMERALD_RULES,
 })
 // Rotation only applies to Emerald Legacy
-const obsidian = makeFormat({ ...emerald, id: 'obsidian', name: 'Obsidian Heresy' })
+const obsidian = makeFormat({
+  ...emerald,
+  id: 'obsidian',
+  name: 'Obsidian Heresy',
+  ...OBSIDIAN_RULES,
+})
+const skirmish = makeFormat({ ...emerald, id: 'skirmish', name: 'Skirmish', ...SKIRMISH_RULES })
 
 function cardForCrabDeck(overrides: Partial<Card> & Pick<Card, 'id' | 'type' | 'side'>): Card {
   return makeCard({ name: overrides.id, faction: 'crab', allowed_clans: ['crab'], ...overrides })
@@ -284,7 +298,7 @@ test.serial('other cards may appear three times, not four', async (t) => {
 })
 
 test.serial('Skirmish and Obsidian allow two copies, not three', async (t) => {
-  stubStores([], [emerald, obsidian, { ...obsidian, id: 'skirmish', name: 'Skirmish' }])
+  stubStores([], [emerald, obsidian, skirmish])
   for (const format of ['skirmish', 'obsidian']) {
     const { errors } = await validateDeck(validDeck(), format)
     t.true(
@@ -318,10 +332,10 @@ test.serial('Shadowlands and draft cards are not allowed in any format', async (
 })
 
 test.serial('Skirmish allows only characters, events, attachments and holdings', async (t) => {
-  stubStores([], [{ ...emerald, id: 'skirmish', name: 'Skirmish' }])
+  stubStores([], [skirmish])
   const { errors } = await validateDeck({ [treaty.id]: 1, 'air-province': 1 }, 'skirmish')
   t.true(errors.includes(`${notAllowed}: some-treaty`))
-  t.true(errors.includes('Provinces are not allowed in Skirmish Format.'))
+  t.true(errors.includes('Provinces are not allowed in Skirmish.'))
   t.false(errors.some((error) => error.includes('air-province') && error.startsWith(notAllowed)))
 })
 

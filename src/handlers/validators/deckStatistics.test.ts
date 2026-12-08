@@ -1,5 +1,11 @@
 import test from 'ava'
-import { makeCard, makeFormat } from '../../testUtils'
+import {
+  EMERALD_RULES,
+  makeCard,
+  makeFormat,
+  OBSIDIAN_RULES,
+  SKIRMISH_RULES,
+} from '../../testUtils'
 import type { Card } from '@5rdb/api'
 import { classifyDeck } from './classifyDeck'
 import { deckStatistics } from './deckStatistics'
@@ -25,8 +31,13 @@ const rally = card({ id: 'rally', type: 'holding', side: 'dynasty', text: 'Rally
 const conflict = card({ id: 'conflict', type: 'event', side: 'conflict' })
 const allCards = [stronghold, keeperRole, port, rally, conflict]
 
-function statsOf(cards: Record<string, number>, formatId: string) {
-  return deckStatistics(classifyDeck(cards, allCards), makeFormat({ id: formatId }))
+const RULES = { emerald: EMERALD_RULES, skirmish: SKIRMISH_RULES, obsidian: OBSIDIAN_RULES }
+
+function statsOf(cards: Record<string, number>, formatId: keyof typeof RULES) {
+  return deckStatistics(
+    classifyDeck(cards, allCards),
+    makeFormat({ id: formatId, ...RULES[formatId] })
+  )
 }
 
 test('classifyDeck leaves out unknown cards and sorts by type and side', (t) => {

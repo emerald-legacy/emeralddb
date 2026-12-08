@@ -107,6 +107,14 @@ export interface Format {
   maintainer: string | null
   description: string | null
   info_link: string | null
+  deck_minimum: number
+  deck_maximum: number
+  max_copies: number
+  card_types: CardType[] | null
+  fixed_influence: number | null
+  rally_raises_minimum: boolean
+  rally_raises_maximum: boolean
+  uses_rotation: boolean
 }
 
 export type UserRole = 'data_admin' | 'rules_admin'

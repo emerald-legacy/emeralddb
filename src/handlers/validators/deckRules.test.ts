@@ -1,5 +1,11 @@
 import test from 'ava'
-import { makeCard } from '../../testUtils'
+import {
+  EMERALD_RULES,
+  makeCard,
+  makeFormat,
+  OBSIDIAN_RULES,
+  SKIRMISH_RULES,
+} from '../../testUtils'
 import { CardWithQuantity, classifyDeck, ClassifiedDeck } from './classifyDeck'
 import { DeckStatistics } from './deckStatistics'
 import {
@@ -33,10 +39,14 @@ function deckOf(...cards: CardWithQuantity[]): ClassifiedDeck {
   return classifyDeck(Object.fromEntries(cards.map((c) => [c.id, c.quantity])), cards)
 }
 
+const emerald = makeFormat({ id: 'emerald', name: 'Emerald Legacy', ...EMERALD_RULES })
+const obsidian = makeFormat({ id: 'obsidian', name: 'Obsidian', ...OBSIDIAN_RULES })
+const skirmish = makeFormat({ id: 'skirmish', name: 'Skirmish', ...SKIRMISH_RULES })
+
 // A crab deck in Emerald Legacy that keeps every rule
 function stats(overrides: Partial<DeckStatistics> = {}): DeckStatistics {
   return {
-    formatId: 'emerald',
+    format: emerald,
     primaryClan: 'crab',
     secondaryClan: '',
     roleElements: [],
@@ -64,7 +74,7 @@ test('tooManyCopies: at most the deck limit, and two in Skirmish and Obsidian', 
   t.deepEqual(errors(tooManyCopies, deckOf(card('a', { quantity: 2, deck_limit: 1 }))), [
     'The deck contains more copies than allowed of: a (at most 1)',
   ])
-  t.deepEqual(errors(tooManyCopies, deckOf(card('a', { quantity: 3 })), { formatId: 'obsidian' }), [
+  t.deepEqual(errors(tooManyCopies, deckOf(card('a', { quantity: 3 })), { format: obsidian }), [
     'The deck contains more copies than allowed of: a (at most 2)',
   ])
 })
@@ -76,7 +86,7 @@ test('allowedInFormat: no Shadowlands; Skirmish reports its own card types elsew
   ])
   const province = card('p', { type: 'province', side: 'province' })
   const treaty = card('t', { type: 'treaty', side: 'treaty' })
-  t.deepEqual(errors(allowedInFormat, deckOf(province, treaty), { formatId: 'skirmish' }), [
+  t.deepEqual(errors(allowedInFormat, deckOf(province, treaty), { format: skirmish }), [
     "The deck contains cards that aren't allowed in the format: t",
   ])
 })
@@ -153,12 +163,16 @@ test('influence: at most the maximum', (t) => {
   ])
 })
 
-test('rallyCards: at most 5 in Emerald Legacy only', (t) => {
+test('rallyCards: at most maximum minus minimum, unless Rally raises the maximum', (t) => {
   t.deepEqual(errors(rallyCards, deckOf(), { rallyCards: 5 }), [])
   t.deepEqual(errors(rallyCards, deckOf(), { rallyCards: 6 }), [
     'The deck contains more than 5 Rally cards.',
   ])
-  t.deepEqual(errors(rallyCards, deckOf(), { rallyCards: 6, formatId: 'obsidian' }), [])
+  t.deepEqual(errors(rallyCards, deckOf(), { rallyCards: 6, format: obsidian }), [])
+  const twoRally = makeFormat({ id: 'two', ...EMERALD_RULES, deck_minimum: 40, deck_maximum: 42 })
+  t.deepEqual(errors(rallyCards, deckOf(), { rallyCards: 3, format: twoRally }), [
+    'The deck contains more than 2 Rally cards.',
+  ])
 })
 
 function province(id: string, elements: string[], quantity = 1): CardWithQuantity {
@@ -181,15 +195,26 @@ test('keyCards: 5 provinces, 1 stronghold and at most 1 role', (t) => {
 })
 
 test('keyCards: none of them in Skirmish', (t) => {
-  t.deepEqual(errors(keyCards, deckOf(card('a')), { formatId: 'skirmish' }), [])
-  t.deepEqual(
-    errors(keyCards, deckOf(...fiveProvinces, stronghold, role), { formatId: 'skirmish' }),
-    [
-      'Provinces are not allowed in Skirmish Format.',
-      'Strongholds are not allowed in Skirmish Format.',
-      'Roles are not allowed in Skirmish Format.',
-    ]
-  )
+  t.deepEqual(errors(keyCards, deckOf(card('a')), { format: skirmish }), [])
+  t.deepEqual(errors(keyCards, deckOf(...fiveProvinces, stronghold, role), { format: skirmish }), [
+    'Provinces are not allowed in Skirmish.',
+    'Strongholds are not allowed in Skirmish.',
+    'Roles are not allowed in Skirmish.',
+  ])
+})
+
+test('keyCards: only the types the format leaves out are not allowed', (t) => {
+  const noRole = makeFormat({
+    id: 'no-role',
+    name: 'No Role',
+    card_types: ['province', 'stronghold', 'character'],
+  })
+  t.deepEqual(errors(keyCards, deckOf(...fiveProvinces, stronghold, role), { format: noRole }), [
+    'Roles are not allowed in No Role.',
+  ])
+  t.deepEqual(errors(keyCards, deckOf(stronghold), { format: noRole }), [
+    'A deck must contain exactly 5 provinces.',
+  ])
 })
 
 const NOT_COVERED = ['The chosen provinces do not cover the needed elements.']
@@ -222,5 +247,5 @@ test('provinceElements: only checked with 5 provinces, and not in Skirmish', (t)
   const twoFire = [fiveProvinces[2], province('fire-2', ['fire'])]
   t.deepEqual(errors(provinceElements, deckOf(...twoFire)), [])
   const fireAgain = [...fiveProvinces.slice(0, 4), province('fire-2', ['fire'])]
-  t.deepEqual(errors(provinceElements, deckOf(...fireAgain), { formatId: 'skirmish' }), [])
+  t.deepEqual(errors(provinceElements, deckOf(...fireAgain), { format: skirmish }), [])
 })
