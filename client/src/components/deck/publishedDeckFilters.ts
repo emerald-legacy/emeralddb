@@ -19,7 +19,6 @@ export function matchesPublishedFilters(
       searchable: [deck.name, deck.stronghold?.name, deck.role?.name, deck.username],
       format: deck.format,
       primaryClan: deck.primary_clan,
-      secondaryClan: deck.secondary_clan,
     },
     filters,
     options
