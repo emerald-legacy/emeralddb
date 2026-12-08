@@ -32,6 +32,7 @@ export const ResourceQueries = {
   auth0Config: ['auth0-config'] as const,
   betaUrl: ['beta-url'] as const,
   collection: (userId: string) => ['collection', userId] as const,
+  statistics: ['statistics'] as const,
 }
 
 export async function refreshCards(queryClient: QueryClient, cardIds: string[]): Promise<void> {
