@@ -1,14 +1,11 @@
 import { CardInput, Trait } from '@5rdb/api'
 import { getAllTraits } from '../../gateways/storage'
-import { FORMATS, FACTIONS, CLANS, ELEMENTS } from '../../model/enums'
+import { FORMATS, CLANS, ELEMENTS } from '../../model/enums'
 
 export async function validateCardInput(card: CardInput): Promise<string[]> {
   const errors: string[] = []
   const traits: Trait[] = await getAllTraits()
 
-  if (!FACTIONS.find((faction) => faction === card.faction)) {
-    errors.push(`Unknown faction ${card.faction} in field 'faction'`)
-  }
   card.allowed_clans
     ?.filter((allowedClan) => !CLANS.find((clan) => clan === allowedClan))
     .forEach((allowedClan) => errors.push(`Unknown clan ${allowedClan} in field 'allowed_clans'`))

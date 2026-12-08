@@ -1,5 +1,5 @@
 import { db } from './transaction'
-import { Card, CardInput } from '@5rdb/api'
+import { Card, CardInput, CardType } from '@5rdb/api'
 
 export const TABLE = 'cards'
 
@@ -17,7 +17,7 @@ export async function getCards(cardIds: string[]): Promise<Card[]> {
 
 export async function getCardsOfTypes(
   cardIds: string[],
-  types: string[]
+  types: CardType[]
 ): Promise<Pick<Card, 'id' | 'name' | 'type'>[]> {
   return db()(TABLE)
     .select('id', 'name', 'type')

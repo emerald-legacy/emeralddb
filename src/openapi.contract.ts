@@ -275,6 +275,27 @@ async function seed(): Promise<void> {
       type: 'event',
       is_unique: false,
     },
+    // The other factions and card types, so every value of their enums occurs
+    ...(
+      [
+        ['crane', 'conflict', 'attachment'],
+        ['dragon', 'dynasty', 'holding'],
+        ['lion', 'province', 'warlord'],
+        ['mantis', 'conflict', 'event'],
+        ['phoenix', 'conflict', 'event'],
+        ['scorpion', 'conflict', 'event'],
+        ['shadowlands', 'dynasty', 'character'],
+        ['unicorn', 'conflict', 'event'],
+      ] as const
+    ).map(([faction, side, type]) => ({
+      ...EMPTY_CARD_COLUMNS,
+      id: `${faction}-${type}`,
+      name: `${faction} ${type}`,
+      faction,
+      side,
+      type,
+      is_unique: false,
+    })),
     // One card per reason a card can be illegal (with the stronghold, the banned province and
     // a crab card for clan=crane)
     { ...crabCard('rotated-card', 'conflict', 'event'), traits: [] },

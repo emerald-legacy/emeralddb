@@ -1,10 +1,26 @@
+// The values of the lookup tables `factions`, `sides` and `types`, which only migrations fill
+export type Clan =
+  'crab' | 'crane' | 'dragon' | 'lion' | 'mantis' | 'phoenix' | 'scorpion' | 'unicorn'
+export type Faction = Clan | 'neutral' | 'shadowlands'
+export type CardSide = 'conflict' | 'dynasty' | 'province' | 'role' | 'treaty'
+export type CardType =
+  | 'attachment'
+  | 'character'
+  | 'event'
+  | 'holding'
+  | 'province'
+  | 'role'
+  | 'stronghold'
+  | 'treaty'
+  | 'warlord'
+
 export interface Card {
   id: string
   name: string
   name_extra: string | null
-  faction: string
-  side: string
-  type: string
+  faction: Faction
+  side: CardSide
+  type: CardType
   is_unique: boolean
   role_restrictions: string[]
   text: string | null

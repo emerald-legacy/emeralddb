@@ -1,4 +1,8 @@
 export type {
+  Clan,
+  Faction,
+  CardSide,
+  CardType,
   Card,
   CardInPack,
   Pack,

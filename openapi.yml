@@ -681,6 +681,17 @@ components:
           nullable: true
         faction:
           type: string
+          enum:
+            - crab
+            - crane
+            - dragon
+            - lion
+            - mantis
+            - phoenix
+            - scorpion
+            - unicorn
+            - neutral
+            - shadowlands
         side:
           type: string
           enum:
@@ -691,6 +702,16 @@ components:
             - treaty
         type:
           type: string
+          enum:
+            - attachment
+            - character
+            - event
+            - holding
+            - province
+            - role
+            - stronghold
+            - treaty
+            - warlord
         is_unique:
           type: boolean
         role_restrictions:

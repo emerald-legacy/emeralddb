@@ -1,4 +1,4 @@
-import { Card as CardType, CardInput, Trait } from '@5rdb/api'
+import { Card as ApiCard, CardInput, CardSide, CardType, Faction, Trait } from '@5rdb/api'
 import { styled } from '@mui/material/styles'
 import {
   Box,
@@ -38,7 +38,7 @@ import { changedFields } from './cardChanges'
 
 const Root = styled('form')(() => ({}))
 
-export function CardEditor(props: { existingCard?: CardType; editMode?: boolean }): JSX.Element {
+export function CardEditor(props: { existingCard?: ApiCard; editMode?: boolean }): JSX.Element {
   const navigate = useNavigate()
   const existingCard = props.existingCard
   const uiStore = useUiStore()
@@ -48,9 +48,10 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
   const [id, setId] = useState(existingCard?.id || '')
   const [name, setName] = useState(existingCard?.name || '')
   const [name_extra, setNameExtra] = useState(existingCard?.name_extra ?? null)
-  const [faction, setFaction] = useState(existingCard?.faction || '')
-  const [side, setSide] = useState(existingCard?.side || '')
-  const [type, setType] = useState(existingCard?.type || '')
+  // '': not chosen yet
+  const [faction, setFaction] = useState<Faction | ''>(existingCard?.faction ?? '')
+  const [side, setSide] = useState<CardSide | ''>(existingCard?.side ?? '')
+  const [type, setType] = useState<CardType | ''>(existingCard?.type ?? '')
   const [is_unique, setIsUnique] = useState(existingCard?.is_unique || false)
   const [role_restrictions, setRoleRestictions] = useState(existingCard?.role_restrictions || [])
   const [text, setText] = useState(existingCard?.text ?? null)
@@ -219,7 +220,10 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
 
   const nanToNull = (value: number | null) => (value === null || Number.isNaN(value) ? null : value)
 
-  function assembleCard(): CardInput {
+  function assembleCard(): CardInput | undefined {
+    if (faction === '' || side === '' || type === '') {
+      return undefined
+    }
     const card: CardInput = {
       id: id,
       name: name,
@@ -253,10 +257,15 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
   }
 
   const handleSubmit = async () => {
+    const newCard = assembleCard()
+    if (!newCard) {
+      enqueueSnackbar('Choose a faction, a card type and a side.', { variant: 'error' })
+      return
+    }
     const originalCard = props.existingCard
     if (originalCard) {
       // Update on existing card
-      const changes = changedFields(originalCard, assembleCard())
+      const changes = changedFields(originalCard, newCard)
       if (changes.length === 0) {
         void confirm({ description: 'No changes were made.', title: '' })
       } else {
@@ -281,7 +290,6 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
         if (!confirmed) {
           return
         }
-        const newCard = assembleCard()
         const { id: cardId, ...fields } = newCard
         privateApi.Card.update({ cardId, body: fields })
           .then(() =>
@@ -305,7 +313,6 @@ export function CardEditor(props: { existingCard?: CardType; editMode?: boolean 
       if (!confirmed) {
         return
       }
-      const newCard = assembleCard()
       privateApi.Card.create({ body: newCard })
         .then(() =>
           Promise.all([uiStore.invalidateData(), refreshCards(queryClient, [newCard.id])])

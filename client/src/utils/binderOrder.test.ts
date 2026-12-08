@@ -1,9 +1,16 @@
 import test from 'ava'
+import type { CardSide, CardType, Faction } from '@5rdb/api'
 import { compareBinderOrder } from './binderOrder'
 
 function card(
   id: string,
-  fields: { faction?: string; side?: string; type?: string; cost?: string | null; name?: string }
+  fields: {
+    faction?: Faction
+    side?: CardSide
+    type?: CardType
+    cost?: string | null
+    name?: string
+  }
 ) {
   return {
     id,
@@ -99,14 +106,13 @@ test('cards without a cost sort by name', (t) => {
   )
 })
 
-test('unknown factions and types come after the known ones', (t) => {
+test('factions missing from the list (Mantis) come after the listed ones', (t) => {
   t.deepEqual(
     sortedIds([
       card('mantis', { faction: 'mantis' }),
       card('shadowlands', { faction: 'shadowlands' }),
-      card('unknown type', { type: 'ring', side: 'ring' }),
       card('event', { side: 'conflict', type: 'event' }),
     ]),
-    ['event', 'unknown type', 'shadowlands', 'mantis']
+    ['event', 'shadowlands', 'mantis']
   )
 })
