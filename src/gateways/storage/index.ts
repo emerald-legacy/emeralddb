@@ -63,3 +63,4 @@ export {
   acknowledgePacks,
 } from './private/collection'
 export { inTransaction } from './private/transaction'
+export { cardDataChanges } from './private/cardDataChanges'

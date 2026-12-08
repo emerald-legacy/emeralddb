@@ -1,10 +1,11 @@
 import '../../testEnv'
 import test from 'ava'
 import { makeCard, makeFormat, makePrinting } from '../../testUtils'
-import { FIVE_MINUTES, clearValidationData, getValidationData } from './validationData'
+import { FIVE_MINUTES, getValidationData } from './validationData'
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
 import formatStore = require('../../gateways/storage/private/formats')
+import { cardDataChanged } from '../../gateways/storage/private/cardDataChanges'
 
 function stubStores() {
   const loads = { count: 0 }
@@ -19,7 +20,7 @@ function stubStores() {
   formatStore.getAllFormats = async () => [
     makeFormat({ id: 'emerald', name: 'Emerald', supported: true, position: 1 }),
   ]
-  clearValidationData()
+  cardDataChanged()
   return loads
 }
 
@@ -43,10 +44,20 @@ test.serial('the data is loaded once, also by parallel callers', async (t) => {
   t.is(loads.count, 1)
 })
 
-test.serial('clearing loads the data again', async (t) => {
+test.serial('a change of the card data loads the data again', async (t) => {
   const loads = stubStores()
   await getValidationData()
-  clearValidationData()
+  cardDataChanged()
+  await getValidationData()
+  await getValidationData()
+  t.is(loads.count, 2)
+})
+
+test.serial('a change during a load makes that copy old', async (t) => {
+  const loads = stubStores()
+  const loading = getValidationData()
+  cardDataChanged()
+  await loading
   await getValidationData()
   t.is(loads.count, 2)
 })

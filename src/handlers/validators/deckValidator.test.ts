@@ -3,7 +3,7 @@ import test from 'ava'
 import type { Card, CardInPack, Format } from '@5rdb/api'
 import { makeCard, makeFormat, makePrinting } from '../../testUtils'
 import { validateDeck } from './deckValidator'
-import { clearValidationData } from './validationData'
+import { cardDataChanged } from '../../gateways/storage/private/cardDataChanges'
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
 import formatStore = require('../../gateways/storage/private/formats')
@@ -140,7 +140,7 @@ function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emer
     ...extraPrintings,
   ]
   formatStore.getAllFormats = async () => formats
-  clearValidationData()
+  cardDataChanged()
 }
 
 function validDeck(copies: 2 | 3 = 3): Record<string, number> {

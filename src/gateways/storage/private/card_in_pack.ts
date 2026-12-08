@@ -1,3 +1,4 @@
+import { cardDataChanged } from './cardDataChanges'
 import { db } from './transaction'
 import { CardInPack, Clearable } from '@5rdb/api'
 
@@ -21,6 +22,7 @@ export async function getAllCardsInPack(packId: string): Promise<CardInPack[]> {
 
 export async function deleteCardInPack(cardId: string, packId: string): Promise<void> {
   await db()(TABLE).where({ card_id: cardId, pack_id: packId }).delete()
+  cardDataChanged()
 }
 
 export async function insertOrUpdateCardInPack(
@@ -31,6 +33,6 @@ export async function insertOrUpdateCardInPack(
     .onConflict(['card_id', 'pack_id'])
     .merge(['flavor', 'illustrator', 'image_url', 'position', 'quantity', 'rotated'])
     .returning('*')
-
+  cardDataChanged()
   return result[0]
 }
