@@ -57,6 +57,7 @@ import * as updateDecklistComment from './handlers/updateDecklistComment'
 import * as deleteDecklistComment from './handlers/deleteDecklistComment'
 import * as getAllCommentsForDecklist from './handlers/getAllCommentsForDecklist'
 import * as imageProxy from './handlers/imageProxy'
+import { handler as getStatistics } from './handlers/getStatistics'
 import { docsPage, openApiJson, openApiYaml } from './handlers/apiDocs'
 import {
   AUTH0_AUDIENCE,
@@ -165,6 +166,7 @@ export default (): Router => {
     w(updateTrait.handler)
   )
   api.delete('/traits/:id', authorizedOnly, w(dataAdminOnly), w(deleteTrait.handler))
+  api.get('/statistics', w(getStatistics))
   api.get('/users/me', authorizedOnly, w(getCurrentUser.handler))
   api.put('/users/me', authorizedOnly, validate(updateUser.schema), w(updateUser.handler))
   api.get('/users/me/collection', authorizedOnly, w(getCollection))

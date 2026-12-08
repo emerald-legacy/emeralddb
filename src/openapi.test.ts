@@ -27,6 +27,7 @@ const INTERNAL_ROUTES = [
   'GET /image-proxy',
   'GET /auth0',
   'GET /beta-url',
+  'GET /statistics',
 ]
 
 interface RouteSchemas {

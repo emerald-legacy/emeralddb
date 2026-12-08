@@ -50,6 +50,7 @@ export type {
   Cards$rename,
   CardInPacks$insertOrUpdate,
   CardInPacks$delete,
+  Statistics$find,
   Users$me,
   Users$update,
   Collection$get,
