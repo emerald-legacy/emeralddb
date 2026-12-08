@@ -60,10 +60,11 @@ test('the search looks at name, stronghold, role and creator', (t) => {
   t.deepEqual(shown({ query: 'kakita' }), ['Duelists'])
 })
 
-test('format and clan filters, a clan matching the splash too', (t) => {
+test('format and clan filters, a clan matching the main clan only', (t) => {
   t.deepEqual(shown({ format: 'obsidian' }), ['Duelists'])
   t.deepEqual(shown({ format: 'obsidian' }, true), ['Walls', 'Duelists'])
-  t.deepEqual(shown({ clans: ['lion'] }), ['Duelists'])
+  t.deepEqual(shown({ clans: ['crane'] }), ['Duelists'])
+  t.deepEqual(shown({ clans: ['lion'] }), [])
 })
 
 test('newest first, or by name, or by clan', (t) => {

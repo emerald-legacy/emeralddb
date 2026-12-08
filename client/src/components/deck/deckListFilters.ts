@@ -50,7 +50,6 @@ export interface DeckSummary {
   searchable: (string | null | undefined)[]
   format: string | undefined
   primaryClan: string | null | undefined
-  secondaryClan: string | null | undefined
 }
 
 export function matchesSummary(
@@ -63,9 +62,7 @@ export function matchesSummary(
   return (
     (!query || searched.includes(query)) &&
     (options.ignoreFormat || filters.format === 'all' || summary.format === filters.format) &&
-    (filters.clans.length === 0 ||
-      filters.clans.includes(summary.primaryClan ?? '') ||
-      filters.clans.includes(summary.secondaryClan ?? ''))
+    (filters.clans.length === 0 || filters.clans.includes(summary.primaryClan ?? ''))
   )
 }
 
@@ -79,7 +76,6 @@ export function matchesFilters(
     searchable: [latest?.name, latest?.stronghold?.name, latest?.role?.name],
     format: latest?.format,
     primaryClan: latest?.primary_clan,
-    secondaryClan: latest?.secondary_clan,
   }
   return (
     matchesSummary(summary, filters, options) &&
