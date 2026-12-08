@@ -91,6 +91,22 @@ const draftCard = cardForCrabDeck({
   text: 'Draft format only.',
 })
 const treaty = cardForCrabDeck({ id: 'some-treaty', type: 'treaty', side: 'treaty' })
+function extraProvince(id: string, elements: string[]): Card {
+  return cardForCrabDeck({ id, type: 'province', side: 'province', deck_limit: 1, elements })
+}
+const airOrVoid = extraProvince('air-or-void', ['air', 'void'])
+const airOrEarth = extraProvince('air-or-earth', ['air', 'earth'])
+const airOrWater = extraProvince('air-or-water', ['air', 'water'])
+const earthOrVoid = extraProvince('earth-or-void', ['earth', 'void'])
+const fireOrWater = extraProvince('fire-or-water', ['fire', 'water'])
+const secondFireProvince = extraProvince('second-fire-province', ['fire'])
+const seekerOfFire = cardForCrabDeck({
+  id: 'seeker-of-fire',
+  type: 'role',
+  side: 'role',
+  deck_limit: 1,
+  traits: ['seeker', 'fire'],
+})
 const allCards = [
   stronghold,
   role,
@@ -105,6 +121,13 @@ const allCards = [
   shadowlandsCard,
   draftCard,
   treaty,
+  airOrVoid,
+  airOrEarth,
+  airOrWater,
+  earthOrVoid,
+  fireOrWater,
+  secondFireProvince,
+  seekerOfFire,
 ]
 
 function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emerald, obsidian]) {
@@ -178,6 +201,68 @@ test.serial('provinces are counted by quantity (regression)', async (t) => {
   t.false(valid)
   t.true(errors.includes('A deck must contain exactly 5 provinces.'))
 })
+
+const NOT_COVERED = 'The chosen provinces do not cover the needed elements.'
+
+function withProvinces(provinceIds: string[], roleId = role.id): Record<string, number> {
+  const deck = validDeck()
+  for (const province of provinces) {
+    delete deck[province.id]
+  }
+  delete deck[role.id]
+  return {
+    ...deck,
+    [roleId]: 1,
+    ...Object.fromEntries(provinceIds.map((id) => [id, 1])),
+  }
+}
+
+const provinceChoices: [string, string[], string | undefined, boolean][] = [
+  [
+    'a province with two elements covers the missing one',
+    ['air-province', 'earth-province', 'fire-province', 'water-province', 'air-or-void'],
+    undefined,
+    true,
+  ],
+  [
+    'a province with two elements that are both covered leaves one missing',
+    ['air-province', 'earth-province', 'fire-province', 'water-province', 'air-or-earth'],
+    undefined,
+    false,
+  ],
+  [
+    'two provinces with two elements are combined',
+    ['air-province', 'earth-province', 'fire-province', 'air-or-water', 'earth-or-void'],
+    undefined,
+    true,
+  ],
+  [
+    'two provinces with two elements may still not cover all',
+    ['air-province', 'earth-province', 'fire-province', 'air-or-water', 'fire-or-water'],
+    undefined,
+    false,
+  ],
+  [
+    "a seeker may have two provinces of the role's element",
+    ['air-province', 'earth-province', 'fire-province', 'second-fire-province', 'water-province'],
+    'seeker-of-fire',
+    true,
+  ],
+  [
+    "without a seeker role, two provinces of an element aren't enough",
+    ['air-province', 'earth-province', 'fire-province', 'second-fire-province', 'water-province'],
+    undefined,
+    false,
+  ],
+]
+
+for (const [name, provinceIds, roleId, covered] of provinceChoices) {
+  test.serial(name, async (t) => {
+    stubStores()
+    const { errors } = await validateDeck(withProvinces(provinceIds, roleId), 'emerald')
+    t.is(!errors.includes(NOT_COVERED), covered, errors.join(' | '))
+  })
+}
 
 test.serial('a card limited to one copy may only appear once (regression)', async (t) => {
   stubStores()

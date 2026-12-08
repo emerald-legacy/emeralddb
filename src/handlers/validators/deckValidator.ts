@@ -297,26 +297,14 @@ function validateDecklist(stats: DeckStatistics, allDeckCards: CardWithQuantity[
     if (roleCount > 1) {
       validationErrors.push(`A deck may contain only 1 role.`)
     }
-    const singleElementProvinces = stats.provinces.filter(
-      (c) => c.elements && c.elements.length === 1
-    )
-    const multipleElementProvinces = stats.provinces.filter(
-      (c) => c.elements && c.elements.length > 1
-    )
-
-    let permutations = [singleElementProvinces.map((province) => province.elements![0])]
-
-    multipleElementProvinces.forEach((p) => {
-      const newPermutations: string[][] = []
-      p.elements!.forEach((element) => {
-        permutations.forEach((permutation) => {
-          const newPermutation = [...permutation]
-          newPermutation.push(element)
-          newPermutations.push(newPermutation)
-        })
-      })
-      permutations = [...newPermutations]
-    })
+    const provinceElements = stats.provinces.map((c) => c.elements ?? [])
+    // One permutation per choice of element on each multi-element province
+    let permutations = [provinceElements.filter((elements) => elements.length === 1).flat()]
+    for (const elements of provinceElements.filter((elements) => elements.length > 1)) {
+      permutations = elements.flatMap((element) =>
+        permutations.map((permutation) => [...permutation, element])
+      )
+    }
 
     let legal = false
 
