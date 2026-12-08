@@ -34,6 +34,7 @@ import type {
   Formats$findAll,
   Formats$legality,
   Formats$insertOrUpdate,
+  Formats$delete,
   Pack$import,
   Pack$rotate,
   Packs$create,
@@ -306,6 +307,7 @@ export const privateApi = {
   },
   Format: {
     update: endpoint<Formats$insertOrUpdate>('PUT', '/formats/{id}', true),
+    delete: endpoint<Formats$delete>('DELETE', '/formats/{id}', true),
   },
   Comment: {
     create: endpoint<DecklistComments$create>('POST', '/decklists/{decklistId}/comments', true),

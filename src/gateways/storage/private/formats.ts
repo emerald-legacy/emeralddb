@@ -17,3 +17,8 @@ export async function insertOrUpdateFormat(format: FormatInput): Promise<Format>
   cardDataChanged()
   return row
 }
+
+export async function deleteFormat(formatId: string): Promise<void> {
+  await db()(TABLE).where('id', formatId).delete()
+  cardDataChanged()
+}

@@ -54,7 +54,7 @@ export {
   getComment,
   deleteComment,
 } from './private/decklist_comment'
-export { getAllFormats, insertOrUpdateFormat } from './private/formats'
+export { getAllFormats, insertOrUpdateFormat, deleteFormat } from './private/formats'
 export {
   getCollectionState,
   getOwnedPacks,

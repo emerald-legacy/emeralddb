@@ -59,6 +59,7 @@ export type {
   Formats$findAll,
   Formats$legality,
   Formats$insertOrUpdate,
+  Formats$delete,
   Packs$findAll,
   Packs$create,
   Cycles$findAll,

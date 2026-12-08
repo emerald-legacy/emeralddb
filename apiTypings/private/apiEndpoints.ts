@@ -89,6 +89,10 @@ export interface Formats$insertOrUpdate {
   response: Format
 }
 
+export interface Formats$delete {
+  request: { params: { id: string } }
+}
+
 export interface Formats$findAll {
   response: Format[]
 }

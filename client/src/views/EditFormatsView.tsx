@@ -1,301 +1,232 @@
 import {
   Box,
   Button,
-  Card,
-  CardContent,
-  Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   IconButton,
+  List,
+  ListItem,
+  ListItemButton,
+  Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
-import { Loading } from '../components/Loading'
-import { useUiStore } from '../providers/UiStoreProvider'
-import { useState, type JSX } from 'react'
-import { Format } from '@5rdb/api'
-import { privateApi } from '../api'
+import type { Format } from '@5rdb/api'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
-import EditIcon from '@mui/icons-material/Edit'
-import { CycleList } from '../components/CycleList'
-import {
-  DeckRules,
-  deckRulesOf,
-  DeckRulesFields,
-  STANDARD_DECK_RULES,
-} from '../components/format/DeckRulesFields'
+import { useState, type JSX } from 'react'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { errorMessage, privateApi, publicApi } from '../api'
+import { Loading } from '../components/Loading'
+import { FormatDialog, newFormat } from '../components/format/FormatDialog'
+import { refreshCards, ResourceQueries } from '../hooks/resourceQueries'
+import { useUiStore } from '../providers/UiStoreProvider'
+
+function decks(count: number): string {
+  return count === 1 ? '1 deck' : `${count.toLocaleString()} decks`
+}
+
+function FormatRow(props: {
+  format: Format
+  deckCount: number | undefined
+  onEdit: () => void
+  onDelete: () => void
+}): JSX.Element {
+  const { format } = props
+  const details = [
+    format.id,
+    props.deckCount !== undefined && decks(props.deckCount),
+    `${format.deck_minimum}–${format.deck_maximum} cards`,
+    `${format.legal_packs?.length ?? 0} packs`,
+  ].filter(Boolean)
+  return (
+    <ListItem
+      disablePadding
+      divider
+      secondaryAction={
+        <Tooltip title={`Delete ${format.name}`}>
+          <IconButton edge="end" onClick={props.onDelete} aria-label={`Delete ${format.name}`}>
+            <DeleteIcon />
+          </IconButton>
+        </Tooltip>
+      }
+    >
+      <ListItemButton onClick={props.onEdit} sx={{ gap: 2, py: 1, pr: 8 }}>
+        <Typography
+          color="text.secondary"
+          sx={{ width: 32, flex: 'none', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}
+          aria-label={`Position ${format.position}`}
+        >
+          {format.position}
+        </Typography>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1 }}>
+            <Typography sx={{ fontWeight: 500 }}>{format.name}</Typography>
+            {!format.supported && (
+              <Chip size="small" variant="outlined" label="Not in the deck builder" />
+            )}
+          </Stack>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {details.join(', ')}
+          </Typography>
+          {format.description && (
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {format.description}
+            </Typography>
+          )}
+        </Box>
+      </ListItemButton>
+    </ListItem>
+  )
+}
 
 export function EditFormatsView(): JSX.Element {
-  const { formats, invalidateData } = useUiStore()
-  const [formatId, setFormatId] = useState('')
-  const [formatName, setFormatName] = useState('')
-  const [legalPacks, setLegalPacks] = useState<string[]>([])
-  const [isSupported, setIsSupported] = useState(false)
-  const [position, setPosition] = useState(0)
-  const [maintainer, setMaintainer] = useState('')
-  const [description, setDescription] = useState('')
-  const [infoLink, setInfoLink] = useState('')
-  const [deckRules, setDeckRules] = useState<DeckRules>(STANDARD_DECK_RULES)
-  const [modalOpen, setModalOpen] = useState(false)
-  const [packModalOpen, setPackModalOpen] = useState(false)
+  const { cards, formats, invalidateData, isLoading } = useUiStore()
+  const queryClient = useQueryClient()
   const { enqueueSnackbar } = useSnackbar()
+  const { data: statistics } = useQuery({
+    queryKey: ResourceQueries.statistics,
+    queryFn: () => publicApi.Statistics.find().then((response) => response.data()),
+  })
+  const [editing, setEditing] = useState<{ format: Format; isNew: boolean } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [formatToDelete, setFormatToDelete] = useState<Format | null>(null)
 
-  if (!formats) {
+  if (isLoading) {
     return <Loading />
   }
 
-  function openEditModal(format: Format) {
-    setFormatId(format.id)
-    setFormatName(format.name)
-    setLegalPacks(format.legal_packs || [])
-    setIsSupported(format.supported)
-    setPosition(format.position)
-    setMaintainer(format.maintainer || '')
-    setDescription(format.description || '')
-    setInfoLink(format.info_link || '')
-    setDeckRules(deckRulesOf(format))
-    setModalOpen(true)
+  const sortedFormats = [...formats].sort(
+    (a, b) => a.position - b.position || a.id.localeCompare(b.id)
+  )
+  const deckCount = (formatId: string) =>
+    statistics &&
+    (statistics.decks_per_format.find((count) => count.format === formatId)?.decks ?? 0)
+
+  function openNew() {
+    const lastPosition = Math.max(0, ...formats.map((format) => format.position))
+    setEditing({ format: newFormat(lastPosition + 1), isNew: true })
   }
 
-  function openCreateModal() {
-    setFormatId('')
-    setFormatName('')
-    setLegalPacks([])
-    setIsSupported(false)
-    setPosition(0)
-    setMaintainer('')
-    setDescription('')
-    setInfoLink('')
-    setDeckRules(STANDARD_DECK_RULES)
-    setModalOpen(true)
-  }
-
-  function saveFormat() {
-    privateApi.Format.update({
-      id: formatId,
-      body: {
-        name: formatName,
-        legal_packs: legalPacks,
-        supported: isSupported,
-        position: position,
-        maintainer: maintainer || null,
-        description: description || null,
-        info_link: infoLink || null,
-        ...deckRules,
-      },
-    })
-      .then(() => invalidateData())
-      .then(() => {
-        setFormatId('')
-        setFormatName('')
-        setLegalPacks([])
-        setIsSupported(false)
-        setPosition(0)
-        setMaintainer('')
-        setDescription('')
-        setInfoLink('')
-        setDeckRules(STANDARD_DECK_RULES)
-        setModalOpen(false)
-        enqueueSnackbar('Successfully posted format!', { variant: 'success' })
+  async function saveFormat(format: Format) {
+    const { id, ...body } = format
+    setSaving(true)
+    try {
+      await privateApi.Format.update({ id, body })
+      await invalidateData()
+      enqueueSnackbar(`Saved ${format.name}.`, { variant: 'success' })
+      setEditing(null)
+    } catch (error) {
+      enqueueSnackbar(`The format couldn't be saved: ${errorMessage(error)}`, {
+        variant: 'error',
       })
-      .catch((error) => {
-        console.log(error)
-        enqueueSnackbar("The format couldn't be posted!", { variant: 'error' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function confirmDeleteFormat() {
+    if (!formatToDelete) {
+      return
+    }
+    const formatId = formatToDelete.id
+    const changedCardIds = cards
+      .filter(
+        (card) => card.banned_in?.includes(formatId) || card.restricted_in?.includes(formatId)
+      )
+      .map((card) => card.id)
+    try {
+      await privateApi.Format.delete({ id: formatId })
+      await Promise.all([invalidateData(), refreshCards(queryClient, changedCardIds)])
+      enqueueSnackbar(`Deleted ${formatToDelete.name}.`, { variant: 'success' })
+      setFormatToDelete(null)
+    } catch (error) {
+      enqueueSnackbar(`The format couldn't be deleted: ${errorMessage(error)}`, {
+        variant: 'error',
       })
+    }
   }
 
-  function compareFormats(a: Format, b: Format): number {
-    return a.position - b.position || a.id.localeCompare(b.id)
-  }
-
-  const sortedFormats = formats.sort(compareFormats)
+  const decksOfDeleted = formatToDelete ? deckCount(formatToDelete.id) : undefined
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', mt: 2, px: 1, pb: 4 }}>
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          mb: 2,
-        }}
+    <Stack sx={{ maxWidth: 1000, mx: 'auto', mt: 2, px: 1, pb: 4, gap: 3 }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        sx={{ gap: 2, justifyContent: 'space-between', alignItems: { sm: 'flex-end' } }}
       >
-        <Typography variant="h4">Formats</Typography>
-        <Button variant="contained" color="secondary" onClick={() => openCreateModal()}>
-          Add New Format
+        <Stack sx={{ gap: 1 }}>
+          <Typography variant="h5" component="h1">
+            Formats
+          </Typography>
+          <Typography color="text.secondary" sx={{ maxWidth: '70ch' }}>
+            The formats players can build decks in, in the order every list on the site shows them.
+            Select a format to change it.
+          </Typography>
+        </Stack>
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={openNew}
+          sx={{ flex: 'none', alignSelf: { xs: 'flex-start', sm: 'auto' } }}
+        >
+          New format
         </Button>
-      </Box>
-      <Card>
-        <CardContent>
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableCell>Position</TableCell>
-                <TableCell>Format ID</TableCell>
-                <TableCell>Format Display Name</TableCell>
-                <TableCell>Supported in Deckbuilding</TableCell>
-                <TableCell>Maintainer</TableCell>
-                <TableCell>Description</TableCell>
-                <TableCell>Info Link</TableCell>
-                <TableCell>Number of Legal Packs</TableCell>
-                <TableCell>Cards per Deck</TableCell>
-                <TableCell>Actions</TableCell>
-              </TableHead>
-              <TableBody>
-                {sortedFormats.map((format) => (
-                  <TableRow key={format.id}>
-                    <TableCell>{format.position}</TableCell>
-                    <TableCell>{format.id}</TableCell>
-                    <TableCell>{format.name}</TableCell>
-                    <TableCell>{format.supported ? 'Yes' : 'No'}</TableCell>
-                    <TableCell>{format.maintainer || 'N/A'}</TableCell>
-                    <TableCell>{format.description || 'N/A'}</TableCell>
-                    <TableCell>
-                      {format.info_link ? <a href={format.info_link}>{format.info_link}</a> : 'N/A'}
-                    </TableCell>
-                    <TableCell>{format.legal_packs?.length || 0}</TableCell>
-                    <TableCell>
-                      {format.deck_minimum}–{format.deck_maximum}
-                    </TableCell>
-                    <TableCell>
-                      <IconButton
-                        color="secondary"
-                        onClick={() => openEditModal(format)}
-                        size="large"
-                      >
-                        <EditIcon />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Box>
-        </CardContent>
-      </Card>
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>{formatId === '' ? 'Create New Format' : 'Edit Format'}</DialogTitle>
+      </Stack>
+      <Paper variant="outlined">
+        <List disablePadding aria-label="Formats">
+          {sortedFormats.map((format) => (
+            <FormatRow
+              key={format.id}
+              format={format}
+              deckCount={deckCount(format.id)}
+              onEdit={() => setEditing({ format, isNew: false })}
+              onDelete={() => setFormatToDelete(format)}
+            />
+          ))}
+        </List>
+      </Paper>
+      {editing && (
+        <FormatDialog
+          format={editing.format}
+          isNew={editing.isNew}
+          existingIds={formats.map((format) => format.id)}
+          saving={saving}
+          onSave={(format) => void saveFormat(format)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      <Dialog open={formatToDelete !== null} onClose={() => setFormatToDelete(null)}>
+        <DialogTitle>Delete {formatToDelete?.name}?</DialogTitle>
         <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField
-              value={position}
-              variant="outlined"
-              fullWidth
-              onChange={(e) => setPosition(Number.parseInt(e.target.value))}
-              label="Position"
-              type="number"
-              size="small"
-            />
-            <TextField
-              value={formatId}
-              variant="outlined"
-              fullWidth
-              onChange={(e) => setFormatId(e.target.value)}
-              label="Format ID"
-              size="small"
-            />
-            <TextField
-              value={formatName}
-              variant="outlined"
-              fullWidth
-              onChange={(e) => setFormatName(e.target.value)}
-              label="Format Display Name"
-              size="small"
-            />
-            <TextField
-              value={maintainer}
-              multiline
-              rows={2}
-              variant="outlined"
-              fullWidth
-              onChange={(e) => setMaintainer(e.target.value)}
-              label="Maintainer"
-              size="small"
-            />
-            <TextField
-              value={description}
-              multiline
-              rows={3}
-              variant="outlined"
-              fullWidth
-              onChange={(e) => setDescription(e.target.value)}
-              label="Description"
-              size="small"
-            />
-            <TextField
-              value={infoLink}
-              variant="outlined"
-              fullWidth
-              onChange={(e) => setInfoLink(e.target.value)}
-              label="Link for further information"
-              size="small"
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={isSupported}
-                  onChange={(value) => setIsSupported(value.target.checked)}
-                />
-              }
-              label="Supported in Deckbuilding"
-              labelPlacement="start"
-            />
-            <Button
-              fullWidth
-              variant="contained"
-              color="secondary"
-              onClick={() => setPackModalOpen(true)}
-            >
-              Legal Packs
-              {legalPacks.length > 0 && ` (Selected: ${legalPacks.length})`}
-            </Button>
-            <DeckRulesFields rules={deckRules} onChange={setDeckRules} />
+          <Stack spacing={1}>
+            <Typography>
+              The format "{formatToDelete?.name}" ({formatToDelete?.id}) is deleted, and cards are
+              no longer banned or restricted in it.
+            </Typography>
+            <Typography>
+              {decksOfDeleted
+                ? `${decks(decksOfDeleted)} of this format keep it: `
+                : 'Decks of this format keep it: '}
+              the deck builder shows them with an illegal format, and the front page counts them as
+              "Other". To hide a format from the deck builder but keep its decks legal, untick
+              "Players can build decks in it" instead.
+            </Typography>
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button variant="outlined" color="secondary" onClick={() => setModalOpen(false)}>
-            Close
+          <Button onClick={() => setFormatToDelete(null)} variant="outlined" autoFocus>
+            Cancel
           </Button>
-          <Button variant="contained" color="secondary" onClick={() => saveFormat()}>
-            Save Format
-          </Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog open={packModalOpen} onClose={() => setPackModalOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Select Legal Packs</DialogTitle>
-        <DialogContent>
-          <Box sx={{ pt: 1 }}>
-            <CycleList
-              withCheckbox
-              rootLabel="All Packs"
-              onSelection={(selectedPacks, _) => {
-                setLegalPacks(selectedPacks)
-              }}
-              selectedPacks={legalPacks}
-              selectedCycles={[]}
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button
-            variant="outlined"
-            color="secondary"
-            onClick={() => setPackModalOpen(false)}
-            fullWidth
-          >
-            Close
+          <Button onClick={() => void confirmDeleteFormat()} variant="contained" color="error">
+            Delete format
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </Stack>
   )
 }
