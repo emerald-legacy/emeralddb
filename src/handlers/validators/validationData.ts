@@ -1,5 +1,6 @@
 import { CardWithVersions, Format } from '@5rdb/api'
-import { getAllCards, getAllCardsInPacks, getAllFormats } from '../../gateways/storage/index'
+import { getAllFormats } from '../../gateways/storage/index'
+import { getAllCardsWithVersions } from '../cardsWithVersions'
 
 export interface ValidationData {
   readonly cards: readonly CardWithVersions[]
@@ -13,21 +14,8 @@ export const FIVE_MINUTES = 5 * 60 * 1000
 let cached: { data: Promise<ValidationData>; expiresAt: number } | undefined
 
 async function load(): Promise<ValidationData> {
-  const [cards, cardsInPacks, formats] = await Promise.all([
-    getAllCards(),
-    getAllCardsInPacks(),
-    getAllFormats(),
-  ])
-  const printingsByCard = new Map<string, CardWithVersions['versions']>()
-  for (const cardInPack of cardsInPacks) {
-    const printings = printingsByCard.get(cardInPack.card_id) ?? []
-    printings.push(cardInPack)
-    printingsByCard.set(cardInPack.card_id, printings)
-  }
-  return {
-    cards: cards.map((card) => ({ ...card, versions: printingsByCard.get(card.id) ?? [] })),
-    formats,
-  }
+  const [cards, formats] = await Promise.all([getAllCardsWithVersions(), getAllFormats()])
+  return { cards, formats }
 }
 
 export function getValidationData(): Promise<ValidationData> {
