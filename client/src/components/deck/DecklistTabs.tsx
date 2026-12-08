@@ -12,8 +12,7 @@ import ShareIcon from '@mui/icons-material/Share'
 import BlockIcon from '@mui/icons-material/Block'
 import { EmeraldDBLink } from '../EmeraldDBLink'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { refreshDecks } from '../../hooks/resourceQueries'
-import { UiStoreQueries } from '../../providers/UiStoreProvider'
+import { refreshDecks, ResourceQueries } from '../../hooks/resourceQueries'
 
 const PREFIX = 'DecklistTabs'
 
@@ -96,7 +95,7 @@ export function DecklistTabs(props: {
       await refreshDecklistCaches(decklistId)
       props.onDecklistUpdated()
       enqueueSnackbar('The decklist was published successfully!', { variant: 'success' })
-      void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+      void queryClient.invalidateQueries({ queryKey: ResourceQueries.allPublishedDecklists })
     },
     onError: (error) => {
       enqueueSnackbar(`The decklist couldn't be published: ${errorMessage(error)}!`, {
@@ -135,7 +134,7 @@ export function DecklistTabs(props: {
       .then(() => {
         props.onDecklistUpdated()
         enqueueSnackbar('The decklist was deleted successfully!', { variant: 'success' })
-        void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+        void queryClient.invalidateQueries({ queryKey: ResourceQueries.allPublishedDecklists })
       })
       .catch((error) => {
         enqueueSnackbar(`The decklist couldn't be deleted: ${errorMessage(error)}!`, {
@@ -170,7 +169,7 @@ export function DecklistTabs(props: {
       .then(() => {
         props.onDecklistUpdated()
         enqueueSnackbar('The decklist was unpublished successfully!', { variant: 'success' })
-        void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+        void queryClient.invalidateQueries({ queryKey: ResourceQueries.allPublishedDecklists })
       })
       .catch((error) => {
         enqueueSnackbar(`The decklist couldn't be unpublished: ${errorMessage(error)}!`, {

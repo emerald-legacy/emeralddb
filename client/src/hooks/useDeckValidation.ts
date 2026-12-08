@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { DeckValidation, Decklists$validate } from '@5rdb/api'
 import { publicApi } from '../api'
 import useDebounce from './useDebounce'
+import { ResourceQueries } from './resourceQueries'
 
 const DEBOUNCE_MS = 300
 
@@ -18,7 +19,7 @@ export function useDeckValidation(
   const deck = useDebounce(snapshot, DEBOUNCE_MS)
 
   const { data, isError } = useQuery({
-    queryKey: ['deckValidation', deck],
+    queryKey: ResourceQueries.deckValidation(deck),
     queryFn: () => publicApi.Decklist.validate({ body: deck }).then((response) => response.data()),
     enabled: deck.format !== '',
     placeholderData: keepPreviousData,

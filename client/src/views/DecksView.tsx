@@ -13,7 +13,7 @@ import { useState, type JSX } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { publicApi } from '../api'
-import { UiStoreQueries, useUiStore } from '../providers/UiStoreProvider'
+import { useUiStore } from '../providers/UiStoreProvider'
 import { DeckFilterPanel } from '../components/deck/DeckFilterPanel'
 import { DeckListFilters } from '../components/deck/DeckListFilters'
 import { DeckRow } from '../components/deck/DeckListRow'
@@ -29,6 +29,7 @@ import {
   PUBLISHED_DECK_SORTS,
   PublishedDeckSort,
 } from '../components/deck/publishedDeckFilters'
+import { ResourceQueries } from '../hooks/resourceQueries'
 
 const PAGE_SIZE = 50
 
@@ -48,9 +49,7 @@ export function DecksView(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams()
   const cards = searchParams.get('cards') ?? ''
   const { data: decks = [], isPending } = useQuery({
-    queryKey: cards
-      ? [...UiStoreQueries.PUBLISHED_DECKLISTS, cards]
-      : UiStoreQueries.PUBLISHED_DECKLISTS,
+    queryKey: ResourceQueries.publishedDecklists(cards),
     queryFn: () =>
       publicApi.Decklist.findPublished(cards ? { query: { cards } } : {}).then((response) =>
         response.data()

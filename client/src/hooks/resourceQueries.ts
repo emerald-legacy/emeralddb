@@ -1,9 +1,20 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { refreshCache } from '../api'
 
-// Call `refreshCache` for a changed resource's path before invalidating its key, otherwise
-// the refetch gets the browser's stale copy. The shared data's keys are in `UiStoreQueries`.
+// Every query key of the client. Call `refreshCache` for a changed resource's path before
+// invalidating its key, otherwise the refetch gets the browser's stale copy.
 export const ResourceQueries = {
+  // The shared card data of `UiStoreProvider`
+  cards: ['cards'] as const,
+  packs: ['packs'] as const,
+  cycles: ['cycles'] as const,
+  traits: ['traits'] as const,
+  formats: ['formats'] as const,
+  user: (isAuthenticated: boolean) => ['user', isAuthenticated] as const,
+  publishedDecklists: (cards: string) => ['published-decklists', cards] as const,
+  allPublishedDecklists: ['published-decklists'] as const,
+  deckValidation: (deck: { cards: Record<string, number>; format: string }) =>
+    ['deck-validation', deck] as const,
   card: (cardId: string) => ['card', cardId] as const,
   deck: (deckId: string) => ['deck', deckId] as const,
   allDecks: ['deck'] as const,
