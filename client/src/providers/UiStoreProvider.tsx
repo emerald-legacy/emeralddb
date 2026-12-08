@@ -32,37 +32,27 @@ export const UiStoreContext = createContext<UiStore>({
   isLoading: false,
 })
 
-// Query keys for TanStack Query
-export const UiStoreQueries = {
-  CARDS: ['cards'] as const,
-  PACKS: ['packs'] as const,
-  CYCLES: ['cycles'] as const,
-  TRAITS: ['traits'] as const,
-  FORMATS: ['formats'] as const,
-  PUBLISHED_DECKLISTS: ['published-decklists'] as const,
-}
-
 export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   const queryClient = useQueryClient()
 
   const cardsQuery = useQuery({
-    queryKey: UiStoreQueries.CARDS,
+    queryKey: ResourceQueries.cards,
     queryFn: () => publicApi.Card.findAll().then((response) => response.data()),
   })
   const packsQuery = useQuery({
-    queryKey: UiStoreQueries.PACKS,
+    queryKey: ResourceQueries.packs,
     queryFn: () => publicApi.Pack.findAll().then((response) => response.data()),
   })
   const cyclesQuery = useQuery({
-    queryKey: UiStoreQueries.CYCLES,
+    queryKey: ResourceQueries.cycles,
     queryFn: () => publicApi.Cycle.findAll().then((response) => response.data()),
   })
   const traitsQuery = useQuery({
-    queryKey: UiStoreQueries.TRAITS,
+    queryKey: ResourceQueries.traits,
     queryFn: () => publicApi.Trait.findAll().then((response) => response.data()),
   })
   const formatsQuery = useQuery({
-    queryKey: UiStoreQueries.FORMATS,
+    queryKey: ResourceQueries.formats,
     queryFn: () => publicApi.Format.findAll().then((response) => response.data()),
   })
   const queries = [cardsQuery, packsQuery, cyclesQuery, traitsQuery, formatsQuery]
@@ -84,20 +74,20 @@ export function UiStoreProvider(props: { children: ReactNode }): JSX.Element {
   const invalidateData = async () => {
     await refreshCache('/cards', '/packs', '/cycles', '/traits', '/formats')
 
-    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.CARDS })
-    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PACKS })
-    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.CYCLES })
-    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.TRAITS })
-    void queryClient.invalidateQueries({ queryKey: UiStoreQueries.FORMATS })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.cards })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.packs })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.cycles })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.traits })
+    void queryClient.invalidateQueries({ queryKey: ResourceQueries.formats })
     void queryClient.invalidateQueries({ queryKey: ResourceQueries.allFormatLegalities })
     void queryClient.invalidateQueries({ queryKey: ResourceQueries.allCardLegalities })
 
     await Promise.all([
-      queryClient.refetchQueries({ queryKey: UiStoreQueries.CARDS, exact: true }),
-      queryClient.refetchQueries({ queryKey: UiStoreQueries.PACKS, exact: true }),
-      queryClient.refetchQueries({ queryKey: UiStoreQueries.CYCLES, exact: true }),
-      queryClient.refetchQueries({ queryKey: UiStoreQueries.TRAITS, exact: true }),
-      queryClient.refetchQueries({ queryKey: UiStoreQueries.FORMATS, exact: true }),
+      queryClient.refetchQueries({ queryKey: ResourceQueries.cards, exact: true }),
+      queryClient.refetchQueries({ queryKey: ResourceQueries.packs, exact: true }),
+      queryClient.refetchQueries({ queryKey: ResourceQueries.cycles, exact: true }),
+      queryClient.refetchQueries({ queryKey: ResourceQueries.traits, exact: true }),
+      queryClient.refetchQueries({ queryKey: ResourceQueries.formats, exact: true }),
     ])
   }
 

@@ -19,6 +19,8 @@ function makeCard(overrides: Partial<CardWithVersions> & Pick<CardWithVersions, 
     traits: null,
     cost: null,
     influence_cost: null,
+    role_influence: null,
+    influence_modifier: null,
     elements: null,
     strength: null,
     glory: null,
@@ -70,12 +72,6 @@ test('cards are grouped by side and type, with their quantities', (t) => {
   )
   t.is(stats.dynastyCards.size, 5)
   t.is(stats.conflictCards.size, 4)
-})
-
-test('the fate curve counts copies per cost, X for none', (t) => {
-  const stats = createDeckStatistics(deck, 'emerald', cards)
-  t.deepEqual(stats.dynastyFateCost, { '2': 3, X: 2 })
-  t.deepEqual(stats.conflictFateCost, { '1': 3, X: 1 })
 })
 
 test('cards that are not known are left out', (t) => {

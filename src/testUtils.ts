@@ -34,6 +34,8 @@ export function makeCard(overrides: Partial<Card> = {}): Card {
     fate: null,
     honor: null,
     influence_pool: null,
+    role_influence: null,
+    influence_modifier: null,
     strength_bonus: null,
     military: null,
     political: null,
@@ -70,6 +72,49 @@ export function makePack(pack: Pick<Pack, 'id'> & Partial<Pack>): Pack {
   }
 }
 
+type FormatRules = Pick<
+  Format,
+  | 'deck_minimum'
+  | 'deck_maximum'
+  | 'max_copies'
+  | 'card_types'
+  | 'fixed_influence'
+  | 'rally_raises_minimum'
+  | 'rally_raises_maximum'
+  | 'uses_rotation'
+>
+
+// The rules of the formats on production (migration 20261208000000)
+export const STANDARD_RULES: FormatRules = {
+  deck_minimum: 40,
+  deck_maximum: 45,
+  max_copies: 3,
+  card_types: null,
+  fixed_influence: null,
+  rally_raises_minimum: false,
+  rally_raises_maximum: false,
+  uses_rotation: false,
+}
+export const EMERALD_RULES: FormatRules = {
+  ...STANDARD_RULES,
+  rally_raises_minimum: true,
+  uses_rotation: true,
+}
+export const OBSIDIAN_RULES: FormatRules = {
+  ...STANDARD_RULES,
+  max_copies: 2,
+  rally_raises_minimum: true,
+  rally_raises_maximum: true,
+}
+export const SKIRMISH_RULES: FormatRules = {
+  ...STANDARD_RULES,
+  deck_minimum: 30,
+  deck_maximum: 35,
+  max_copies: 2,
+  card_types: ['character', 'event', 'attachment', 'holding'],
+  fixed_influence: 6,
+}
+
 export function makeFormat(format: Pick<Format, 'id'> & Partial<Format>): Format {
   return {
     name: format.id,
@@ -79,6 +124,7 @@ export function makeFormat(format: Pick<Format, 'id'> & Partial<Format>): Format
     maintainer: null,
     description: null,
     info_link: null,
+    ...STANDARD_RULES,
     ...format,
   }
 }

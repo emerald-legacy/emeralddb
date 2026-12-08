@@ -25,10 +25,11 @@ export async function handler(req: Request<Pack$rotate['request']['params']>): P
     await insertOrUpdatePack(rotatedPack)
 
     const formats = await getAllFormats()
-    const emeraldFormat = formats.find((format) => format.id === 'emerald')
-    if (emeraldFormat && emeraldFormat.legal_packs?.includes(pack.id)) {
-      const updatedLegalPacks = emeraldFormat.legal_packs.filter((packId) => packId !== pack.id)
-      await insertOrUpdateFormat({ ...emeraldFormat, legal_packs: updatedLegalPacks })
+    for (const format of formats) {
+      if (format.uses_rotation && format.legal_packs?.includes(pack.id)) {
+        const legalPacks = format.legal_packs.filter((packId) => packId !== pack.id)
+        await insertOrUpdateFormat({ ...format, legal_packs: legalPacks })
+      }
     }
   })
   return rotatedPack

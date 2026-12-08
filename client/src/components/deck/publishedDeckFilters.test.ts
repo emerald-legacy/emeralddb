@@ -30,6 +30,14 @@ function format(id: string, position: number): Format {
     maintainer: null,
     description: null,
     info_link: null,
+    deck_minimum: 40,
+    deck_maximum: 45,
+    max_copies: 3,
+    card_types: null,
+    fixed_influence: null,
+    rally_raises_minimum: false,
+    rally_raises_maximum: false,
+    uses_rotation: false,
   }
 }
 

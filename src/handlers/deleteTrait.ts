@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import { Traits$delete } from '@5rdb/api'
-import { deleteTrait } from '../gateways/storage/private/trait'
+import { deleteTrait } from '../gateways/storage'
 
 export async function handler(
   req: Request<Traits$delete['request']['params']>,

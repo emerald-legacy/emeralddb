@@ -1,5 +1,6 @@
+import { cardDataChanged } from './cardDataChanges'
 import { db } from './transaction'
-import { Card, CardInput } from '@5rdb/api'
+import { Card, CardInput, CardType } from '@5rdb/api'
 
 export const TABLE = 'cards'
 
@@ -17,7 +18,7 @@ export async function getCards(cardIds: string[]): Promise<Card[]> {
 
 export async function getCardsOfTypes(
   cardIds: string[],
-  types: string[]
+  types: CardType[]
 ): Promise<Pick<Card, 'id' | 'name' | 'type'>[]> {
   return db()(TABLE)
     .select('id', 'name', 'type')
@@ -27,6 +28,7 @@ export async function getCardsOfTypes(
 
 export async function deleteCard(cardId: string): Promise<void> {
   await db()(TABLE).where('id', cardId).delete()
+  cardDataChanged()
 }
 
 export async function insertOrUpdateCard(card: CardInput): Promise<Card> {
@@ -35,6 +37,7 @@ export async function insertOrUpdateCard(card: CardInput): Promise<Card> {
     .onConflict('id')
     .merge()
     .returning('*')
+  cardDataChanged()
   return row
 }
 
@@ -43,5 +46,6 @@ export async function updateCard(card: CardInput): Promise<Card | undefined> {
     .where('id', card.id)
     .update({ ...card })
     .returning('*')
+  cardDataChanged()
   return result[0]
 }

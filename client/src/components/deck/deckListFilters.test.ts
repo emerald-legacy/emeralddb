@@ -1,5 +1,5 @@
 import test from 'ava'
-import type { Card, DecklistWithExtraInfo, UserDeck } from '@5rdb/api'
+import type { Card, CardType, DecklistWithExtraInfo, UserDeck } from '@5rdb/api'
 import {
   activeFilterCount,
   compareDecks,
@@ -9,7 +9,7 @@ import {
   NO_FILTERS,
 } from './deckListFilters'
 
-function card(id: string, name: string, type: string): Card {
+function card(id: string, name: string, type: CardType): Card {
   return {
     id,
     name,
@@ -27,6 +27,8 @@ function card(id: string, name: string, type: string): Card {
     cost: null,
     deck_limit: 1,
     influence_cost: null,
+    role_influence: null,
+    influence_modifier: null,
     elements: null,
     strength: null,
     glory: null,

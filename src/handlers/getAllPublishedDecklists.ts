@@ -1,4 +1,4 @@
-import { getAllPublishedDecklists, getCardsOfTypes } from '../gateways/storage/index'
+import { getPublishedDecklistSummaries, getCardsOfTypes } from '../gateways/storage/index'
 import {
   CardReference,
   Decklists$findAllPublished,
@@ -31,7 +31,7 @@ export async function handler(
   if (cardIds.length > MAX_SEARCHED_CARDS) {
     throw new HttpError(400, `Search for at most ${MAX_SEARCHED_CARDS} cards.`)
   }
-  const decklists = await withUsernames(await getAllPublishedDecklists(cardIds), 'owner_id')
+  const decklists = await withUsernames(await getPublishedDecklistSummaries(cardIds), 'owner_id')
   const keyCards = await getCardsOfTypes(
     decklists.flatMap((decklist) => Object.keys(decklist.cards)),
     ['stronghold', 'role']

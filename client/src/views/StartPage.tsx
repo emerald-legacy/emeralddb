@@ -1,5 +1,11 @@
-import styles from './StartPage.module.css'
+import { useQuery } from '@tanstack/react-query'
+import type { JSX } from 'react'
 import { Link } from 'react-router'
+import { publicApi } from '../api'
+import { ResourceQueries } from '../hooks/resourceQueries'
+import { useUiStore } from '../providers/UiStoreProvider'
+import { decksPerFormat } from './decksPerFormat'
+import styles from './StartPage.module.css'
 
 const TILES = [
   {
@@ -19,6 +25,68 @@ const TILES = [
     text: 'Access the complete rules reference and search for specific rulings.',
   },
 ]
+
+const FORMATS_SHOWN = 5
+
+function many(count: number, one: string, more: string): string {
+  return count === 1 ? one : more
+}
+
+// Nothing while loading or on an error: the front page doesn't wait for it
+function DeckBuilderStatistics(): JSX.Element | null {
+  const { formats, isLoading } = useUiStore()
+  const { data: statistics } = useQuery({
+    queryKey: ResourceQueries.statistics,
+    queryFn: () => publicApi.Statistics.find().then((response) => response.data()),
+  })
+  if (!statistics || isLoading) {
+    return null
+  }
+  const formatDecks = decksPerFormat(statistics.decks_per_format, formats, FORMATS_SHOWN)
+  return (
+    <section className={styles.statistics} aria-labelledby="deck-statistics">
+      <h2 id="deck-statistics">EmeraldDB in Numbers</h2>
+      <dl className={styles.figures}>
+        <div>
+          <dt>{many(statistics.accounts, 'samurai has joined', 'samurai have joined')}</dt>
+          <dd>{statistics.accounts.toLocaleString()}</dd>
+        </div>
+        <div>
+          <dt>
+            {many(statistics.decks, 'deck', 'decks')} built by{' '}
+            {statistics.deck_owners.toLocaleString()} of them
+          </dt>
+          <dd>{statistics.decks.toLocaleString()}</dd>
+        </div>
+        <div>
+          <dt>{many(statistics.published_decks, 'deck published', 'decks published')}</dt>
+          <dd>{statistics.published_decks.toLocaleString()}</dd>
+        </div>
+      </dl>
+      {formatDecks.length > 0 && (
+        <>
+          <div className={styles.formatBar} aria-hidden="true">
+            {formatDecks.map((format) => (
+              <span
+                key={format.name}
+                style={{ flexGrow: format.decks, backgroundColor: format.colour }}
+                title={`${format.name}: ${format.decks.toLocaleString()}`}
+              />
+            ))}
+          </div>
+          <ul className={styles.formatKey} aria-label="Decks per format">
+            {formatDecks.map((format) => (
+              <li key={format.name}>
+                <span style={{ backgroundColor: format.colour }} />
+                {format.name} <strong>{format.decks.toLocaleString()}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
 
 const StartPage = () => {
   return (
@@ -79,6 +147,7 @@ const StartPage = () => {
             </p>
           </section>
         </div>
+        <DeckBuilderStatistics />
       </main>
     </div>
   )

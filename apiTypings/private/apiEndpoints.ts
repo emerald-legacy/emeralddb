@@ -14,6 +14,7 @@ import {
   FormatLegality,
   CardFormatsLegality,
   Collection,
+  Statistics,
 } from './baseTypes'
 import {
   CardWithVersions,
@@ -88,6 +89,10 @@ export interface Formats$insertOrUpdate {
   response: Format
 }
 
+export interface Formats$delete {
+  request: { params: { id: string } }
+}
+
 export interface Formats$findAll {
   response: Format[]
 }
@@ -118,6 +123,10 @@ export interface Cycles$create {
 
 export interface Cycles$rotate {
   request: { params: { id: string } }
+}
+
+export interface Statistics$find {
+  response: Statistics
 }
 
 export interface Users$me {

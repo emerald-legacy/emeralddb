@@ -47,6 +47,11 @@ const sharedRules = {
   'security/detect-non-literal-regexp': 'off',
 }
 
+const queryThroughDb = {
+  regex: '(^\\./|/private/)pg$',
+  message: 'Query through db() from ./transaction, so queries join inTransaction.',
+}
+
 export default [
   {
     ignores: [
@@ -90,10 +95,31 @@ export default [
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
+          patterns: [queryThroughDb],
+        },
+      ],
+    },
+  },
+  {
+    // A rule's options in a later block replace the earlier ones, so queryThroughDb again
+    files: ['src/**/*.ts'],
+    ignores: [
+      'src/gateways/storage/**',
+      'src/**/*.test.ts',
+      'src/**/*.contract.ts',
+      'src/stubCardData.ts',
+      'src/fakeTransactions.ts',
+      'src/scripts/**',
+    ],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
           patterns: [
+            queryThroughDb,
             {
-              regex: '(^\\./|/private/)pg$',
-              message: 'Query through db() from ./transaction, so queries join inTransaction.',
+              regex: '/gateways/storage/private/',
+              message: 'Import gateways from gateways/storage, its index.',
             },
           ],
         },

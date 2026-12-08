@@ -3,7 +3,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { createContext, ReactNode, useContext, useEffect, type JSX } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { errorMessage, privateApi } from '../api'
-import { Queries } from '../components/HeaderBar'
+import { ResourceQueries } from '../hooks/resourceQueries'
 import { isLoginRequired, setAccessTokenGetter } from '../utils/accessToken'
 import { removeLegacyToken } from '../utils/auth'
 
@@ -49,7 +49,7 @@ export function UserProvider(props: { children: ReactNode }): JSX.Element {
     removeLegacyToken()
   }, [getAccessTokenSilently, logout])
 
-  const queryKey = [Queries.USER, isAuthenticated]
+  const queryKey = ResourceQueries.user(isAuthenticated)
   const userQuery = useQuery({
     queryKey,
     enabled: !isLoading,

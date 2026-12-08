@@ -1,3 +1,4 @@
+import { cardDataChanged } from './cardDataChanges'
 import { db } from './transaction'
 import { Format, FormatInput } from '@5rdb/api'
 
@@ -13,5 +14,11 @@ export async function insertOrUpdateFormat(format: FormatInput): Promise<Format>
     .onConflict('id')
     .merge()
     .returning('*')
+  cardDataChanged()
   return row
+}
+
+export async function deleteFormat(formatId: string): Promise<void> {
+  await db()(TABLE).where('id', formatId).delete()
+  cardDataChanged()
 }

@@ -7,7 +7,6 @@ import path from 'path'
 import env from './env'
 import api from './api'
 import { cacheControl } from './middlewares/cacheControl'
-import { clearValidationDataAfterWrites } from './middlewares/clearValidationData'
 import { apiNotFound } from './middlewares/apiNotFound'
 import { errorHandler } from './middlewares/errorHandler'
 import { jsonBody } from './middlewares/jsonBody'
@@ -30,8 +29,6 @@ export function createApp(limits?: Limits): Express {
   app.use('/api', cacheControl)
   app.use('/api', rateLimits(limits))
   app.use(jsonBody)
-
-  app.use('/api', clearValidationDataAfterWrites)
 
   app.use('/api', api())
   app.use('/api', apiNotFound)

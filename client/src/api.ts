@@ -34,6 +34,7 @@ import type {
   Formats$findAll,
   Formats$legality,
   Formats$insertOrUpdate,
+  Formats$delete,
   Pack$import,
   Pack$rotate,
   Packs$create,
@@ -41,6 +42,7 @@ import type {
   Ruling$create,
   Ruling$delete,
   Ruling$update,
+  Statistics$find,
   Traits$delete,
   Traits$findAll,
   Traits$insertOrUpdate,
@@ -234,6 +236,9 @@ export const publicApi = {
   Trait: {
     findAll: endpoint<Traits$findAll>('GET', '/traits'),
   },
+  Statistics: {
+    find: endpoint<Statistics$find>('GET', '/statistics'),
+  },
   Auth0: {
     get: endpoint<Config$auth0>('GET', '/auth0'),
   },
@@ -302,6 +307,7 @@ export const privateApi = {
   },
   Format: {
     update: endpoint<Formats$insertOrUpdate>('PUT', '/formats/{id}', true),
+    delete: endpoint<Formats$delete>('DELETE', '/formats/{id}', true),
   },
   Comment: {
     create: endpoint<DecklistComments$create>('POST', '/decklists/{decklistId}/comments', true),

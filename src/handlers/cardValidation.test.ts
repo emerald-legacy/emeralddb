@@ -97,6 +97,21 @@ test('create: missing required faction is now rejected with 400', (t) => {
   t.deepEqual(statusCalls, [400])
 })
 
+for (const [field, value] of [
+  ['faction', 'ratling'],
+  ['side', 'ring'],
+  ['type', 'ring'],
+] as const) {
+  test(`create: an unknown ${field} is rejected with 400`, (t) => {
+    const { statusCalls, nextCalls } = runValidation(createSchema, {
+      ...validCard,
+      [field]: value,
+    })
+    t.is(nextCalls, 0)
+    t.deepEqual(statusCalls, [400])
+  })
+}
+
 test('create: empty text is accepted', (t) => {
   const { statusCalls, nextCalls } = runValidation(createSchema, {
     ...validCard,
@@ -133,6 +148,8 @@ const cardEditorPayload = {
   honor: null,
   id: 'daidoji-hiroteru',
   influence_cost: null,
+  role_influence: null,
+  influence_modifier: null,
   influence_pool: null,
   is_unique: true,
   military: '4',

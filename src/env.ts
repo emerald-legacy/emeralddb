@@ -52,8 +52,11 @@ export function auth0Settings(): { domain: string; clientId: string } {
   return { domain: required('AUTH0_DOMAIN'), clientId: required('AUTH0_CLIENT_ID') }
 }
 
+export function databaseUrl(): string {
+  return required('DATABASE_URL')
+}
+
 export default {
-  databaseUrl: String(process.env.DATABASE_URL),
   nodeEnv: String(process.env.NODE_ENV).trim(),
   serverPort: parseInt(String(process.env.PORT), 10),
   betaUrl: String(process.env.BETA_URL),
