@@ -25,7 +25,10 @@ import { useState, type JSX } from 'react'
 import { Format } from '@5rdb/api'
 import { privateApi } from '../api'
 import { useSnackbar } from 'notistack'
+import { useQueryClient } from '@tanstack/react-query'
 import EditIcon from '@mui/icons-material/Edit'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { refreshCards } from '../hooks/resourceQueries'
 import { CycleList } from '../components/CycleList'
 import {
   DeckRules,
@@ -35,7 +38,8 @@ import {
 } from '../components/format/DeckRulesFields'
 
 export function EditFormatsView(): JSX.Element {
-  const { formats, invalidateData } = useUiStore()
+  const { cards, formats, invalidateData } = useUiStore()
+  const queryClient = useQueryClient()
   const [formatId, setFormatId] = useState('')
   const [formatName, setFormatName] = useState('')
   const [legalPacks, setLegalPacks] = useState<string[]>([])
@@ -47,6 +51,7 @@ export function EditFormatsView(): JSX.Element {
   const [deckRules, setDeckRules] = useState<DeckRules>(STANDARD_DECK_RULES)
   const [modalOpen, setModalOpen] = useState(false)
   const [packModalOpen, setPackModalOpen] = useState(false)
+  const [formatToDelete, setFormatToDelete] = useState<Format | null>(null)
   const { enqueueSnackbar } = useSnackbar()
 
   if (!formats) {
@@ -113,6 +118,27 @@ export function EditFormatsView(): JSX.Element {
       })
   }
 
+  async function confirmDeleteFormat() {
+    if (!formatToDelete) {
+      return
+    }
+    const formatId = formatToDelete.id
+    const changedCardIds = cards
+      .filter(
+        (card) => card.banned_in?.includes(formatId) || card.restricted_in?.includes(formatId)
+      )
+      .map((card) => card.id)
+    try {
+      await privateApi.Format.delete({ id: formatId })
+      await Promise.all([invalidateData(), refreshCards(queryClient, changedCardIds)])
+      enqueueSnackbar(`Deleted the format ${formatToDelete.name}.`, { variant: 'success' })
+      setFormatToDelete(null)
+    } catch (error) {
+      console.log(error)
+      enqueueSnackbar("The format couldn't be deleted!", { variant: 'error' })
+    }
+  }
+
   function compareFormats(a: Format, b: Format): number {
     return a.position - b.position || a.id.localeCompare(b.id)
   }
@@ -173,6 +199,14 @@ export function EditFormatsView(): JSX.Element {
                         size="large"
                       >
                         <EditIcon />
+                      </IconButton>
+                      <IconButton
+                        color="error"
+                        onClick={() => setFormatToDelete(format)}
+                        size="large"
+                        aria-label={`Delete ${format.name}`}
+                      >
+                        <DeleteIcon />
                       </IconButton>
                     </TableCell>
                   </TableRow>
@@ -267,6 +301,30 @@ export function EditFormatsView(): JSX.Element {
           </Button>
           <Button variant="contained" color="secondary" onClick={() => saveFormat()}>
             Save Format
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={formatToDelete !== null} onClose={() => setFormatToDelete(null)}>
+        <DialogTitle>Delete {formatToDelete?.name}?</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1}>
+            <Typography>
+              The format "{formatToDelete?.name}" ({formatToDelete?.id}) is deleted, and cards are
+              no longer banned or restricted in it.
+            </Typography>
+            <Typography>
+              Decks of this format keep it: the deck builder shows them with an illegal format, and
+              the front page counts them as "Other". To hide a format from the deck builder but keep
+              its decks legal, untick "Supported in Deckbuilding" instead.
+            </Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setFormatToDelete(null)} variant="outlined" autoFocus>
+            Cancel
+          </Button>
+          <Button onClick={confirmDeleteFormat} variant="contained" color="error">
+            Delete Format
           </Button>
         </DialogActions>
       </Dialog>

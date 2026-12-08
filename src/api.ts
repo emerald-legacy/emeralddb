@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { asyncHandler } from './utils/asyncHandler'
 import * as getAllFormats from './handlers/getAllFormats'
 import * as insertOrUpdateFormat from './handlers/insertOrUpdateFormat'
+import { handler as deleteFormat } from './handlers/deleteFormat'
 import * as getAllCards from './handlers/getAllCards'
 import * as getAllPacks from './handlers/getAllPacks'
 import * as createPack from './handlers/createPack'
@@ -148,6 +149,7 @@ export default (): Router => {
     validate(insertOrUpdateFormat.schema),
     w(insertOrUpdateFormat.handler)
   )
+  api.delete('/formats/:id', authorizedOnly, w(dataAdminOnly), w(deleteFormat))
   api.get('/cycles', w(getAllCycles.handler))
   api.put(
     '/cycles/:id',
