@@ -3,11 +3,11 @@ import knex from 'knex'
 import pgTypes from 'pg-types'
 import parseDate from 'postgres-date'
 
-import env from '../../../env'
+import env, { databaseUrl } from '../../../env'
 
-const databaseUrl =
-  env.nodeEnv === 'test' ? 'postgres://user:password@host:1337/dbname' : env.databaseUrl
-const { username: user, password, hostname: host, port, pathname } = new url.URL(databaseUrl)
+const connectionUrl =
+  env.nodeEnv === 'test' ? 'postgres://user:password@host:1337/dbname' : databaseUrl()
+const { username: user, password, hostname: host, port, pathname } = new url.URL(connectionUrl)
 const database = pathname.slice(1)
 
 const DATE_TYPES: number[] = [
