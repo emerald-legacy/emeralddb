@@ -25,6 +25,7 @@ export type {
   CardFormatsLegality,
   Collection,
   CollectionPack,
+  Statistics,
 } from './private/baseTypes'
 export type {
   CardWithVersions,

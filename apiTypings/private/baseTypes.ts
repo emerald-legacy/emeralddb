@@ -228,3 +228,11 @@ export interface Collection {
   // Owned copies per card id; cards that aren't owned are left out
   card_copies: Record<string, number>
 }
+
+export interface Statistics {
+  decks: number
+  deck_owners: number
+  accounts: number
+  published_decks: number
+  decks_per_format: { format: string; decks: number }[]
+}

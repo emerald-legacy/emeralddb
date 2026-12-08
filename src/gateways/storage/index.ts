@@ -62,5 +62,6 @@ export {
   markCollectionSaved,
   acknowledgePacks,
 } from './private/collection'
+export { getStatistics } from './private/statistics'
 export { inTransaction } from './private/transaction'
 export { cardDataChanges } from './private/cardDataChanges'
