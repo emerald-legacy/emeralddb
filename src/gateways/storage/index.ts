@@ -7,7 +7,13 @@ export {
   updateCard,
   deleteCard,
 } from './private/card'
-export { getTrait, getTraits, getAllTraits, insertOrUpdateTrait } from './private/trait'
+export {
+  getTrait,
+  getTraits,
+  getAllTraits,
+  insertOrUpdateTrait,
+  deleteTrait,
+} from './private/trait'
 export {
   getRuling,
   getAllRulings,

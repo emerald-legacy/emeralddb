@@ -1,6 +1,5 @@
-import { getAllCardVersions, getCard } from '../gateways/storage/index'
+import { getAllCardVersions, getAllRulingsForCard, getCard } from '../gateways/storage/index'
 import { Request } from 'express'
-import { getAllRulingsForCard } from '../gateways/storage/private/ruling'
 import { CardWithDetails } from '@5rdb/api'
 import { HttpError } from '../utils/HttpError'
 
