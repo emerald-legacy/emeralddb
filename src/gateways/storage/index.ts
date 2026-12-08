@@ -34,10 +34,11 @@ export {
 } from './private/card_in_pack'
 export { getUser, getUserNames, insertUser, updateUser, getOrInsertDBUser } from './private/user'
 export { getAllDecks, getDeck, getDecksForOwner, insertDeckOnce, deleteDeck } from './private/deck'
+export type { PublishedDecklistSummary } from './private/decklist'
 export {
   getDecklist,
   getAllDecklistsForDeck,
-  getAllPublishedDecklists,
+  getPublishedDecklistSummaries,
   getAllDecklists,
   updateCardsInDecklist,
   insertDecklist,

@@ -18,9 +18,36 @@ function jsonKey(key: string): string {
   return `$."${key.replace(/["\\]/g, '\\$&')}"`
 }
 
+export type PublishedDecklistSummary = Pick<
+  Decklist,
+  | 'id'
+  | 'name'
+  | 'version_number'
+  | 'format'
+  | 'primary_clan'
+  | 'secondary_clan'
+  | 'published_date'
+  | 'owner_id'
+  | 'cards'
+>
+
 // With cardIds, only the decklists with at least one copy of each
-export async function getAllPublishedDecklists(cardIds: string[] = []): Promise<Decklist[]> {
-  const query = db()(TABLE).whereNotNull('published_date')
+export async function getPublishedDecklistSummaries(
+  cardIds: string[] = []
+): Promise<PublishedDecklistSummary[]> {
+  const query = db()(TABLE)
+    .select<PublishedDecklistSummary[]>(
+      'id',
+      'name',
+      'version_number',
+      'format',
+      'primary_clan',
+      'secondary_clan',
+      'published_date',
+      'owner_id',
+      'cards'
+    )
+    .whereNotNull('published_date')
   for (const cardId of cardIds) {
     query.whereJsonPath('cards', jsonKey(cardId), '>=', 1)
   }

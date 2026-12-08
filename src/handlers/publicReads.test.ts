@@ -55,7 +55,7 @@ function stubStores() {
   cardStore.getCards = async () => [makeCard({ id: 'some-stronghold', type: 'stronghold' })]
   decklistStore.getDecklist = async (id) =>
     id === 'list-a' ? decklist('list-a', alice) : undefined
-  decklistStore.getAllPublishedDecklists = async () => [
+  decklistStore.getPublishedDecklistSummaries = async () => [
     decklist('list-a', alice),
     decklist('list-b', bob),
   ]
@@ -90,7 +90,7 @@ test.serial('GET /decklists is a summary per decklist, without its cards', async
     return keyCards.filter((card) => cardIds.includes(card.id) && types.includes(card.type))
   }
   const withCards = (base: Decklist, cards: Decklist['cards']): Decklist => ({ ...base, cards })
-  decklistStore.getAllPublishedDecklists = async () => [
+  decklistStore.getPublishedDecklistSummaries = async () => [
     withCards(decklist('list-a', alice), { 'some-stronghold': 1, 'some-role': 1, other: 3 }),
     withCards(decklist('list-b', bob), { other: 3 }),
   ]
@@ -129,7 +129,7 @@ test.serial('GET /decklists is a summary per decklist, without its cards', async
 test.serial('GET /decklists?cards= searches for each card once', async (t) => {
   stubStores()
   const searched: string[][] = []
-  decklistStore.getAllPublishedDecklists = async (cardIds = []) => {
+  decklistStore.getPublishedDecklistSummaries = async (cardIds = []) => {
     searched.push(cardIds)
     return []
   }
