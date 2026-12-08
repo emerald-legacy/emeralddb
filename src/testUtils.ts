@@ -34,6 +34,8 @@ export function makeCard(overrides: Partial<Card> = {}): Card {
     fate: null,
     honor: null,
     influence_pool: null,
+    role_influence: null,
+    influence_modifier: null,
     strength_bonus: null,
     military: null,
     political: null,

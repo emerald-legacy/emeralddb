@@ -23,8 +23,6 @@ export interface DeckStatistics {
   rotatedCards: CardWithQuantity[]
 }
 
-const INFLUENCE_MODIFIERS: Record<string, number> = { 'yatakabune-port': 4 }
-
 // Without a stronghold in the format, the clan comes from the dynasty cards
 export function deriveClans(
   format: Pick<Format, 'card_types'>,
@@ -48,9 +46,9 @@ function maximumInfluence(deck: ClassifiedDeck, format: Format): number {
   const stronghold = deck.strongholds[0]
   const role = deck.roles[0]
   const base = format.fixed_influence ?? stronghold?.influence_pool ?? 0
-  const fromRole = role?.id.includes('support') ? 8 : role?.id.includes('keeper') ? 3 : 0
+  const fromRole = role?.role_influence ?? 0
   const fromCards = deck.allCards.reduce(
-    (sum, card) => sum + (INFLUENCE_MODIFIERS[card.id] ?? 0) * card.quantity,
+    (sum, card) => sum + (card.influence_modifier ?? 0) * card.quantity,
     0
   )
   return base + fromRole + fromCards

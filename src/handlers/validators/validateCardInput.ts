@@ -22,6 +22,10 @@ export async function validateCardInput(card: CardInput): Promise<string[]> {
     ?.filter((inputFormat) => !FORMATS.find((format) => format === inputFormat))
     .forEach((inputFormat) => errors.push(`Unknown format ${inputFormat} in field 'restricted_in'`))
 
+  if (card.type !== 'role' && card.role_influence !== undefined && card.role_influence !== null) {
+    errors.push(`The field 'role_influence' can only be set on role cards`)
+  }
+
   if (card.side === 'role' && !['role'].includes(card.type)) {
     errors.push(`Card type ${card.type} is not allowed for side 'role'`)
   }

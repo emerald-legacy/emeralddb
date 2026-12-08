@@ -32,6 +32,8 @@ const cardFields = {
   fate: Joi.number().allow(null),
   honor: Joi.number().allow(null),
   influence_pool: Joi.number().allow(null),
+  role_influence: Joi.number().integer().min(0).allow(null),
+  influence_modifier: Joi.number().integer().allow(null),
   strength_bonus: Joi.string().allow('', null),
   military: Joi.string().allow('', null),
   political: Joi.string().allow('', null),

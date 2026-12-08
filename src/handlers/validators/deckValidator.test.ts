@@ -65,6 +65,7 @@ const supportRole = cardForCrabDeck({
   type: 'role',
   side: 'role',
   deck_limit: 1,
+  role_influence: 8,
 })
 const lionConflictCard = cardForCrabDeck({
   id: 'lion-conflict-card',

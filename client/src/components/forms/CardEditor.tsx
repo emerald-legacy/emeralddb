@@ -68,6 +68,10 @@ export function CardEditor(props: { existingCard?: ApiCard; editMode?: boolean }
   const [fate, setFate] = useState(existingCard?.fate ?? null)
   const [honor, setHonor] = useState(existingCard?.honor ?? null)
   const [influence_pool, setInfluencePool] = useState(existingCard?.influence_pool ?? null)
+  const [role_influence, setRoleInfluence] = useState(existingCard?.role_influence ?? null)
+  const [influence_modifier, setInfluenceModifier] = useState(
+    existingCard?.influence_modifier ?? null
+  )
   const [strength_bonus, setStrengthBonus] = useState(existingCard?.strength_bonus ?? null)
   const [military, setMilitary] = useState(existingCard?.military ?? null)
   const [political, setPolitical] = useState(existingCard?.political ?? null)
@@ -247,6 +251,8 @@ export function CardEditor(props: { existingCard?: ApiCard; editMode?: boolean }
       fate: nanToNull(fate),
       honor: nanToNull(honor),
       influence_pool: nanToNull(influence_pool),
+      role_influence: type === 'role' ? nanToNull(role_influence) : null,
+      influence_modifier: nanToNull(influence_modifier),
       strength_bonus: emptyToNull(strength_bonus),
       military: emptyToNull(military),
       political: emptyToNull(political),
@@ -511,6 +517,20 @@ export function CardEditor(props: { existingCard?: ApiCard; editMode?: boolean }
                           fullWidth
                           size="small"
                           onChange={(e) => setDeckLimit(Number.parseInt(e.target.value))}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <TextField
+                          id="influence_modifier"
+                          label="Influence per Copy"
+                          value={influence_modifier ?? ''}
+                          helperText="Added to the deck's influence for each copy (Yatakabune Port: 4); empty for none"
+                          type="number"
+                          fullWidth
+                          size="small"
+                          onChange={(e) =>
+                            setInfluenceModifier(nanToNull(Number.parseInt(e.target.value)))
+                          }
                         />
                       </Grid>
                       <Grid size={12}>
@@ -873,6 +893,34 @@ export function CardEditor(props: { existingCard?: ApiCard; editMode?: boolean }
                         fullWidth
                         size="small"
                         onChange={(e) => setHonor(Number.parseInt(e.target.value))}
+                      />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+            </Grid>
+          )}
+          {type === 'role' && (
+            <Grid size={12}>
+              <Card>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom>
+                    Role Card Information
+                  </Typography>
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <TextField
+                        id="role_influence"
+                        label="Influence"
+                        value={role_influence ?? ''}
+                        error={role_influence !== null && role_influence < 0}
+                        helperText="Added to the deck's influence (Support roles: 8, Keeper roles: 3); empty for none"
+                        type="number"
+                        fullWidth
+                        size="small"
+                        onChange={(e) =>
+                          setRoleInfluence(nanToNull(Number.parseInt(e.target.value)))
+                        }
                       />
                     </Grid>
                   </Grid>

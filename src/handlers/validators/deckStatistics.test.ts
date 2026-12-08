@@ -25,8 +25,14 @@ const keeperRole = card({
   type: 'role',
   side: 'role',
   traits: ['keeper', 'water'],
+  role_influence: 3,
 })
-const port = card({ id: 'yatakabune-port', type: 'holding', side: 'dynasty' })
+const port = card({
+  id: 'yatakabune-port',
+  type: 'province',
+  side: 'province',
+  influence_modifier: 4,
+})
 const rally = card({ id: 'rally', type: 'holding', side: 'dynasty', text: 'Rally.' })
 const conflict = card({ id: 'conflict', type: 'event', side: 'conflict' })
 const allCards = [stronghold, keeperRole, port, rally, conflict]
@@ -60,11 +66,23 @@ test('classifyDeck leaves out unknown cards and sorts by type and side', (t) => 
   t.deepEqual(deck.dynastyCards, [])
 })
 
-test('a keeper role adds 3 influence and Yatakabune Port 4 per copy', (t) => {
+test("the role's influence and each copy's influence modifier add up", (t) => {
   const stats = statsOf({ stronghold: 1, 'keeper-of-water': 1, 'yatakabune-port': 2 }, 'emerald')
   t.is(stats.influence.maximum, 10 + 3 + 8)
   t.deepEqual(stats.roleElements, ['keeper', 'water'])
   t.false(stats.isSeeker)
+})
+
+test("the influence comes from the card's data, not its id", (t) => {
+  const supportWithoutInfluence = card({ id: 'support-of-the-crab', type: 'role', side: 'role' })
+  const stats = deckStatistics(
+    classifyDeck({ stronghold: 1, 'support-of-the-crab': 1 }, [
+      stronghold,
+      supportWithoutInfluence,
+    ]),
+    makeFormat({ id: 'emerald', ...EMERALD_RULES })
+  )
+  t.is(stats.influence.maximum, 10)
 })
 
 test('Skirmish has 6 influence and decks of 30 to 35 cards', (t) => {

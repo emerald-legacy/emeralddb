@@ -148,6 +148,8 @@ const cardEditorPayload = {
   honor: null,
   id: 'daidoji-hiroteru',
   influence_cost: null,
+  role_influence: null,
+  influence_modifier: null,
   influence_pool: null,
   is_unique: true,
   military: '4',

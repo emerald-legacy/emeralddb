@@ -125,6 +125,8 @@ paths:
                 cost: '1'
                 deck_limit: 3
                 influence_cost: null
+                role_influence: null
+                influence_modifier: null
                 elements: []
                 strength: null
                 glory: null
@@ -660,6 +662,8 @@ components:
         - cost
         - deck_limit
         - influence_cost
+        - role_influence
+        - influence_modifier
         - elements
         - strength
         - glory
@@ -752,6 +756,14 @@ components:
         influence_cost:
           type: integer
           nullable: true
+        role_influence:
+          type: integer
+          nullable: true
+          description: The influence a role adds to the deck's influence; only on roles.
+        influence_modifier:
+          type: integer
+          nullable: true
+          description: The influence each copy of the card adds to the deck's influence.
         elements:
           type: array
           nullable: true

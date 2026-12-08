@@ -31,6 +31,8 @@ export interface Card {
   cost: string | null
   deck_limit: number | null
   influence_cost: number | null
+  role_influence: number | null
+  influence_modifier: number | null
   // Province Card Info
   elements: string[] | null
   strength: string | null

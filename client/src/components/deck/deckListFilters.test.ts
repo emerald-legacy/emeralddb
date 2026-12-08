@@ -27,6 +27,8 @@ function card(id: string, name: string, type: CardType): Card {
     cost: null,
     deck_limit: 1,
     influence_cost: null,
+    role_influence: null,
+    influence_modifier: null,
     elements: null,
     strength: null,
     glory: null,
