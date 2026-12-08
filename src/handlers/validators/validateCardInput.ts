@@ -1,10 +1,10 @@
-import { CardInput, Trait } from '@5rdb/api'
-import { getAllTraits } from '../../gateways/storage'
-import { FORMATS, CLANS, ELEMENTS } from '../../model/enums'
+import { CardInput } from '@5rdb/api'
+import { getAllFormats, getAllTraits } from '../../gateways/storage'
+import { CLANS, ELEMENTS } from '../../model/enums'
 
 export async function validateCardInput(card: CardInput): Promise<string[]> {
   const errors: string[] = []
-  const traits: Trait[] = await getAllTraits()
+  const [traits, formats] = await Promise.all([getAllTraits(), getAllFormats()])
 
   card.allowed_clans
     ?.filter((allowedClan) => !CLANS.find((clan) => clan === allowedClan))
@@ -16,10 +16,10 @@ export async function validateCardInput(card: CardInput): Promise<string[]> {
     ?.filter((inputTrait) => !traits.find((trait) => trait.id === inputTrait))
     .forEach((inputTrait) => errors.push(`Unknown trait ${inputTrait} in field 'traits'`))
   card.banned_in
-    ?.filter((inputFormat) => !FORMATS.find((format) => format === inputFormat))
+    ?.filter((inputFormat) => !formats.some((format) => format.id === inputFormat))
     .forEach((inputFormat) => errors.push(`Unknown format ${inputFormat} in field 'banned_in'`))
   card.restricted_in
-    ?.filter((inputFormat) => !FORMATS.find((format) => format === inputFormat))
+    ?.filter((inputFormat) => !formats.some((format) => format.id === inputFormat))
     .forEach((inputFormat) => errors.push(`Unknown format ${inputFormat} in field 'restricted_in'`))
 
   if (card.type !== 'role' && card.role_influence !== undefined && card.role_influence !== null) {

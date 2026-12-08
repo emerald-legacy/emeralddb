@@ -41,13 +41,3 @@ export const CARD_TYPES = allValues<CardType>()([
 ])
 
 export const ELEMENTS = ['air', 'earth', 'fire', 'void', 'water']
-
-export const FORMATS = [
-  'standard',
-  'single-core',
-  'skirmish',
-  'jade-edict',
-  'emerald',
-  'enlightenment',
-  'obsidian',
-]

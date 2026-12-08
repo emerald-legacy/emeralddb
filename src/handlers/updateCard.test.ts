@@ -9,6 +9,7 @@ import { errorHandler } from '../middlewares/errorHandler'
 import * as updateCard from './updateCard'
 import cardStore = require('../gateways/storage/private/card')
 import traitStore = require('../gateways/storage/private/trait')
+import formatStore = require('../gateways/storage/private/formats')
 
 function stubStores(): string[] {
   const updated: string[] = []
@@ -19,6 +20,7 @@ function stubStores(): string[] {
     return makeCard({ id: card.id, name: card.name })
   }
   traitStore.getAllTraits = async () => []
+  formatStore.getAllFormats = async () => []
   return updated
 }
 
