@@ -1,4 +1,4 @@
-import { CardWithVersions } from '@5rdb/api'
+import { CardWithVersions, Format } from '@5rdb/api'
 import {
   Box,
   Button,
@@ -15,6 +15,7 @@ import {
 } from '@mui/material'
 import { useState, useMemo, type JSX } from 'react'
 import { type UiStore, useUiStore } from '../../providers/UiStoreProvider'
+import { allowsCardType } from '../../utils/formatRules'
 import { convertTraitList } from '../../utils/cardTextUtils'
 import { applyFilters, CardFilter, FilterState } from '../CardFilter'
 import { useCopyLimits, useFormatLegality } from '../../hooks/useFormatLegality'
@@ -26,10 +27,19 @@ import { CardImageOrText } from '../card/CardImageOrText'
 import { CardInformation } from '../card/CardInformation'
 import { withCardQuantity } from './cardQuantities'
 
-function initialFilter(primaryClan: string | undefined, format: string): FilterState {
+function initialFilter(
+  primaryClan: string | undefined,
+  format: string,
+  formats: Format[]
+): FilterState {
   const sides = ['dynasty', 'conflict']
   const types = ['character', 'event', 'holding', 'attachment']
-  if (format !== 'skirmish') {
+  if (
+    allowsCardType(
+      formats.find((f) => f.id === format),
+      'province'
+    )
+  ) {
     sides.push('province')
     types.push('province')
   }
@@ -143,9 +153,9 @@ export function BuilderCardList(props: {
   format: string
   primaryClan: string | undefined
 }): JSX.Element {
-  const { traits, validCardVersionForFormat, cards } = useUiStore()
+  const { traits, validCardVersionForFormat, cards, formats } = useUiStore()
   const [filter, setFilter] = useState<FilterState | undefined>(
-    initialFilter(props.primaryClan, props.format)
+    initialFilter(props.primaryClan, props.format, formats)
   )
   const formatLegality = useFormatLegality(filter?.format || undefined)
   const isSmOrSmaller = useMediaQuery('(max-width:600px)')

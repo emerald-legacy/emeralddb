@@ -16,3 +16,13 @@ export async function inTransaction<T>(work: () => Promise<T>): Promise<T> {
   }
   return pg.transaction((transaction) => currentTransaction.run(transaction, work))
 }
+
+// After the current transaction is committed (never on a rollback), or right away outside one
+export function afterCommit(work: () => void): void {
+  const transaction = currentTransaction.getStore()
+  if (!transaction) {
+    work()
+    return
+  }
+  transaction.executionPromise.then(work, () => undefined)
+}

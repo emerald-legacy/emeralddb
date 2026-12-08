@@ -1,4 +1,6 @@
-export const cardTypes: { id: string; name: string }[] = [
+import type { CardSide, CardType, Clan, Faction } from '@5rdb/api'
+
+export const cardTypes: { id: CardType; name: string }[] = [
   { id: 'character', name: 'Character' },
   { id: 'event', name: 'Event' },
   { id: 'attachment', name: 'Attachment' },
@@ -10,7 +12,7 @@ export const cardTypes: { id: string; name: string }[] = [
   { id: 'treaty', name: 'Treaty' },
 ]
 
-export const sides: { id: string; name: string }[] = [
+export const sides: { id: CardSide; name: string }[] = [
   { id: 'dynasty', name: 'Dynasty' },
   { id: 'conflict', name: 'Conflict' },
   { id: 'province', name: 'Province' },
@@ -36,7 +38,7 @@ export const elements: { id: string; name: string }[] = [
   { id: 'water', name: 'Water' },
 ]
 
-export const factions: { id: string; name: string; color: string }[] = [
+export const factions: { id: Faction; name: string; color: string }[] = [
   { id: 'crab', name: 'Crab', color: '#163078' },
   { id: 'crane', name: 'Crane', color: '#44c2bc' },
   { id: 'dragon', name: 'Dragon', color: '#1d6922' },
@@ -49,7 +51,7 @@ export const factions: { id: string; name: string; color: string }[] = [
   { id: 'shadowlands', name: 'Shadowlands', color: '#000000' },
 ]
 
-export const clans: { id: string; name: string }[] = [
+export const clans: { id: Clan; name: string }[] = [
   { id: 'crab', name: 'Crab' },
   { id: 'crane', name: 'Crane' },
   { id: 'dragon', name: 'Dragon' },
@@ -60,7 +62,7 @@ export const clans: { id: string; name: string }[] = [
   { id: 'unicorn', name: 'Unicorn' },
 ]
 
-export function typesInSide(side: string): string[] {
+export function typesInSide(side: CardSide): CardType[] {
   if (side === 'treaty') {
     return ['treaty']
   }
@@ -79,7 +81,7 @@ export function typesInSide(side: string): string[] {
   return []
 }
 
-export function sidesForType(type: string): string[] {
+export function sidesForType(type: CardType): CardSide[] {
   if (type === 'treaty') {
     return ['treaty']
   }

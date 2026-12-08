@@ -72,14 +72,6 @@ const StyledAppBar = styled(AppBar)(() => ({
   },
 }))
 
-export enum Queries {
-  USER = 'USER',
-  CARDS = 'CARDS',
-  PACKS = 'PACKS',
-  CYCLES = 'CYCLES',
-  TRAITS = 'TRAITS',
-}
-
 export function HeaderBar(): JSX.Element {
   const navigate = useNavigate()
   const { isDataAdmin } = useCurrentUser()

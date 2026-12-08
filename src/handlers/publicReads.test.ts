@@ -1,7 +1,7 @@
 import '../testEnv'
 import test from 'ava'
 import express from 'express'
-import type { Decklist, User } from '@5rdb/api'
+import type { Card, CardType, Decklist, User } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
 import { errorHandler } from '../middlewares/errorHandler'
 import { makeCard, makeComment, makeDecklist, sendRequest } from '../testUtils'
@@ -55,7 +55,7 @@ function stubStores() {
   cardStore.getCards = async () => [makeCard({ id: 'some-stronghold', type: 'stronghold' })]
   decklistStore.getDecklist = async (id) =>
     id === 'list-a' ? decklist('list-a', alice) : undefined
-  decklistStore.getAllPublishedDecklists = async () => [
+  decklistStore.getPublishedDecklistSummaries = async () => [
     decklist('list-a', alice),
     decklist('list-b', bob),
   ]
@@ -80,16 +80,17 @@ function assertNoAuth0Ids(t: import('ava').ExecutionContext, json: string) {
 
 test.serial('GET /decklists is a summary per decklist, without its cards', async (t) => {
   stubStores()
-  const cardLookups: string[][] = []
+  const cardLookups: CardType[][] = []
   cardStore.getCardsOfTypes = async (cardIds, types) => {
     cardLookups.push(types)
-    return [
+    const keyCards: Pick<Card, 'id' | 'name' | 'type'>[] = [
       { id: 'some-stronghold', name: 'Some Stronghold', type: 'stronghold' },
       { id: 'some-role', name: 'Some Role', type: 'role' },
-    ].filter((card) => cardIds.includes(card.id) && types.includes(card.type))
+    ]
+    return keyCards.filter((card) => cardIds.includes(card.id) && types.includes(card.type))
   }
   const withCards = (base: Decklist, cards: Decklist['cards']): Decklist => ({ ...base, cards })
-  decklistStore.getAllPublishedDecklists = async () => [
+  decklistStore.getPublishedDecklistSummaries = async () => [
     withCards(decklist('list-a', alice), { 'some-stronghold': 1, 'some-role': 1, other: 3 }),
     withCards(decklist('list-b', bob), { other: 3 }),
   ]
@@ -128,7 +129,7 @@ test.serial('GET /decklists is a summary per decklist, without its cards', async
 test.serial('GET /decklists?cards= searches for each card once', async (t) => {
   stubStores()
   const searched: string[][] = []
-  decklistStore.getAllPublishedDecklists = async (cardIds = []) => {
+  decklistStore.getPublishedDecklistSummaries = async (cardIds = []) => {
     searched.push(cardIds)
     return []
   }

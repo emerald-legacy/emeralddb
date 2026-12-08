@@ -1,7 +1,7 @@
 import '../../../contractEnv'
 import test from 'ava'
 import { pg } from './pg'
-import { db, inTransaction } from './transaction'
+import { afterCommit, db, inTransaction } from './transaction'
 
 // A table of its own, so these tests don't depend on the schema or the other tests' data
 const TABLE = 'transaction_test'
@@ -90,4 +90,32 @@ test.serial('a failing query rolls back the transaction', async (t) => {
     })
   )
   t.deepEqual(await storedIds(), [])
+})
+
+test.serial('afterCommit waits for the commit', async (t) => {
+  const done: string[] = []
+  await inTransaction(async () => {
+    await insert(1)
+    afterCommit(() => done.push('after commit'))
+    t.deepEqual(done, [])
+  })
+  t.deepEqual(done, ['after commit'])
+})
+
+test.serial('afterCommit never runs for a rollback', async (t) => {
+  const done: string[] = []
+  await t.throwsAsync(
+    inTransaction(async () => {
+      afterCommit(() => done.push('after commit'))
+      throw new Error('failed')
+    })
+  )
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  t.deepEqual(done, [])
+})
+
+test.serial('outside a transaction, afterCommit runs right away', (t) => {
+  const done: string[] = []
+  afterCommit(() => done.push('now'))
+  t.deepEqual(done, ['now'])
 })

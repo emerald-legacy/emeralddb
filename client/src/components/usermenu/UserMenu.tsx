@@ -17,7 +17,6 @@ import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSnackbar } from 'notistack'
 import { errorMessage, privateApi, refreshCache } from '../../api'
-import { UiStoreQueries } from '../../providers/UiStoreProvider'
 import { ResourceQueries } from '../../hooks/resourceQueries'
 import { LoginButton } from './LoginButton'
 import { LogoutButton } from './LogoutButton'
@@ -55,7 +54,7 @@ export function UserMenu(): JSX.Element {
           setCurrentUser(response.data())
           setModalOpen(false)
           await refreshCache('/decklists')
-          void queryClient.invalidateQueries({ queryKey: UiStoreQueries.PUBLISHED_DECKLISTS })
+          void queryClient.invalidateQueries({ queryKey: ResourceQueries.allPublishedDecklists })
           // They show the author's name
           void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklists })
           void queryClient.invalidateQueries({ queryKey: ResourceQueries.allDecklistComments })

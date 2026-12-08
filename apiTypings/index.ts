@@ -1,4 +1,8 @@
 export type {
+  Clan,
+  Faction,
+  CardSide,
+  CardType,
   Card,
   CardInPack,
   Pack,
@@ -21,6 +25,7 @@ export type {
   CardFormatsLegality,
   Collection,
   CollectionPack,
+  Statistics,
 } from './private/baseTypes'
 export type {
   CardWithVersions,
@@ -45,6 +50,7 @@ export type {
   Cards$rename,
   CardInPacks$insertOrUpdate,
   CardInPacks$delete,
+  Statistics$find,
   Users$me,
   Users$update,
   Collection$get,

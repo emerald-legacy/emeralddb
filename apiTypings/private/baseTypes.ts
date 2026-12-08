@@ -1,10 +1,26 @@
+// The values of the lookup tables `factions`, `sides` and `types`, which only migrations fill
+export type Clan =
+  'crab' | 'crane' | 'dragon' | 'lion' | 'mantis' | 'phoenix' | 'scorpion' | 'unicorn'
+export type Faction = Clan | 'neutral' | 'shadowlands'
+export type CardSide = 'conflict' | 'dynasty' | 'province' | 'role' | 'treaty'
+export type CardType =
+  | 'attachment'
+  | 'character'
+  | 'event'
+  | 'holding'
+  | 'province'
+  | 'role'
+  | 'stronghold'
+  | 'treaty'
+  | 'warlord'
+
 export interface Card {
   id: string
   name: string
   name_extra: string | null
-  faction: string
-  side: string
-  type: string
+  faction: Faction
+  side: CardSide
+  type: CardType
   is_unique: boolean
   role_restrictions: string[]
   text: string | null
@@ -15,6 +31,8 @@ export interface Card {
   cost: string | null
   deck_limit: number | null
   influence_cost: number | null
+  role_influence: number | null
+  influence_modifier: number | null
   // Province Card Info
   elements: string[] | null
   strength: string | null
@@ -91,6 +109,14 @@ export interface Format {
   maintainer: string | null
   description: string | null
   info_link: string | null
+  deck_minimum: number
+  deck_maximum: number
+  max_copies: number
+  card_types: CardType[] | null
+  fixed_influence: number | null
+  rally_raises_minimum: boolean
+  rally_raises_maximum: boolean
+  uses_rotation: boolean
 }
 
 export type UserRole = 'data_admin' | 'rules_admin'
@@ -201,4 +227,12 @@ export interface Collection {
   packs: CollectionPack[]
   // Owned copies per card id; cards that aren't owned are left out
   card_copies: Record<string, number>
+}
+
+export interface Statistics {
+  decks: number
+  deck_owners: number
+  accounts: number
+  published_decks: number
+  decks_per_format: { format: string; decks: number }[]
 }

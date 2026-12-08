@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { errorMessage, privateApi } from '../../api'
 import { useUiStore } from '../../providers/UiStoreProvider'
+import { allowsCardType } from '../../utils/formatRules'
 import { useCurrentUser } from '../../providers/UserProvider'
 import { CardLink } from '../card/CardLink'
 import { InfluenceElement } from '../card/InfluenceElement'
@@ -306,7 +307,10 @@ export function Decklist(props: {
                 </Typography>
               </>
             )}
-            {stats.format !== 'skirmish' && (
+            {allowsCardType(
+              formats.find((format) => format.id === stats.format),
+              'stronghold'
+            ) && (
               <div>
                 <div>
                   <Typography>

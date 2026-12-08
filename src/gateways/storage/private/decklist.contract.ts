@@ -1,7 +1,7 @@
 import '../../../contractEnv'
 import path from 'path'
 import test from 'ava'
-import { getAllPublishedDecklists } from './decklist'
+import { getPublishedDecklistSummaries } from './decklist'
 import { db } from './transaction'
 
 test.before(async () => {
@@ -37,7 +37,7 @@ test.after.always(async () => {
 })
 
 async function idsWith(cardIds: string[]): Promise<string[]> {
-  return (await getAllPublishedDecklists(cardIds)).map((decklist) => decklist.id).sort()
+  return (await getPublishedDecklistSummaries(cardIds)).map((decklist) => decklist.id).sort()
 }
 
 test.serial('without cards, every published decklist', async (t) => {
@@ -52,4 +52,19 @@ test.serial('only published decklists with a copy of every card', async (t) => {
 
 test.serial('quotes and backslashes in a card id are matched as they are', async (t) => {
   t.deepEqual(await idsWith(['say "hi"\\']), ['odd-id'])
+})
+
+test.serial('only the columns of a summary, not the description', async (t) => {
+  const [walls] = await getPublishedDecklistSummaries(['way-of-the-crab'])
+  t.deepEqual(Object.keys(walls).sort(), [
+    'cards',
+    'format',
+    'id',
+    'name',
+    'owner_id',
+    'primary_clan',
+    'published_date',
+    'secondary_clan',
+    'version_number',
+  ])
 })

@@ -16,6 +16,7 @@ import {
 } from '@mui/material'
 import { useState, type JSX, type ReactNode } from 'react'
 import { useUiStore } from '../../providers/UiStoreProvider'
+import { allowsCardType } from '../../utils/formatRules'
 import { clans } from '../../utils/enums'
 import { CardLink } from '../card/CardLink'
 import { JigokuImportButton } from './JigokuImportButton'
@@ -115,7 +116,11 @@ export function DeckBuilderWizard(props: {
     }
     return false
   }
-  const lastStep = format !== 'skirmish' ? 3 : 1
+  const hasStrongholdAndRole = allowsCardType(
+    relevantFormats.find((f) => f.id === format),
+    'stronghold'
+  )
+  const lastStep = hasStrongholdAndRole ? 3 : 1
 
   const completeWizard = () => {
     const strongholdAndRole: Record<string, number> = {}

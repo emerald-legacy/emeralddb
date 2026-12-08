@@ -1,6 +1,13 @@
 import test from 'ava'
 import type { CardWithVersions } from '@5rdb/api'
-import { makeCard, makeFormat, makePrinting } from '../../testUtils'
+import {
+  EMERALD_RULES,
+  makeCard,
+  makeFormat,
+  makePrinting,
+  OBSIDIAN_RULES,
+  SKIRMISH_RULES,
+} from '../../testUtils'
 import { cardLegality, copyLimit } from './cardLegality'
 
 const emerald = makeFormat({
@@ -9,9 +16,15 @@ const emerald = makeFormat({
   legal_packs: ['core'],
   supported: true,
   position: 1,
+  ...EMERALD_RULES,
 })
-const skirmish = makeFormat({ ...emerald, id: 'skirmish', name: 'Skirmish' })
-const obsidian = makeFormat({ ...emerald, id: 'obsidian', name: 'Obsidian Heresy' })
+const skirmish = makeFormat({ ...emerald, id: 'skirmish', name: 'Skirmish', ...SKIRMISH_RULES })
+const obsidian = makeFormat({
+  ...emerald,
+  id: 'obsidian',
+  name: 'Obsidian Heresy',
+  ...OBSIDIAN_RULES,
+})
 
 function card(overrides: Partial<CardWithVersions> = {}): CardWithVersions {
   return {
@@ -28,10 +41,10 @@ test('a card in the pool is legal with three copies', (t) => {
 })
 
 test('Skirmish and Obsidian allow two copies, a lower deck_limit stays', (t) => {
-  t.is(copyLimit({ deck_limit: 3 }, 'skirmish'), 2)
-  t.is(copyLimit({ deck_limit: 3 }, 'obsidian'), 2)
-  t.is(copyLimit({ deck_limit: 1 }, 'obsidian'), 1)
-  t.is(copyLimit({ deck_limit: 3 }, 'emerald'), 3)
+  t.is(copyLimit({ deck_limit: 3 }, skirmish), 2)
+  t.is(copyLimit({ deck_limit: 3 }, obsidian), 2)
+  t.is(copyLimit({ deck_limit: 1 }, obsidian), 1)
+  t.is(copyLimit({ deck_limit: 3 }, emerald), 3)
   t.like(cardLegality(card(), obsidian), { legal: true, copies: 2 })
 })
 

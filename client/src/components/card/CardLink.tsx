@@ -143,7 +143,7 @@ export function CardLink(props: {
     legalVersion = card.versions.find((v) => v.pack_id === props.packId) || legalVersion
   } else if (format) {
     legalVersion = validCardVersionForFormat(card.id, format.id)
-    if (legalVersion && format.id === 'emerald' && legalVersion.rotated) {
+    if (legalVersion && format.uses_rotation && legalVersion.rotated) {
       legalVersion = undefined
     }
   }
@@ -155,14 +155,10 @@ export function CardLink(props: {
     format && formats?.includes(format.id) ? [format.id] : []
   const bannedFormats = inChosenFormat(card.banned_in)
   const restrictedFormats = inChosenFormat(card.restricted_in)
-  let rallyFormats: string[] = []
-
-  if (
-    (props.format === 'emerald' || props.format === 'obsidian') &&
-    card.text?.includes('Rally.')
-  ) {
-    rallyFormats = ['emerald', 'obsidian']
-  }
+  const rallyFormats =
+    format?.rally_raises_minimum && card.text?.includes('Rally.')
+      ? relevantFormats.filter((f) => f.rally_raises_minimum).map((f) => f.id)
+      : []
 
   useEffect(() => {
     return () => {

@@ -1,6 +1,7 @@
 import '../testEnv'
 import test from 'ava'
 import { validate } from '../middlewares/validator'
+import { SKIRMISH_RULES, STANDARD_RULES } from '../testUtils'
 import { schema as createCycleSchema } from './createCycle'
 import { schema as createPackSchema } from './createPack'
 import { schema as importPackSchema } from './importPack'
@@ -188,7 +189,25 @@ test('insertOrUpdateFormat accepts a format with null optionals', (t) => {
     maintainer: null,
     description: null,
     info_link: null,
+    ...STANDARD_RULES,
   })
+  assertAccepted(t, insertOrUpdateFormatSchema, {
+    name: 'Skirmish',
+    supported: true,
+    position: 0,
+    ...SKIRMISH_RULES,
+  })
+})
+
+test('insertOrUpdateFormat rejects deck rules that make no sense', (t) => {
+  const format = { name: 'Standard', supported: true, position: 0, ...STANDARD_RULES }
+  assertRejected(t, insertOrUpdateFormatSchema, { ...format, deck_maximum: 39 })
+  assertRejected(t, insertOrUpdateFormatSchema, { ...format, max_copies: 0 })
+  assertRejected(t, insertOrUpdateFormatSchema, { ...format, deck_minimum: 0 })
+  assertRejected(t, insertOrUpdateFormatSchema, { ...format, card_types: ['ring'] })
+  assertRejected(t, insertOrUpdateFormatSchema, { ...format, card_types: ['event', 'event'] })
+  const { deck_minimum: _, ...withoutMinimum } = format
+  assertRejected(t, insertOrUpdateFormatSchema, withoutMinimum)
 })
 
 test('insertOrUpdateFormat rejects a missing name or an id in the body', (t) => {

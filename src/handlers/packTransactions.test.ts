@@ -3,7 +3,14 @@ import test from 'ava'
 import express from 'express'
 import type { Cycle } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, makeFormat, makePack, makePrinting, sendRequest } from '../testUtils'
+import {
+  EMERALD_RULES,
+  makeCard,
+  makeFormat,
+  makePack,
+  makePrinting,
+  sendRequest,
+} from '../testUtils'
 import { fakeTransactions } from '../fakeTransactions'
 import { validate } from '../middlewares/validator'
 import * as importPack from './importPack'
@@ -40,6 +47,7 @@ const emerald = makeFormat({
   legal_packs: ['core'],
   supported: true,
   position: 1,
+  ...EMERALD_RULES,
 })
 const printing = makePrinting({ card_id: 'card-a', pack_id: 'core', quantity: 3, rotated: false })
 

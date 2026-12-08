@@ -3,7 +3,14 @@ import test from 'ava'
 import express, { Express } from 'express'
 import type { CardInPack, Clearable, Cycle, FormatInput, PackInput, Trait } from '@5rdb/api'
 import { asyncHandler } from '../utils/asyncHandler'
-import { makeCard, makeFormat, makePack, makePrinting, sendRequest } from '../testUtils'
+import {
+  makeCard,
+  makeFormat,
+  makePack,
+  makePrinting,
+  sendRequest,
+  STANDARD_RULES,
+} from '../testUtils'
 import { validate } from '../middlewares/validator'
 import { errorHandler } from '../middlewares/errorHandler'
 import { handler as updateCardInPack, schema as updateCardInPackSchema } from './updateCardInPack'
@@ -113,7 +120,10 @@ test.serial('packs, cycles, formats and traits take their id from the path', asy
   const bodies: [string, object][] = [
     ['/packs/core', { name: 'Core', position: 1, cycle_id: 'cycle' }],
     ['/cycles/cycle', { name: 'Cycle', position: 1, size: 6, publisher: 'emerald-legacy' }],
-    ['/formats/emerald', { name: 'Emerald', supported: true, position: 0, maintainer: null }],
+    [
+      '/formats/emerald',
+      { name: 'Emerald', supported: true, position: 0, maintainer: null, ...STANDARD_RULES },
+    ],
     ['/traits/water', { name: 'Water' }],
   ]
   for (const [path, body] of bodies) {

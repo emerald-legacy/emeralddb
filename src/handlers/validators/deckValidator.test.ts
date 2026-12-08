@@ -1,9 +1,16 @@
 import '../../testEnv'
 import test from 'ava'
 import type { Card, CardInPack, Format } from '@5rdb/api'
-import { makeCard, makeFormat, makePrinting } from '../../testUtils'
+import {
+  EMERALD_RULES,
+  makeCard,
+  makeFormat,
+  makePrinting,
+  OBSIDIAN_RULES,
+  SKIRMISH_RULES,
+} from '../../testUtils'
 import { validateDeck } from './deckValidator'
-import { clearValidationData } from './validationData'
+import { cardDataChanged } from '../../gateways/storage/private/cardDataChanges'
 import cardStore = require('../../gateways/storage/private/card')
 import cardInPackStore = require('../../gateways/storage/private/card_in_pack')
 import formatStore = require('../../gateways/storage/private/formats')
@@ -14,9 +21,16 @@ const emerald = makeFormat({
   legal_packs: ['core', 'expansion'],
   supported: true,
   position: 1,
+  ...EMERALD_RULES,
 })
 // Rotation only applies to Emerald Legacy
-const obsidian = makeFormat({ ...emerald, id: 'obsidian', name: 'Obsidian Heresy' })
+const obsidian = makeFormat({
+  ...emerald,
+  id: 'obsidian',
+  name: 'Obsidian Heresy',
+  ...OBSIDIAN_RULES,
+})
+const skirmish = makeFormat({ ...emerald, id: 'skirmish', name: 'Skirmish', ...SKIRMISH_RULES })
 
 function cardForCrabDeck(overrides: Partial<Card> & Pick<Card, 'id' | 'type' | 'side'>): Card {
   return makeCard({ name: overrides.id, faction: 'crab', allowed_clans: ['crab'], ...overrides })
@@ -51,6 +65,7 @@ const supportRole = cardForCrabDeck({
   type: 'role',
   side: 'role',
   deck_limit: 1,
+  role_influence: 8,
 })
 const lionConflictCard = cardForCrabDeck({
   id: 'lion-conflict-card',
@@ -91,6 +106,22 @@ const draftCard = cardForCrabDeck({
   text: 'Draft format only.',
 })
 const treaty = cardForCrabDeck({ id: 'some-treaty', type: 'treaty', side: 'treaty' })
+function extraProvince(id: string, elements: string[]): Card {
+  return cardForCrabDeck({ id, type: 'province', side: 'province', deck_limit: 1, elements })
+}
+const airOrVoid = extraProvince('air-or-void', ['air', 'void'])
+const airOrEarth = extraProvince('air-or-earth', ['air', 'earth'])
+const airOrWater = extraProvince('air-or-water', ['air', 'water'])
+const earthOrVoid = extraProvince('earth-or-void', ['earth', 'void'])
+const fireOrWater = extraProvince('fire-or-water', ['fire', 'water'])
+const secondFireProvince = extraProvince('second-fire-province', ['fire'])
+const seekerOfFire = cardForCrabDeck({
+  id: 'seeker-of-fire',
+  type: 'role',
+  side: 'role',
+  deck_limit: 1,
+  traits: ['seeker', 'fire'],
+})
 const allCards = [
   stronghold,
   role,
@@ -105,6 +136,13 @@ const allCards = [
   shadowlandsCard,
   draftCard,
   treaty,
+  airOrVoid,
+  airOrEarth,
+  airOrWater,
+  earthOrVoid,
+  fireOrWater,
+  secondFireProvince,
+  seekerOfFire,
 ]
 
 function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emerald, obsidian]) {
@@ -117,7 +155,7 @@ function stubStores(extraPrintings: CardInPack[] = [], formats: Format[] = [emer
     ...extraPrintings,
   ]
   formatStore.getAllFormats = async () => formats
-  clearValidationData()
+  cardDataChanged()
 }
 
 function validDeck(copies: 2 | 3 = 3): Record<string, number> {
@@ -179,6 +217,68 @@ test.serial('provinces are counted by quantity (regression)', async (t) => {
   t.true(errors.includes('A deck must contain exactly 5 provinces.'))
 })
 
+const NOT_COVERED = 'The chosen provinces do not cover the needed elements.'
+
+function withProvinces(provinceIds: string[], roleId = role.id): Record<string, number> {
+  const deck = validDeck()
+  for (const province of provinces) {
+    delete deck[province.id]
+  }
+  delete deck[role.id]
+  return {
+    ...deck,
+    [roleId]: 1,
+    ...Object.fromEntries(provinceIds.map((id) => [id, 1])),
+  }
+}
+
+const provinceChoices: [string, string[], string | undefined, boolean][] = [
+  [
+    'a province with two elements covers the missing one',
+    ['air-province', 'earth-province', 'fire-province', 'water-province', 'air-or-void'],
+    undefined,
+    true,
+  ],
+  [
+    'a province with two elements that are both covered leaves one missing',
+    ['air-province', 'earth-province', 'fire-province', 'water-province', 'air-or-earth'],
+    undefined,
+    false,
+  ],
+  [
+    'two provinces with two elements are combined',
+    ['air-province', 'earth-province', 'fire-province', 'air-or-water', 'earth-or-void'],
+    undefined,
+    true,
+  ],
+  [
+    'two provinces with two elements may still not cover all',
+    ['air-province', 'earth-province', 'fire-province', 'air-or-water', 'fire-or-water'],
+    undefined,
+    false,
+  ],
+  [
+    "a seeker may have two provinces of the role's element",
+    ['air-province', 'earth-province', 'fire-province', 'second-fire-province', 'water-province'],
+    'seeker-of-fire',
+    true,
+  ],
+  [
+    "without a seeker role, two provinces of an element aren't enough",
+    ['air-province', 'earth-province', 'fire-province', 'second-fire-province', 'water-province'],
+    undefined,
+    false,
+  ],
+]
+
+for (const [name, provinceIds, roleId, covered] of provinceChoices) {
+  test.serial(name, async (t) => {
+    stubStores()
+    const { errors } = await validateDeck(withProvinces(provinceIds, roleId), 'emerald')
+    t.is(!errors.includes(NOT_COVERED), covered, errors.join(' | '))
+  })
+}
+
 test.serial('a card limited to one copy may only appear once (regression)', async (t) => {
   stubStores()
   t.true((await validateDeck({ ...validDeck(), [holdingLimitedToOne.id]: 1 }, 'emerald')).valid)
@@ -199,7 +299,7 @@ test.serial('other cards may appear three times, not four', async (t) => {
 })
 
 test.serial('Skirmish and Obsidian allow two copies, not three', async (t) => {
-  stubStores([], [emerald, obsidian, { ...obsidian, id: 'skirmish', name: 'Skirmish' }])
+  stubStores([], [emerald, obsidian, skirmish])
   for (const format of ['skirmish', 'obsidian']) {
     const { errors } = await validateDeck(validDeck(), format)
     t.true(
@@ -233,10 +333,10 @@ test.serial('Shadowlands and draft cards are not allowed in any format', async (
 })
 
 test.serial('Skirmish allows only characters, events, attachments and holdings', async (t) => {
-  stubStores([], [{ ...emerald, id: 'skirmish', name: 'Skirmish' }])
+  stubStores([], [skirmish])
   const { errors } = await validateDeck({ [treaty.id]: 1, 'air-province': 1 }, 'skirmish')
   t.true(errors.includes(`${notAllowed}: some-treaty`))
-  t.true(errors.includes('Provinces are not allowed in Skirmish Format.'))
+  t.true(errors.includes('Provinces are not allowed in Skirmish.'))
   t.false(errors.some((error) => error.includes('air-province') && error.startsWith(notAllowed)))
 })
 
