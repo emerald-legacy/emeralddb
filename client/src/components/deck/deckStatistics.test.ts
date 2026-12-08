@@ -74,12 +74,6 @@ test('cards are grouped by side and type, with their quantities', (t) => {
   t.is(stats.conflictCards.size, 4)
 })
 
-test('the fate curve counts copies per cost, X for none', (t) => {
-  const stats = createDeckStatistics(deck, 'emerald', cards)
-  t.deepEqual(stats.dynastyFateCost, { '2': 3, X: 2 })
-  t.deepEqual(stats.conflictFateCost, { '1': 3, X: 1 })
-})
-
 test('cards that are not known are left out', (t) => {
   const stats = createDeckStatistics({ ...deck, unknown: 3 }, 'emerald', cards)
   t.is(stats.dynastyCards.size + stats.conflictCards.size, 9)

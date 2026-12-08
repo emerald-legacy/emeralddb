@@ -27,8 +27,6 @@ export type DeckStatistics = {
   provinces: CardWithQuantity[]
   dynastyCards: DynastyCards
   conflictCards: ConflictCards
-  dynastyFateCost: { [cost: string]: number }
-  conflictFateCost: { [cost: string]: number }
   format: string
 }
 
@@ -133,15 +131,6 @@ function splitDynastyCards(cards: CardWithQuantity[]): DynastyCards {
   }
 }
 
-function fateCurve(cards: CardWithQuantity[]): { [cost: string]: number } {
-  const fateCost: { [cost: string]: number } = {}
-  cards.forEach((card) => {
-    const cost = card.cost || 'X'
-    fateCost[cost] = (fateCost[cost] ?? 0) + card.quantity
-  })
-  return fateCost
-}
-
 export function createDeckStatistics(
   cards: Record<string, number>,
   formatId: string,
@@ -158,8 +147,6 @@ export function createDeckStatistics(
     provinces: provinces,
     dynastyCards: splitDynastyCards(dynastyCards),
     conflictCards: splitConflictCards(conflictCards),
-    dynastyFateCost: fateCurve(dynastyCards),
-    conflictFateCost: fateCurve(conflictCards),
     format: formatId,
   }
 }
