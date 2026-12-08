@@ -127,8 +127,8 @@ test('the format filter uses the latest version, and can be left out for the cou
   t.deepEqual(shown({ format: 'obsidian' }, true), ['crab', 'crane', 'empty'])
 })
 
-test('a clan matches the main clan or the splash', (t) => {
-  t.deepEqual(shown({ clans: ['lion'] }), ['crab'])
+test('a clan matches the main clan, not the splash', (t) => {
+  t.deepEqual(shown({ clans: ['lion'] }), [])
   t.deepEqual(shown({ clans: ['crane', 'crab'] }), ['crab', 'crane'])
 })
 
