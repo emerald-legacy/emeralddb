@@ -7,7 +7,7 @@
     "extends": "../package.json"
   },
   "dependencies": {
-    "@asciidoctor/core": "4.3.0",
+    "@asciidoctor/core": "4.4.0",
     "@auth0/auth0-react": "2.31.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
@@ -16,7 +16,7 @@
     "@mui/system": "9.6.0",
     "@mui/x-charts": "9.19.0",
     "@mui/x-data-grid": "9.19.0",
-    "@tanstack/react-query": "5.108.5",
+    "@tanstack/react-query": "5.108.6",
     "@tanstack/react-virtual": "3.14.32",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
