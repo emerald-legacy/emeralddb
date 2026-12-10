@@ -5,15 +5,15 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@asciidoctor/core@npm:4.3.0":
-  version: 4.3.0
-  resolution: "@asciidoctor/core@npm:4.3.0"
+"@asciidoctor/core@npm:4.4.0":
+  version: 4.4.0
+  resolution: "@asciidoctor/core@npm:4.4.0"
   peerDependencies:
     highlight.js: ^11.0.0
   peerDependenciesMeta:
     highlight.js:
       optional: true
-  checksum: 10c0/076aea0583cb2dba7fa95761b45c0e0368cfc7e5fb74bb865c1d1f7185e34310be8ed0edd287267efec9139c2b48d8961ef3977bb79649d8e936435d3187fef9
+  checksum: 10c0/96e9f23f0dcdf3111ecb0bf037cb21249669e58c276e5cad8a9a4f3f9cc423e2ec4241b56022a5a90666ae511e997ec8f5af497fda637121363dbf836705d7da
   languageName: node
   linkType: hard
 
@@ -825,25 +825,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/query-core@npm:5.108.5":
-  version: 5.108.5
-  resolution: "@tanstack/query-core@npm:5.108.5"
-  checksum: 10c0/0f2f30de2d4bd3c37dbecb8b16e409db83e7427f6646abe7ffe4e5645f8932a9248538b3551813c206bc8edd580e0a7135f4845f1821311a15e91cbad0da9d44
+"@tanstack/query-core@npm:5.108.6":
+  version: 5.108.6
+  resolution: "@tanstack/query-core@npm:5.108.6"
+  checksum: 10c0/5daf8b0b041c0abc37887a93f3e4ecaac02b3edad628ff35dfce25dda9a0dc7a8629181c49bd16df85b19ed4f6c178ad8c360f8b024ab0140a9c10083b8ec4d6
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:5.108.5":
-  version: 5.108.5
-  resolution: "@tanstack/react-query@npm:5.108.5"
+"@tanstack/react-query@npm:5.108.6":
+  version: 5.108.6
+  resolution: "@tanstack/react-query@npm:5.108.6"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.5"
+    "@tanstack/query-core": "npm:5.108.6"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/2b8c9cd37369074fe7bc1448053f2b7f229d11a6522a74fabfa96156c067aeafaf41333a4cb95dc973e0bc0da38cf448d839e5b047364e9f6c927b523f3a199a
+  checksum: 10c0/588b6c20bca36b3a94489bfb40925ca2b41bcbc336601c2b36e4b7b6de7c7fdec69038e9c933fdc6483fa8331adb93136fe25db8ba4f05d4dfd9e5688ec2f96e
   languageName: node
   linkType: hard
 
@@ -1332,7 +1332,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "client@workspace:."
   dependencies:
-    "@asciidoctor/core": "npm:4.3.0"
+    "@asciidoctor/core": "npm:4.4.0"
     "@auth0/auth0-react": "npm:2.31.0"
     "@emotion/react": "npm:11.14.0"
     "@emotion/styled": "npm:11.14.1"
@@ -1341,7 +1341,7 @@ __metadata:
     "@mui/system": "npm:9.6.0"
     "@mui/x-charts": "npm:9.19.0"
     "@mui/x-data-grid": "npm:9.19.0"
-    "@tanstack/react-query": "npm:5.108.5"
+    "@tanstack/react-query": "npm:5.108.6"
     "@tanstack/react-virtual": "npm:3.14.32"
     "@types/react": "npm:19.3.3"
     "@types/react-dom": "npm:19.3.0"
