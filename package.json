@@ -60,7 +60,7 @@
     "jwks-rsa": "4.1.0",
     "knex": "3.3.0",
     "pg": "8.23.1",
-    "pg-types": "2.2.0",
+    "pg-types": "4.1.0",
     "postgres-date": "1.0.7",
     "prettier": "3.10.2",
     "source-map-support": "0.5.21",
