@@ -2116,7 +2116,7 @@ __metadata:
     express-jwt: "npm:8.5.1"
     express-rate-limit: "npm:8.7.6"
     fuse.js: "npm:7.5.0"
-    helmet: "npm:8.3.0"
+    helmet: "npm:9.0.0"
     joi: "npm:18.3.2"
     jwks-rsa: "npm:4.1.0"
     knex: "npm:3.3.0"
@@ -2378,10 +2378,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"helmet@npm:8.3.0":
-  version: 8.3.0
-  resolution: "helmet@npm:8.3.0"
-  checksum: 10c0/69f33ca716ed3ce34f1f2f48ce8618846dfa9c89e3a15d6bccefc882541e8b028517448c6b0e7450792fd23e5580bfe6d410d4f22bedc2a94f6b1188817a059a
+"helmet@npm:9.0.0":
+  version: 9.0.0
+  resolution: "helmet@npm:9.0.0"
+  checksum: 10c0/42e58dc4521550e026bb0c3d3c316cdea276c5b93bfe3969bef5d96fc2043b378a7ffab306be8984a2ceae4d9e4fc089087bfec49e6fabf71e358b985ad1f2fb
   languageName: node
   linkType: hard
 
