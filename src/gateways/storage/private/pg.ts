@@ -23,9 +23,12 @@ function toIsoString(value: string): string {
 }
 
 function getTypeParser(oid: number, format: string): unknown {
-  return DATE_TYPES.includes(oid)
-    ? toIsoString
-    : pgTypes.getTypeParser(oid, format === 'binary' ? 'binary' : 'text')
+  if (DATE_TYPES.includes(oid)) {
+    return toIsoString
+  }
+  return format === 'binary'
+    ? pgTypes.getTypeParser(oid, 'binary')
+    : pgTypes.getTypeParser(oid, 'text')
 }
 
 export const pg = knex({
